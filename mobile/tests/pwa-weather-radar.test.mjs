@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { radarCoordinates, radarFrames, radarTile, mapTiles, radarWidthKm } from '../src/weather-radar.mjs';
+import { radarCoordinates, radarFrames, radarTile, mapTiles, radarWidthKm, timelineState } from '../src/weather-radar.mjs';
 
 test('radar coordinates are explicit, bounded and rounded for privacy', () => {
     assert.deepEqual(radarCoordinates(44.39125, 7.54701), {lat:44.39,lon:7.55});
@@ -29,4 +29,13 @@ test('base map wraps antimeridian and has correct equatorial scale', () => {
     assert.ok(tiles.some(tile=>tile.x===255));
     assert.ok(tiles.every(tile=>tile.y>=0&&tile.y<256));
     assert.ok(Math.abs(radarWidthKm({lat:0,lon:0},8)-156.54)<0.1);
+});
+
+test('timeline controls and history/forecast split reflect available frames', () => {
+    const frames = [{kind:'past',time:1},{kind:'past',time:2},{kind:'nowcast',time:3}];
+    assert.deepEqual(timelineState([],0),{progress:0,split:100,latest:-1,previous:false,next:false});
+    assert.deepEqual(timelineState(frames,1),{progress:50,split:50,latest:1,previous:true,next:true});
+    assert.equal(timelineState(frames,0).previous,false);
+    assert.equal(timelineState(frames,2).next,false);
+    assert.equal(timelineState([{kind:'nowcast',time:3}],0).latest,-1);
 });
