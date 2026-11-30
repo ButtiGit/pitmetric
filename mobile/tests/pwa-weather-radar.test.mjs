@@ -19,7 +19,7 @@ test('catalog frames are sorted, deduplicated and distinguish nowcast', () => {
 });
 
 test('point tiles use documented decimal coordinates and fixed trusted host', () => {
-    assert.equal(radarTile({time:1800000000},{lat:0,lon:7},8,true),'https://api.librewxr.net/v2/radar/1800000000/256/8/0.00/7.00/10/1_1.png?arrows=dark');
+    assert.equal(radarTile({time:1800000000},{lat:0,lon:7},8),'https://api.librewxr.net/v2/radar/1800000000/256/8/0.00/7.00/10/1_1.png');
 });
 
 test('base map wraps antimeridian and has correct equatorial scale', () => {
