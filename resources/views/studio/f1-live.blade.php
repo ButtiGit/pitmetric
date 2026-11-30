@@ -63,7 +63,7 @@
             <div id="f1-history-view" class="hidden space-y-5">
                 <section class="pm-panel p-5 sm:p-6">
                     <h2 class="text-lg font-black text-pm-text">Analisi di una sessione conclusa</h2>
-                    <p class="mt-1 text-xs text-pm-muted">La libreria FastF1 carica la telemetria storica: può essere disponibile con ritardo dopo la sessione.</p>
+                    <p class="mt-1 text-xs text-pm-muted">Telemetria storica da OpenF1 (dal 2023) o FastF1, secondo la sorgente disponibile. I dati possono arrivare con ritardo dopo la sessione; la distanza OpenF1 è stimata.</p>
                     <form id="f1-history-form" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
                         <label class="text-xs font-semibold text-pm-text-secondary">Stagione
                             <input id="f1-year" type="number" min="2018" max="2100" value="{{ now('UTC')->year }}" class="mt-1 w-full rounded-lg border border-pm-border bg-pm-subtle px-3 py-2.5 text-sm text-pm-text">
@@ -351,7 +351,7 @@
                 $('f1-history-status').textContent='Controlla GP, piloti (es. VER,NOR) e giro.';return;
             }
             $('f1-compare').disabled=true;
-            $('f1-history-status').textContent='FastF1 sta caricando telemetrie e giri…';
+            $('f1-history-status').textContent='Caricamento telemetrie e giri…';
             try{
                 const q=new URLSearchParams({year,round,session,drivers,lap});
                 let attempts=0;
@@ -359,13 +359,13 @@
                     if (requests.signal.aborted) return;
                     replay=await json(root.dataset.historyUrl+'?'+q.toString());
                     if (replay.pending) {
-                        $('f1-history-status').textContent='FastF1 sta elaborando la sessione…';
+                        $('f1-history-status').textContent='Elaborazione della sessione…';
                         await new Promise(resolve=>setTimeout(resolve,3000));
                     }
                 } while (replay.pending && ++attempts<45);
                 if (replay.pending) throw new Error('Elaborazione in corso: riprova tra poco.');
                 selected=[];
-                $('f1-history-status').textContent=replay.event+' · '+session+' · dati caricati';
+                $('f1-history-status').textContent=replay.event+' · '+session+' · '+(replay.source || 'Archivio')+(replay.distance_estimated ? ' · distanza stimata' : '')+' · dati caricati';
                 $('f1-history-summary').innerHTML=Object.values(replay.drivers).map(d=>'<div class="pm-panel p-4"><div class="text-sm font-bold text-pm-text">'+escapeHtml(d.driver || 'Pilota')+'</div><p class="mt-1 text-xl font-black text-pm-accent">'+escapeHtml(d.lap_seconds ? d.lap_seconds.toFixed(3)+' s' : '—')+'</p><p class="text-xs text-pm-muted">Giro '+escapeHtml(d.lap)+' · '+escapeHtml(d.compound || d.error)+'</p></div>').join('');
                 render();
             }catch(error){if (!requests.signal.aborted) $('f1-history-status').textContent=error.message;}
