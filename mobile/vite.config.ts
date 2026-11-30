@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 export default defineConfig(({ mode }) => ({
   base: mode === 'pwa' ? '/mobile/' : '/',
-  plugins: [vue(), {
+  plugins: [vue({ template: { compilerOptions: { isCustomElement: tag => tag === 'pm-weather-radar' } } }), {
     name: 'pitmetric-offline-shell',
     generateBundle(_options, bundle) {
       if (mode !== 'pwa') return;

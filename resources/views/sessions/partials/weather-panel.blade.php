@@ -204,6 +204,13 @@
             <p class="text-[11px] leading-5 text-white/65">{{ $it ? 'Dati previsionali, non misure di sensori sulla pista. Le coordinate del circuito, del GPS o inserite manualmente vengono arrotondate e inviate a MET Norway solo quando richiedi l’importazione.' : 'Forecast model data, not on-track sensor measurements. Circuit, GPS or manually entered coordinates are rounded and sent to MET Norway only when you request an import.' }} <a href="https://www.met.no/en" target="_blank" rel="noopener noreferrer" class="font-semibold text-white underline underline-offset-2">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">CC BY 4.0</a></p>
         </div>
     </div>
+    @php
+        $radarLatitude = $weatherCircuit?->latitude ?? ($weather['latitude'] ?? null);
+        $radarLongitude = $weatherCircuit?->longitude ?? ($weather['longitude'] ?? null);
+    @endphp
+    @if (is_numeric($radarLatitude) && is_numeric($radarLongitude))
+        <pm-weather-radar latitude="{{ $radarLatitude }}" longitude="{{ $radarLongitude }}" locale="{{ $it ? 'it' : 'en' }}" wire:ignore></pm-weather-radar>
+    @endif
     @if ($weatherSession)
         <x-pitmetric.weather-session-history :session="$weatherSession" :ready="$historicalWeatherReady" :page="$sessions->currentPage()" :it="$it" :circuit="$weatherCircuit" />
         <x-pitmetric.weather-observations :session="$weatherSession" :history="$weatherObservationHistory" :ready="$weatherObservationsReady" :page="$sessions->currentPage()" :it="$it" />

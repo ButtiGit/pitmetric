@@ -1,3 +1,5 @@
+import '../../mobile/src/weather-radar.mjs';
+
 function initializeSessionWeather() {
     for (const button of document.querySelectorAll('[data-pm-weather-gps]')) {
         if (button.dataset.pmWeatherInitialized) continue;

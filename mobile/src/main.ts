@@ -13,6 +13,7 @@ import './ios-polish.css';
 import './ios-glance.css';
 import './onboarding.css';
 import './weather.css';
+import './weather-radar.mjs';
 
 createApp(App).use(IonicVue).mount('#app');
 if (import.meta.env.MODE !== 'pwa') {

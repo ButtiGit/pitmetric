@@ -682,7 +682,7 @@ onUnmounted(async () => {
             <button class="quick-card primary" type="button" @click="active = 'timer'"><span class="quick-icon"><ion-icon :icon="stopwatchOutline" /></span><strong>Nuovo tempo</strong><small>Cronometro o manuale</small><ion-icon class="chev" :icon="chevronForwardOutline" /></button>
             <button class="quick-card" type="button" @click="active = 'sessions'"><span class="quick-icon"><ion-icon :icon="flagOutline" /></span><strong>Sessione</strong><small>Senza gerarchie obbligatorie</small><ion-icon class="chev" :icon="chevronForwardOutline" /></button>
             <button class="quick-card" type="button" @click="active = 'pit'"><span class="quick-icon"><ion-icon :icon="speedometerOutline" /></span><strong>Nota</strong><small>Trackside in 2 tocchi</small><ion-icon class="chev" :icon="chevronForwardOutline" /></button>
-            <button class="quick-card weather-quick-card" type="button" @click="active = 'weather'"><span class="quick-icon"><ion-icon :icon="partlySunnyOutline" /></span><strong>Meteo GPS</strong><small>Previsioni in pista</small><ion-icon class="chev" :icon="chevronForwardOutline" /></button>
+            <button class="quick-card weather-quick-card" type="button" @click="active = 'weather'"><span class="quick-icon"><ion-icon :icon="partlySunnyOutline" /></span><strong>Meteo e radar</strong><small>Previsioni in pista</small><ion-icon class="chev" :icon="chevronForwardOutline" /></button>
           </section>
 
           <section class="panel activity-panel">
@@ -803,6 +803,8 @@ onUnmounted(async () => {
             </section>
           </template>
 
+          <pm-weather-radar :latitude.attr="weather?.latitude" :longitude.attr="weather?.longitude" :offline.attr="weatherOnline ? null : 'true'" locale="it" />
+
           <p class="pm-weather-disclaimer">La posizione viene richiesta solo quando tocchi il pulsante. Le ultime previsioni vengono conservate sul dispositivo e restano consultabili offline, ma non rappresentano il meteo attuale né misure dei sensori del kart. Dati: <a href="https://www.met.no/en/free-meteorological-data" target="_blank" rel="noopener noreferrer">MET Norway (CC BY 4.0)</a>. Per aggiornarle serve internet.</p>
         </main>
 
@@ -837,7 +839,7 @@ onUnmounted(async () => {
 
         <main v-else class="screen">
           <section class="screen-title"><div><p class="eyebrow">TOOLS</p><h1>Altro</h1></div></section>
-          <section class="tools-grid"><button type="button" @click="active='weather'"><ion-icon :icon="partlySunnyOutline"/><strong>Meteo GPS</strong><span>Previsioni in pista</span></button><button type="button" @click="active='pit'"><ion-icon :icon="speedometerOutline"/><strong>Nota rapida</strong><span>Trackside</span></button><button type="button" @click="active='setup'"><ion-icon :icon="settingsOutline"/><strong>Setup</strong><span>Assetto libero</span></button><button type="button" @click="active='maintenance'"><ion-icon :icon="buildOutline"/><strong>Manutenzione</strong><span>Promemoria</span></button><button type="button" @click="active='gallery'"><ion-icon :icon="imagesOutline"/><strong>Galleria</strong><span>Foto + video</span></button><button type="button" @click="active='weekend'"><ion-icon :icon="flagOutline"/><strong>Weekend</strong><span>Cloud opzionale</span></button><button type="button" @click="active='account'"><ion-icon :icon="personCircleOutline"/><strong>Account</strong><span>{{ session ? 'Collegato' : 'Opzionale' }}</span></button></section>
+          <section class="tools-grid"><button type="button" @click="active='weather'"><ion-icon :icon="partlySunnyOutline"/><strong>Meteo e radar</strong><span>Previsioni in pista</span></button><button type="button" @click="active='pit'"><ion-icon :icon="speedometerOutline"/><strong>Nota rapida</strong><span>Trackside</span></button><button type="button" @click="active='setup'"><ion-icon :icon="settingsOutline"/><strong>Setup</strong><span>Assetto libero</span></button><button type="button" @click="active='maintenance'"><ion-icon :icon="buildOutline"/><strong>Manutenzione</strong><span>Promemoria</span></button><button type="button" @click="active='gallery'"><ion-icon :icon="imagesOutline"/><strong>Galleria</strong><span>Foto + video</span></button><button type="button" @click="active='weekend'"><ion-icon :icon="flagOutline"/><strong>Weekend</strong><span>Cloud opzionale</span></button><button type="button" @click="active='account'"><ion-icon :icon="personCircleOutline"/><strong>Account</strong><span>{{ session ? 'Collegato' : 'Opzionale' }}</span></button></section>
         </main>
       </ion-content>
 
