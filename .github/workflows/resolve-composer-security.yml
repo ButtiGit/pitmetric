@@ -1,0 +1,41 @@
+name: Resolve Composer security updates
+on:
+  push:
+    branches: [maintenance/composer-security-20261201]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4.27'
+          tools: composer:v2
+          coverage: none
+      - name: Resolve patched dependencies
+        run: |
+          cp composer.lock /tmp/old-composer.lock
+          composer update spomky-labs/cbor-php spomky-labs/pki-framework symfony/http-kernel symfony/mailer symfony/routing symfony/serializer web-auth/cose-lib web-auth/webauthn-lib --with-all-dependencies --minimal-changes --no-scripts --no-plugins --no-install --no-interaction
+          composer validate --no-check-publish
+          composer audit --locked
+      - name: Export verified lock changes
+        run: |
+          python3 - <<'PY'
+          import json, hashlib
+          old = json.load(open('/tmp/old-composer.lock'))
+          new = json.load(open('composer.lock'))
+          delta = {}
+          for section in ('packages', 'packages-dev'):
+              before = {p['name']: p for p in old[section]}
+              delta[section] = {'names': [p['name'] for p in new[section]], 'changed': [p for p in new[section] if before.get(p['name']) != p]}
+          delta['metadata'] = {k:v for k,v in new.items() if k not in ('packages','packages-dev')}
+          payload = json.dumps(delta, ensure_ascii=True, separators=(',', ':'))
+          print('PITMETRIC_LOCK_DELTA_BEGIN')
+          for i in range(0,len(payload), 2000):
+              print(payload[i:i+2000])
+          print('PITMETRIC_LOCK_DELTA_END')
+          PY
