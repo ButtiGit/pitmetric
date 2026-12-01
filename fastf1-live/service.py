@@ -12,12 +12,13 @@ from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import fastf1
+import requests
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastf1.livetiming.client import SignalRClient
 
@@ -28,6 +29,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 (DATA_DIR / "cache").mkdir(parents=True, exist_ok=True)
 fastf1.Cache.configure(cache_dir=str(DATA_DIR / "cache"))
 TOKEN = os.getenv("PITMETRIC_F1_TOKEN", "").strip()
+HISTORY_PROVIDER = os.getenv("FASTF1_HISTORY_PROVIDER", "auto").strip().lower()
 LIVE_ENABLED = os.getenv("FASTF1_LIVE_ENABLED", "true").lower() in ("1", "true", "yes")
 lock = threading.RLock()
 history_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="fastf1-history")
@@ -175,7 +177,7 @@ def record_forever() -> None:
         except Exception as exc:
             logger.warning("FastF1 stream disconnected: %s", exc)
             with lock:
-                live["error"] = type(exc).__name__
+                live["error"] = "Upstream cookie missing" if isinstance(exc, KeyError) and "AWSALBCORS" in str(exc) else type(exc).__name__
         finally:
             with lock:
                 live["connected"] = False
@@ -327,7 +329,7 @@ def history(year: int = Query(ge=2018, le=2100),
         raise
 
 
-def build_history(year: int, round: int, session: str, requested: list[str], lap: str) -> dict:
+def build_fastf1_history(year: int, round: int, session: str, requested: list[str], lap: str) -> dict:
     try:
         race = fastf1.get_session(year, round, session)
         race.load(laps=True, telemetry=True, weather=True, messages=True)
@@ -361,3 +363,199 @@ def build_history(year: int, round: int, session: str, requested: list[str], lap
     except Exception as exc:
         logger.warning("FastF1 archive unavailable: %s", exc)
         raise HTTPException(503, "Historical data not yet available or FastF1 upstream unavailable") from exc
+
+
+# OpenF1 historical adapter. No live credentials are needed or used here.
+# All callers share one conservative limiter; history_jobs already bounds completed results.
+OPENF1_BASE = "https://api.openf1.org/v1"
+openf1_rate_lock = threading.Lock()
+openf1_next_request = 0.0
+SESSION_NAMES = {
+    "FP1": ("Practice 1",), "FP2": ("Practice 2",), "FP3": ("Practice 3",),
+    "Q": ("Qualifying",), "SQ": ("Sprint Qualifying", "Sprint Shootout"),
+    "S": ("Sprint",), "R": ("Race",),
+}
+
+
+def openf1_get(endpoint: str, **filters) -> list[dict]:
+    global openf1_next_request
+    with openf1_rate_lock:
+        delay = openf1_next_request - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        openf1_next_request = time.monotonic() + 2.2
+        response = requests.get(f"{OPENF1_BASE}/{endpoint}", params=filters,
+                                timeout=(5, 25), allow_redirects=False)
+        if response.status_code == 429:
+            openf1_next_request = max(openf1_next_request, time.monotonic() + 60)
+            raise HTTPException(503, "OpenF1 rate limit reached; retry later")
+        if response.status_code != 200:
+            raise requests.HTTPError(f"OpenF1 {endpoint} HTTP {response.status_code}", response=response)
+        rows = response.json()
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError(f"Unexpected OpenF1 {endpoint} response")
+        return rows
+
+
+def utc_date(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def openf1_session(year: int, event_round: int, session: str) -> tuple[dict, dict]:
+    # The round selector belongs to FastF1's existing official calendar.
+    # Match the actual scheduled date and session type, not OpenF1's meeting ordinal.
+    event = next((e for e in schedule(year) if e["round"] == event_round), None)
+    if event is None:
+        raise HTTPException(404, "Round unavailable")
+    names = {name.casefold() for name in SESSION_NAMES[session]}
+    scheduled = [utc_date(s["date_utc"]) for s in event["sessions"]
+                 if s["name"].casefold() in names]
+    scheduled = [dt for dt in scheduled if dt is not None]
+    if not scheduled:
+        raise HTTPException(404, "Session unavailable for this round")
+    candidates = []
+    for row in openf1_get("sessions", year=year):
+        if row.get("is_cancelled") or str(row.get("session_name", "")).casefold() not in names:
+            continue
+        start = utc_date(row.get("date_start"))
+        if start is None:
+            continue
+        delta = min(abs((start - dt).total_seconds()) for dt in scheduled)
+        if delta <= 18 * 3600:
+            candidates.append((delta, row))
+    if not candidates:
+        raise HTTPException(404, "Matching OpenF1 session unavailable")
+    selected = min(candidates, key=lambda item: item[0])[1]
+    end = utc_date(selected.get("date_end"))
+    if end is None or end >= datetime.now(timezone.utc):
+        raise HTTPException(503, "OpenF1 historical session has not ended")
+    return event, selected
+
+
+def limit_samples(points: list[dict], maximum: int = 350) -> list[dict]:
+    if len(points) <= maximum:
+        return points
+    return [points[i * (len(points) - 1) // (maximum - 1)] for i in range(maximum)]
+
+
+def timed_rows(rows: list[dict], start: datetime, end: datetime) -> list[tuple[float, dict]]:
+    result = []
+    for row in rows:
+        date = utc_date(row.get("date"))
+        if date is not None and start <= date <= end:
+            result.append(((date - start).total_seconds(), row))
+    result.sort(key=lambda item: item[0])
+    return result
+
+
+def openf1_lap_samples(session_key: int, number: int, start: datetime, duration: float) -> tuple[list[dict], list[dict]]:
+    end = start + timedelta(seconds=duration)
+    filters = {"session_key": session_key, "driver_number": number,
+               "date>": start.isoformat(), "date<": end.isoformat()}
+    car = timed_rows(openf1_get("car_data", **filters), start, end)
+    position = timed_rows(openf1_get("location", **filters), start, end)
+    points, coords = [], []
+    distance, previous = 0.0, None
+    for t, row in car:
+        speed = safe_number(row.get("speed"))
+        if previous is not None:
+            last_t, last_speed = previous
+            dt = t - last_t
+            if distance is not None and speed is not None and last_speed is not None and 0 <= dt <= 2:
+                distance += (speed + last_speed) / 7.2 * dt
+            else:
+                distance = None  # Do not silently integrate across a missing telemetry interval.
+        previous = (t, speed)
+        brake = safe_number(row.get("brake"))
+        points.append({"t": round(t, 3), "speed": speed, "rpm": safe_number(row.get("rpm")),
+                       "gear": safe_number(row.get("n_gear")), "throttle": safe_number(row.get("throttle")),
+                       "brake": int(brake > 0) if brake is not None else None,
+                       "drs": safe_number(row.get("drs")), "distance": safe_number(distance)})
+    for t, row in position:
+        coords.append({"t": round(t, 3), "x": safe_number(row.get("x")),
+                       "y": safe_number(row.get("y")), "z": safe_number(row.get("z")), "status": ""})
+    return limit_samples(points), limit_samples(coords)
+
+
+def build_openf1_history(year: int, event_round: int, session: str, requested: list[str], lap: str) -> dict:
+    event, selected_session = openf1_session(year, event_round, session)
+    key = selected_session["session_key"]
+    drivers = openf1_get("drivers", session_key=key)
+    laps = openf1_get("laps", session_key=key)
+    stints = openf1_get("stints", session_key=key)
+    driver_map = {}
+    for driver in drivers:
+        number = driver.get("driver_number")
+        if not isinstance(number, int):
+            continue
+        driver_map[str(number)] = number
+        code = str(driver.get("name_acronym") or "").upper()
+        if code:
+            driver_map[code] = number
+    result = {}
+    for code in requested:
+        number = driver_map.get(code)
+        if number is None:
+            result[code] = {"driver": code, "error": "Driver unavailable"}
+            continue
+        timed = []
+        for row in laps:
+            if row.get("driver_number") != number:
+                continue
+            duration = safe_number(row.get("lap_duration"))
+            start = utc_date(row.get("date_start"))
+            if duration is not None and 0 < duration <= 1800 and start is not None and isinstance(row.get("lap_number"), int):
+                timed.append((row, duration, start))
+        if not timed:
+            result[code] = {"driver": code, "error": "No timed laps available"}
+            continue
+        if lap == "fastest":
+            valid = [item for item in timed if not item[0].get("is_pit_out_lap")]
+            chosen = min(valid, key=lambda item: item[1]) if valid else None
+        elif lap == "latest":
+            chosen = max(timed, key=lambda item: item[0]["lap_number"])
+        else:
+            chosen = next((item for item in timed if item[0]["lap_number"] == int(lap)), None)
+        if chosen is None:
+            result[code] = {"driver": code, "error": "Lap unavailable"}
+            continue
+        row, duration, start = chosen
+        lap_number = row["lap_number"]
+        compound = next((s.get("compound") for s in stints
+                         if s.get("driver_number") == number
+                         and isinstance(s.get("lap_start"), int) and isinstance(s.get("lap_end"), int)
+                         and s["lap_start"] <= lap_number <= s["lap_end"]), None)
+        telemetry, positions = openf1_lap_samples(key, number, start, duration)
+        if not telemetry:
+            result[code] = {"driver": code, "error": "Telemetry unavailable for this lap"}
+            continue
+        result[code] = {"driver": code, "lap": lap_number, "compound": compound,
+                        "lap_seconds": duration, "available_laps": sorted({x[0]["lap_number"] for x in timed}),
+                        "telemetry": telemetry, "position": positions}
+    return {"source": "OpenF1 archive", "live": False, "year": year, "round": event_round,
+            "event": event["name"], "session": session, "drivers": result,
+            "distance_estimated": True}
+
+
+def build_history(year: int, round: int, session: str, requested: list[str], lap: str) -> dict:
+    if HISTORY_PROVIDER not in ("auto", "openf1", "fastf1"):
+        raise HTTPException(503, "Invalid historical provider configuration")
+    if HISTORY_PROVIDER == "openf1" and year < 2023:
+        raise HTTPException(422, "OpenF1 archive starts in 2023")
+    if year >= 2023 and HISTORY_PROVIDER in ("auto", "openf1"):
+        try:
+            return build_openf1_history(year, round, session, requested, lap)
+        except HTTPException:
+            raise
+        except (requests.RequestException, ValueError) as exc:
+            logger.warning("OpenF1 archive unavailable: %s", exc)
+            if HISTORY_PROVIDER == "openf1":
+                raise HTTPException(503, "OpenF1 archive unavailable") from exc
+            logger.info("Falling back to FastF1 archive")
+    return build_fastf1_history(year, round, session, requested, lap)
