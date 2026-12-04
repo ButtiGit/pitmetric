@@ -227,19 +227,36 @@
                 </section>
             @endif
 
-            <section class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                @foreach ([
-                    ['events.index', $it ? 'Weekend gara' : 'Race weekends', $it ? 'Piloti, mezzi, sessioni, lavori e costi' : 'Drivers, vehicles, sessions, work and costs'],
-                    ['garage.index', 'Garage', $it ? 'Gestisci i tuoi mezzi' : 'Manage your vehicles'],
-                    ['components.index', $it ? 'Componenti' : 'Components', $it ? 'Traccia utilizzo, acquisto e usura' : 'Track usage, purchase and wear'],
-                    ['configurations.index', $it ? 'Configurazioni' : 'Configurations', $it ? 'Versiona build e componenti' : 'Version builds and components'],
-                    ['sessions.index', $it ? 'Sessioni' : 'Sessions', $it ? 'Consulta anche le attività fuori evento' : 'Review standalone activity too'],
-                    ['circuits.index', $it ? 'Circuiti' : 'Circuits', $it ? 'Gestisci circuiti e layout' : 'Manage circuits and layouts'],
-                    ['maintenance.index', $it ? 'Manutenzione' : 'Maintenance', $it ? 'Intervalli, alert e storico' : 'Schedules, alerts and history'],
-                    ['expenses.index', $it ? 'Spese' : 'Expenses', $it ? 'Controlla il costo reale' : 'Track real cost'],
-                ] as [$routeName, $title, $subtitle])
-                    <a href="{{ route($routeName) }}" class="group rounded-xl border border-pm-border bg-pm-surface p-4 transition hover:border-pm-border-strong hover:bg-pm-hover sm:p-5"><div class="flex items-center justify-between gap-3"><h2 class="min-w-0 font-bold text-pm-text">{{ $title }}</h2><span class="h-px w-5 shrink-0 bg-pm-border-strong transition-all group-hover:w-8 group-hover:bg-pm-accent"></span></div><p class="mt-2 text-sm text-pm-text-secondary">{{ $subtitle }}</p></a>
-                @endforeach
+            <section aria-label="{{ $it ? 'Aree di lavoro' : 'Work areas' }}" data-pm-dashboard-areas>
+                <h2 class="mb-3 text-lg font-bold text-pm-text">{{ $it ? 'Aree di lavoro' : 'Work areas' }}</h2>
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                    @foreach ([
+                        [$it ? 'Pista e gare' : 'Track & races', $it ? 'Organizza il prossimo weekend' : 'Plan the next weekend', [
+                            ['events.index', $it ? 'Weekend gara' : 'Race weekends'], ['sessions.index', $it ? 'Sessioni' : 'Sessions'], ['circuits.index', $it ? 'Circuiti' : 'Circuits'],
+                        ]],
+                        [$it ? 'Garage e tecnica' : 'Garage & technical', $it ? 'Prepara e mantieni i tuoi mezzi' : 'Prepare and maintain vehicles', [
+                            ['garage.index', 'Garage'], ['components.index', $it ? 'Componenti' : 'Components'], ['configurations.index', $it ? 'Configurazioni' : 'Configurations'], ['setups.index', 'Setup'], ['maintenance.index', $it ? 'Manutenzione' : 'Maintenance'],
+                        ]],
+                        [$it ? 'Analisi e dati' : 'Data & analysis', $it ? 'Comprendi le prestazioni in pista' : 'Understand track performance', [
+                            ['timing.index', $it ? 'Tempi' : 'Timing'], ['telemetry.index', $it ? 'Telemetria' : 'Telemetry'],
+                        ]],
+                        [$it ? 'Organizzazione' : 'Organisation', $it ? 'Tieni sotto controllo i costi' : 'Keep costs under control', [
+                            ['expenses.index', $it ? 'Spese' : 'Expenses'],
+                        ]],
+                    ] as [$title, $subtitle, $links])
+                        <article class="flex min-w-0 flex-col rounded-2xl border border-pm-border bg-pm-surface p-4 shadow-sm sm:p-5">
+                            <h3 class="font-bold text-pm-text">{{ $title }}</h3>
+                            <p class="mt-1 text-sm leading-5 text-pm-text-secondary">{{ $subtitle }}</p>
+                            <div class="mt-4 grid gap-1 border-t border-pm-border pt-3">
+                                @foreach ($links as [$routeName, $label])
+                                    <a href="{{ route($routeName) }}" class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-pm-text-secondary transition hover:bg-pm-hover hover:text-pm-text focus-visible:outline-2 focus-visible:outline-pm-accent">
+                                        <span class="min-w-0 break-words">{{ $label }}</span><flux:icon.chevron-right class="size-4 shrink-0" />
+                                    </a>
+                                @endforeach
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
             </section>
         </div>
     </div>

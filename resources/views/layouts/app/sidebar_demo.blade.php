@@ -22,8 +22,6 @@
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
-            <x-buttidesk.product-switch />
-
             <div class="mx-2 mt-4 rounded-xl border border-[#E10600]/25 bg-[#E10600]/8 px-3 py-3">
                 <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-[#E10600]"></span><p class="text-[10px] font-black uppercase tracking-[0.14em] text-[#ff625e]">Demo · Read only</p></div>
                 <p class="mt-2 text-sm font-bold text-zinc-100">Race Team Demo</p>
@@ -37,7 +35,7 @@
                     <details name="pitmetric-sidebar-section" class="group/sidebar-section mt-1" @if ($activityOpen) open @endif>
                         <summary class="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-zinc-100 [&::-webkit-details-marker]:hidden">
                             <flux:icon.calendar-days class="size-4 shrink-0" />
-                            <span class="min-w-0 flex-1">{{ $it ? 'Attività' : 'Activity' }}</span>
+                            <span class="min-w-0 flex-1">{{ $it ? 'Pista e gare' : 'Track & races' }}</span>
                             <flux:icon.chevron-right class="size-4 shrink-0 transition-transform duration-200 group-open/sidebar-section:rotate-90" />
                         </summary>
                         <div class="ml-3 mt-1 grid gap-1 border-l border-white/10 pl-2">
@@ -50,7 +48,7 @@
                     <details name="pitmetric-sidebar-section" class="group/sidebar-section mt-1" @if ($vehicleOpen) open @endif>
                         <summary class="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-zinc-100 [&::-webkit-details-marker]:hidden">
                             <flux:icon.truck class="size-4 shrink-0" />
-                            <span class="min-w-0 flex-1">{{ $it ? 'Veicolo' : 'Vehicle' }}</span>
+                            <span class="min-w-0 flex-1">{{ $it ? 'Garage e tecnica' : 'Garage & technical' }}</span>
                             <flux:icon.chevron-right class="size-4 shrink-0 transition-transform duration-200 group-open/sidebar-section:rotate-90" />
                         </summary>
                         <div class="ml-3 mt-1 grid gap-1 border-l border-white/10 pl-2">
@@ -65,7 +63,7 @@
                     <details name="pitmetric-sidebar-section" class="group/sidebar-section mt-1" @if ($performanceOpen) open @endif>
                         <summary class="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-zinc-100 [&::-webkit-details-marker]:hidden">
                             <flux:icon.chart-bar class="size-4 shrink-0" />
-                            <span class="min-w-0 flex-1">Performance</span>
+                            <span class="min-w-0 flex-1">{{ $it ? 'Analisi e dati' : 'Data & analysis' }}</span>
                             <flux:icon.chevron-right class="size-4 shrink-0 transition-transform duration-200 group-open/sidebar-section:rotate-90" />
                         </summary>
                         <div class="ml-3 mt-1 grid gap-1 border-l border-white/10 pl-2">
@@ -78,7 +76,7 @@
                     <details name="pitmetric-sidebar-section" class="group/sidebar-section mt-1" @if ($managementOpen) open @endif>
                         <summary class="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-zinc-100 [&::-webkit-details-marker]:hidden">
                             <flux:icon.folder class="size-4 shrink-0" />
-                            <span class="min-w-0 flex-1">{{ $it ? 'Gestione' : 'Management' }}</span>
+                            <span class="min-w-0 flex-1">{{ $it ? 'Organizzazione' : 'Organisation' }}</span>
                             <flux:icon.chevron-right class="size-4 shrink-0 transition-transform duration-200 group-open/sidebar-section:rotate-90" />
                         </summary>
                         <div class="ml-3 mt-1 grid gap-1 border-l border-white/10 pl-2">

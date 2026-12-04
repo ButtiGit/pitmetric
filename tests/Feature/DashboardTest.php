@@ -41,6 +41,8 @@ test('base users see read only platform navigation without database only tools',
         ->assertSee(route('maintenance.index'), false)
         ->assertSee(route('expenses.index'), false)
         ->assertSee('data-pitmetric-context-help', false)
+        ->assertSee('data-pm-dashboard-areas', false)
+        ->assertDontSee('ButtiDesk-Pro')
         ->assertDontSee(route('team.index'), false)
         ->assertDontSee(route('insights.index'), false)
         ->assertDontSee(route('control-center.index'), false);

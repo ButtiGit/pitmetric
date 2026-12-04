@@ -81,9 +81,4 @@ class UserFactory extends Factory
             'two_factor_confirmed_at' => now(),
         ]);
     }
-
-    public function withButtiDeskAccess(): static
-    {
-        return $this->state(fn (array $attributes): array => ['buttidesk_access_enabled' => true]);
-    }
 }

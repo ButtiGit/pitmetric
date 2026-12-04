@@ -72,7 +72,9 @@
 @endphp
 
 @if ($showCoreWorkflow)
-    <section data-pm-workflow-nav class="mx-4 mt-4 rounded-2xl border border-pm-border bg-pm-panel/90 p-3 shadow-sm sm:mx-6 lg:mx-8" aria-label="{{ __('workflow.navigation') }}">
+    <details data-pm-workflow-nav class="mx-4 mt-3 rounded-xl border border-pm-border bg-pm-surface p-3 sm:mx-6 lg:mx-8" aria-label="{{ __('workflow.navigation') }}">
+        <summary class="cursor-pointer rounded-lg px-2 py-1 text-sm font-semibold text-pm-text focus-visible:outline-2 focus-visible:outline-pm-accent">{{ __('workflow.core_flow') }} @if ($workflowSnapshot !== null && ! $workflowSnapshot['complete']) · {{ __('workflow.next') }}: {{ __('workflow.'.$workflowSnapshot['next']['stage']) }} @endif</summary>
+        <div class="mt-3">
         <div class="flex min-w-0 flex-col gap-3">
             <div class="min-w-0">
                 <p class="text-[10px] font-black uppercase tracking-[0.14em] text-pm-accent">{{ __('workflow.core_flow') }}</p>
@@ -140,5 +142,6 @@
         @cannot('team-write')
             <p class="mt-3 rounded-lg border border-pm-border bg-pm-subtle p-3 text-sm text-pm-muted" role="status">{{ __('workflow.read_only') }}</p>
         @endcannot
-    </section>
+        </div>
+    </details>
 @endif

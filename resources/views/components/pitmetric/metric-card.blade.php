@@ -10,10 +10,10 @@
 
     $variantClasses = [
         'neutral' => 'border-pm-border bg-pm-elevated',
-        'success' => 'border-pm-success bg-pm-success-subtle',
-        'warning' => 'border-pm-warning bg-pm-warning-subtle',
-        'danger' => 'border-pm-danger bg-pm-danger-subtle',
-        'info' => 'border-pm-info bg-pm-info-subtle',
+        'success' => 'border-pm-border border-s-pm-success border-s-2 bg-pm-elevated',
+        'warning' => 'border-pm-border border-s-pm-warning border-s-2 bg-pm-elevated',
+        'danger' => 'border-pm-border border-s-pm-danger border-s-2 bg-pm-elevated',
+        'info' => 'border-pm-border border-s-pm-info border-s-2 bg-pm-elevated',
     ];
 
     $stateLabels = [
@@ -33,7 +33,7 @@
 
 <article
     {{ $attributes
-        ->class(['flex min-w-0 flex-col rounded-xl border p-4', $variantClasses[$metricVariant]])
+        ->class(['flex min-w-0 flex-col rounded-2xl border p-4 shadow-sm sm:p-5', $variantClasses[$metricVariant]])
         ->merge([
             'data-pitmetric-component' => 'metric-card',
             'data-pitmetric-variant' => $metricVariant,
@@ -49,7 +49,7 @@
         @endisset
     </div>
 
-    <p class="mt-3 break-words text-3xl font-semibold tracking-tight text-pm-text tabular-nums">{{ $value }}</p>
+    <p class="mt-3 break-words text-2xl sm:text-3xl font-semibold tracking-tight text-pm-text tabular-nums">{{ $value }}</p>
 
     @if ($metricVariant !== 'neutral' || filled($supportingText))
         <div class="mt-3 grid gap-1">

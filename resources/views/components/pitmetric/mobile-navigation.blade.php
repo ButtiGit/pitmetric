@@ -37,12 +37,12 @@
     </div>
 
     <div class="pm-mobile-more-body">
-        <x-buttidesk.product-switch class="!mx-0 !mt-0" />
         <section>
-            <p class="pm-mobile-more-heading">{{ $it ? 'Attività' : 'Activity' }}</p>
+            <p class="pm-mobile-more-heading">{{ $it ? 'Pista e gare' : 'Track & races' }}</p>
             <div class="pm-mobile-more-grid">
                 @if (auth()->user()->hasDatabaseAccess() || auth()->user()->can('manage-updates'))
                     <a href="{{ route('tasks.index') }}" wire:navigate><flux:icon.clipboard-document-check class="size-5" /><span>{{ __('tasks.title') }}</span></a>
+                    <a href="{{ route('championships.index') }}" wire:navigate><flux:icon.flag class="size-5" /><span>{{ __('championship.title') }}</span></a>
                 @endif
                 <a href="{{ route('events.index') }}" wire:navigate><flux:icon.calendar-days class="size-5" /><span>{{ $it ? 'Weekend gara' : 'Race weekends' }}</span></a>
                 <a href="{{ route('sessions.index') }}" wire:navigate><flux:icon.flag class="size-5" /><span>{{ $it ? 'Sessioni' : 'Sessions' }}</span></a>
@@ -52,7 +52,7 @@
         </section>
 
         <section>
-            <p class="pm-mobile-more-heading">{{ $it ? 'Tecnica' : 'Technical' }}</p>
+            <p class="pm-mobile-more-heading">{{ $it ? 'Garage e tecnica' : 'Garage & technical' }}</p>
             <div class="pm-mobile-more-grid">
                 <a href="{{ route('components.index') }}" wire:navigate><flux:icon.wrench-screwdriver class="size-5" /><span>{{ $it ? 'Componenti' : 'Components' }}</span></a>
                 <a href="{{ route('configurations.index') }}" wire:navigate><flux:icon.squares-2x2 class="size-5" /><span>{{ $it ? 'Configurazioni' : 'Configurations' }}</span></a>
@@ -62,32 +62,52 @@
         </section>
 
         <section>
-            <p class="pm-mobile-more-heading">Performance</p>
+            <p class="pm-mobile-more-heading">{{ $it ? 'Analisi e dati' : 'Data & analysis' }}</p>
             <div class="pm-mobile-more-grid">
                 <a href="{{ route('timing.index') }}" wire:navigate><flux:icon.clock class="size-5" /><span>{{ $it ? 'Tempi' : 'Timing' }}</span></a>
                 <a href="{{ route('telemetry.index') }}" wire:navigate><flux:icon.signal class="size-5" /><span>{{ $it ? 'Telemetria' : 'Telemetry' }}</span></a>
-                @can('manage-updates')
-                    <a href="{{ route('studio.f1-live.index') }}" wire:navigate><flux:icon.bolt class="size-5" /><span>F1 Live</span></a>
-                @endcan
                 @if ($canManage)
                     <a href="{{ route('insights.index') }}" wire:navigate><flux:icon.chart-bar class="size-5" /><span>Intelligence</span></a>
                 @endif
+            </div>
+        </section>
+
+        <section>
+            <p class="pm-mobile-more-heading">{{ $it ? 'Organizzazione' : 'Organisation' }}</p>
+            <div class="pm-mobile-more-grid">
                 <a href="{{ route('expenses.index') }}" wire:navigate><flux:icon.banknotes class="size-5" /><span>{{ $it ? 'Spese' : 'Expenses' }}</span></a>
+                @if (app(\App\Services\WorkspaceContext::class)->isContractsReady())
+                    <a href="{{ route('contracts.index') }}" wire:navigate><flux:icon.document-text class="size-5" /><span>{{ __('contracts.title') }}</span></a>
+                @endif
+                <a href="{{ route('profile.edit') }}" wire:navigate><flux:icon.cog class="size-5" /><span>{{ $it ? 'Impostazioni' : 'Settings' }}</span></a>
             </div>
         </section>
 
         @if ($canManage)
             <section>
-                <p class="pm-mobile-more-heading">{{ $it ? 'Gestione' : 'Management' }}</p>
+                <p class="pm-mobile-more-heading">{{ $it ? 'Gestione team' : 'Team management' }}</p>
                 <div class="pm-mobile-more-grid">
                     <a href="{{ route('calendar.index') }}" wire:navigate><flux:icon.calendar-days class="size-5" /><span>{{ $it ? 'Calendario' : 'Calendar' }}</span></a>
                     <a href="{{ route('team.index') }}" wire:navigate><flux:icon.users class="size-5" /><span>Team</span></a>
                     @can('team-manage')
                         <a href="{{ route('control-center.index') }}" wire:navigate><flux:icon.shield-check class="size-5" /><span>Control Center</span></a>
                     @endcan
-                    <a href="{{ route('profile.edit') }}" wire:navigate><flux:icon.cog class="size-5" /><span>{{ $it ? 'Impostazioni' : 'Settings' }}</span></a>
                 </div>
             </section>
         @endif
+
+        @can('manage-updates')
+            <section>
+                <p class="pm-mobile-more-heading">{{ __('pitmetric.studio.eyebrow') }}</p>
+                <div class="pm-mobile-more-grid">
+                    <a href="{{ route('studio.updates.index') }}" wire:navigate><flux:icon.pencil-square class="size-5" /><span>{{ __('pitmetric.studio.nav') }}</span></a>
+                    <a href="{{ route('studio.site.index') }}" wire:navigate><flux:icon.chart-bar-square class="size-5" /><span>{{ $it ? 'Controlli e analisi' : 'Checks and analytics' }}</span></a>
+                    <a href="{{ route('studio.mail.index') }}" wire:navigate><flux:icon.inbox class="size-5" /><span>Inbox</span></a>
+                    <a href="{{ route('studio.outreach.index') }}" wire:navigate><flux:icon.paper-airplane class="size-5" /><span>Outreach</span></a>
+                    <a href="{{ route('studio.users.index') }}" wire:navigate><flux:icon.users class="size-5" /><span>{{ __('users.nav') }}</span></a>
+                    <a href="{{ route('studio.f1-live.index') }}" wire:navigate><flux:icon.bolt class="size-5" /><span>F1 Live</span></a>
+                </div>
+            </section>
+        @endcan
     </div>
 </dialog>

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\ButtiDeskBridgeController;
+use App\Http\Controllers\StudioMailboxController;
 use App\Http\Controllers\CalendarEntryController;
 use App\Http\Controllers\ChampionshipController;
 use App\Http\Controllers\ChampionshipImportController;
@@ -123,9 +123,6 @@ Route::post('/locale', function (Request $request) {
 })->name('locale.update');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/apps/buttidesk', [ButtiDeskBridgeController::class, 'launch'])->name('buttidesk.launch');
-    Route::get('/apps/buttidesk/authorize', [ButtiDeskBridgeController::class, 'authorizeConnection'])->middleware('throttle:30,1')->name('buttidesk.authorize');
-    Route::get('/apps/buttidesk/return', fn () => redirect()->route('dashboard'))->name('buttidesk.return');
 
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
@@ -322,7 +319,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('f1-live/history', [F1LiveController::class, 'history'])->middleware('throttle:30,1,f1-history')->name('f1-live.history');
             Route::get('users', [UserStudioController::class, 'index'])->name('users.index');
             Route::patch('users/{user}/access', [UserStudioController::class, 'updateAccess'])->name('users.access');
-            Route::patch('users/{user}/buttidesk-access', [UserStudioController::class, 'updateButtiDeskAccess'])->name('users.buttidesk-access');
         });
 });
 
@@ -330,8 +326,16 @@ require __DIR__.'/settings.php';
 
 require __DIR__.'/syspilot.php';
 
-// ButtiDesk-Pro is isolated from the main application until explicitly enabled.
-// Do not load its routes during deployment or database migration while disabled.
-if (config('buttidesk.enabled', false)) {
-    require __DIR__.'/buttidesk.php';
-}
+// Studio mailbox is independent from optional products.
+Route::middleware(['auth', 'verified', 'can:manage-updates'])
+    ->prefix('studio/mail')
+    ->name('studio.mail.')
+    ->group(function (): void {
+        Route::get('/', [StudioMailboxController::class, 'index'])->name('index');
+        Route::get('/compose', [StudioMailboxController::class, 'compose'])->name('compose');
+        Route::post('/send', [StudioMailboxController::class, 'send'])->name('send');
+        Route::post('/older', [StudioMailboxController::class, 'older'])->name('older');
+        Route::patch('/{emailId}/read', [StudioMailboxController::class, 'read'])->where('emailId', '[A-Za-z0-9_-]+')->name('read');
+        Route::get('/{emailId}', [StudioMailboxController::class, 'show'])->name('show');
+        Route::post('/{emailId}/reply', [StudioMailboxController::class, 'reply'])->name('reply');
+    });
