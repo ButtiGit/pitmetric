@@ -12,13 +12,18 @@
         $selectedSetup = old('technical_setup_id', $defaults['technical_setup_id']);
         $selectedLayout = old('circuit_layout_id', $defaults['circuit_layout_id']);
         $selectedType = old('session_type', $defaults['session_type']);
+        $weatherTab = $weatherReady && (request()->query('tab') === 'weather' || (request()->query('tab') !== 'data' && request()->filled('weather_session')));
+        $pageQuery = $sessions->currentPage() > 1 ? ['page' => $sessions->currentPage()] : [];
+        $dataUrl = route('sessions.index', $pageQuery);
+        $weatherUrl = route('sessions.index', array_merge($pageQuery, ['tab' => 'weather'], $weatherSession ? ['weather_session' => $weatherSession->id] : []));
     @endphp
 
-    <div class="pitmetric-app pm-mobile-page-with-dock min-h-full w-full bg-pm-page px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+    <div class="pitmetric-app {{ $weatherTab ? '' : 'pm-mobile-page-with-dock' }} min-h-full w-full bg-pm-page px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
         <div class="mx-auto w-full max-w-[1360px] space-y-5">
 
             <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                <div><x-pitmetric.page-header :title="$it ? 'Sessioni in pista' : 'Track sessions'" :description="$it ? 'Registra giri, durata e distanza. Utilizzo dei componenti e costi si aggiornano insieme alla sessione.' : 'Record laps, duration and distance. Component usage and costs update with the session.'" /></div>
+                <div><x-pitmetric.page-header :title="$it ? 'Sessioni in pista' : 'Track sessions'" :description="$weatherTab ? ($it ? 'Consulta e registra le condizioni meteorologiche associate alle sessioni.' : 'View and record weather conditions associated with sessions.') : ($it ? 'Registra giri, durata e distanza. Utilizzo dei componenti e costi si aggiornano insieme alla sessione.' : 'Record laps, duration and distance. Component usage and costs update with the session.')" /></div>
+                @unless ($weatherTab)
                 <x-crud-modal id="record-session" :title="$it ? 'Registra sessione' : 'Record session'" :description="$it ? 'Scegli build componenti e setup tecnico. Se non selezioni un setup, PitMetric usa l’ultimo profilo attivo del mezzo e lo fotografa nello storico.' : 'Choose component build and technical setup. If no setup is selected, PitMetric uses the vehicle’s latest active profile and snapshots it into history.'" :trigger="$it ? '+ Registra sessione' : '+ Record session'" trigger-class="hidden sm:inline-flex pm-race-button" size="max-w-5xl">
                     @can('team-write')<form method="POST" action="{{ route('sessions.store') }}" class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                         @csrf
@@ -36,6 +41,7 @@
                         <div class="md:col-span-2 xl:col-span-4 flex justify-end"><button class="pm-race-button" type="submit" @disabled($versions->isEmpty())>{{ $it ? 'Registra sessione' : 'Record session' }}</button></div>
                     </form>@endcan
                 </x-crud-modal>
+                @endunless
             </div>
 
             @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
@@ -43,9 +49,25 @@
             @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
             @if ($weatherReady)
-                @include('sessions.partials.weather-panel')
+                <nav data-pm-session-tabs aria-label="{{ $it ? 'Sezioni sessioni' : 'Session sections' }}" class="grid grid-cols-2 gap-2 rounded-2xl border border-pm-border bg-pm-surface p-2">
+                    <a href="{{ $dataUrl }}" @unless ($weatherTab) aria-current="page" @endunless
+                        class="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-center text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-pm-accent {{ ! $weatherTab ? 'border-pm-accent/40 bg-pm-accent-subtle text-pm-text' : 'border-transparent text-pm-text-secondary hover:bg-pm-hover hover:text-pm-text' }}">
+                        <flux:icon.clipboard-document-list class="size-5 shrink-0" />
+                        <span>{{ $it ? 'Dati sessioni' : 'Session data' }}</span>
+                    </a>
+                    <a href="{{ $weatherUrl }}" @if ($weatherTab) aria-current="page" @endif
+                        class="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-center text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-pm-accent {{ $weatherTab ? 'border-pm-accent/40 bg-pm-accent-subtle text-pm-text' : 'border-transparent text-pm-text-secondary hover:bg-pm-hover hover:text-pm-text' }}">
+                        <flux:icon.cloud class="size-5 shrink-0" />
+                        <span>{{ $it ? 'Meteo' : 'Weather' }}</span>
+                    </a>
+                </nav>
             @endif
 
+            @if ($weatherTab)
+                <div data-pm-session-weather-tab>
+                    @include('sessions.partials.weather-panel')
+                </div>
+            @else
             <section class="pm-mobile-stat-strip grid gap-3 sm:grid-cols-3" aria-label="{{ $it ? 'Stato manutenzione' : 'Maintenance status' }}">
                 <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Scaduti' : 'Overdue' }}</p><p class="mt-3 text-3xl font-black text-pm-danger">{{ $maintenanceSummary['overdue'] }}</p></article>
                 <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'In scadenza' : 'Due soon' }}</p><p class="mt-3 text-3xl font-black text-pm-warning">{{ $maintenanceSummary['due_soon'] }}</p></article>
@@ -81,6 +103,12 @@
                         <div class="mt-3 flex flex-wrap gap-2">
                             @if ($session->event_entry_id)<a class="pm-ghost-button" href="{{ route('prints.checklist', $session->event_entry_id) }}" target="_blank" rel="noopener">{{ __('checklist.title') }}</a>@endif
                             <a class="pm-ghost-button" href="{{ route('prints.session', $session) }}" target="_blank" rel="noopener">{{ __('prints.print') }}</a>
+                            @if ($weatherReady)
+                                <a class="pm-ghost-button inline-flex items-center gap-2" href="{{ route('sessions.index', array_merge($pageQuery, ['tab' => 'weather', 'weather_session' => $session->id])) }}">
+                                    <flux:icon.cloud class="size-4 shrink-0" />
+                                    {{ $it ? 'Meteo sessione' : 'Session weather' }}
+                                </a>
+                            @endif
                             @if ($session->vehicle->category === 'kart')<a class="pm-ghost-button" href="{{ route('prints.tyres', $session) }}" target="_blank" rel="noopener">{{ __('prints.titles.tyres') }}</a>@endif
                         </div>
 <div class="mt-3"><p class="whitespace-pre-wrap text-sm text-pm-text-secondary">{{ $session->notes }}</p><x-pitmetric.record-editor id="edit-session-{{ $session->id }}" :title="$it ? 'Modifica note' : 'Edit notes'" :trigger="$it ? 'Modifica note' : 'Edit notes'" :action="route('sessions.update', $session)">
@@ -167,9 +195,12 @@
                     <x-pitmetric.empty-state :title="$it ? 'Nessuna sessione' : 'No sessions'" :description="$it ? 'Crea una configurazione, prepara un setup tecnico e registra la prima sessione. PitMetric collegherà automaticamente componenti, setup, utilizzo, manutenzione e costi.' : 'Create a configuration, prepare a technical setup and record the first session. PitMetric will automatically connect components, setup, usage, maintenance and costs.'" />
                 @endforelse
             </section>
+            @endif
             {{ $sessions->links() }}
         </div>
 
-        @include('sessions.partials.mobile-actions')
+        @unless ($weatherTab)
+            @include('sessions.partials.mobile-actions')
+        @endunless
     </div>
 </x-layouts::app>

@@ -42,6 +42,7 @@
 
             @if ($sessions->isNotEmpty())
                 <form method="GET" action="{{ route('sessions.index') }}" class="flex min-w-0 flex-wrap items-end gap-2">
+                    <input type="hidden" name="tab" value="weather">
                     @if ($sessions->currentPage() > 1)<input type="hidden" name="page" value="{{ $sessions->currentPage() }}">@endif
                     <label class="min-w-0 flex-1 basis-48">
                         <span class="mb-1.5 block text-xs font-semibold text-white/75">{{ $it ? 'Sessione da visualizzare' : 'Session to view' }}</span>

@@ -632,3 +632,28 @@ it('isolates historical weather imports by workspace and session update permissi
     expect($session->fresh()->historical_weather_snapshot)->toBeNull();
     Http::assertNothingSent();
 });
+
+it('separates session records from weather while keeping direct weather links working', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+    $session = weatherTestSession($user);
+
+    $this->get(route('sessions.index'))
+        ->assertOk()
+        ->assertSee('data-pm-session-tabs', false)
+        ->assertSee('id="session-history"', false)
+        ->assertSee('Training on track')
+        ->assertSee(route('sessions.index', ['tab' => 'weather', 'weather_session' => $session->id]))
+        ->assertDontSee('id="session-weather"', false);
+
+    $this->get(route('sessions.index', ['tab' => 'weather']))
+        ->assertOk()
+        ->assertSee('data-pm-session-weather-tab', false)
+        ->assertSee('id="session-weather"', false)
+        ->assertDontSee('id="session-history"', false);
+
+    $this->get(route('sessions.index', ['weather_session' => $session->id]))
+        ->assertOk()
+        ->assertSee('id="session-weather"', false)
+        ->assertDontSee('id="session-history"', false);
+});
