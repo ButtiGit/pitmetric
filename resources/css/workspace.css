@@ -1,4 +1,57 @@
-body:has([data-pm-workspace]) { overflow-x: clip; }
+/* Keep the document as the only full-page vertical scroller. Unlike hidden,
+   clip does not create a nested scroll container or change overflow-y to auto. */
+html:has(body.pm-document-scroll),
+body.pm-document-scroll {
+    scrollbar-width: none;
+    scrollbar-gutter: auto;
+}
+
+body.pm-document-scroll {
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
+body.pm-document-scroll [data-pm-workspace] {
+    height: auto;
+    max-height: none;
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
+body.pm-document-scroll [data-pm-workspace] > .pitmetric-app {
+    height: auto;
+    max-height: none;
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
+/* Sidebar, modal and explicitly scrollable vertical panels still scroll.
+   Hide their visual tracks without disabling wheel, touch or keyboard input. */
+body.pm-document-scroll .pm-mobile-sidebar,
+body.pm-document-scroll .pm-mobile-sidebar *,
+body.pm-document-scroll [data-pm-workspace] .overflow-y-auto,
+body.pm-document-scroll [data-pm-workspace] .overflow-y-scroll,
+body.pm-document-scroll [data-pm-workspace] .overflow-auto,
+body.pm-document-scroll [data-pm-workspace] dialog,
+body.pm-document-scroll [data-pm-workspace] [data-pm-dialog-body],
+body.pm-document-scroll [data-pm-workspace] .pm-mobile-settings-body,
+body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body {
+    scrollbar-width: none;
+}
+
+html:has(body.pm-document-scroll)::-webkit-scrollbar,
+body.pm-document-scroll::-webkit-scrollbar,
+body.pm-document-scroll .pm-mobile-sidebar::-webkit-scrollbar,
+body.pm-document-scroll .pm-mobile-sidebar *::-webkit-scrollbar,
+body.pm-document-scroll [data-pm-workspace] .overflow-y-auto::-webkit-scrollbar,
+body.pm-document-scroll [data-pm-workspace] .overflow-y-scroll::-webkit-scrollbar,
+body.pm-document-scroll [data-pm-workspace] .overflow-auto::-webkit-scrollbar,
+body.pm-document-scroll [data-pm-workspace] dialog::-webkit-scrollbar,
+body.pm-document-scroll [data-pm-workspace] [data-pm-dialog-body]::-webkit-scrollbar,
+body.pm-document-scroll [data-pm-workspace] .pm-mobile-settings-body::-webkit-scrollbar,
+body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scrollbar {
+    display: none;
+}
 
 [data-pm-workspace],
 [data-pm-workspace] main,

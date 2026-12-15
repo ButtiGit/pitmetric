@@ -4,7 +4,7 @@
         @include('partials.head')
         <meta name="robots" content="noindex, follow">
     </head>
-    <body class="min-h-screen overflow-x-hidden bg-[#0b0d10] text-zinc-100">
+    <body class="pm-document-scroll min-h-screen overflow-x-clip bg-[#0b0d10] text-zinc-100">
         @php
             $demoUrl = fn (string $target) => $target === 'dashboard'
                 ? route('demo.public')
@@ -28,7 +28,7 @@
                 <p class="mt-1 text-xs leading-5 text-zinc-500">{{ $it ? 'Stessa interfaccia del gestionale reale, dati isolati.' : 'Same interface as the real manager, isolated data.' }}</p>
             </div>
 
-            <flux:sidebar.nav class="min-h-0 flex-1 overflow-y-auto pt-4 pe-1 [scrollbar-width:thin]">
+            <flux:sidebar.nav class="min-h-0 flex-1 overflow-y-auto pt-4 pe-1">
                 <flux:sidebar.group :heading="__('pitmetric.nav.platform')" class="grid gap-1">
                     <flux:sidebar.item icon="home" :href="$demoUrl('dashboard')" :current="$section === 'dashboard'">{{ __('Dashboard') }}</flux:sidebar.item>
 

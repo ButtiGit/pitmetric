@@ -4,7 +4,7 @@
         @include('partials.head')
         <meta name="robots" content="noindex, nofollow">
     </head>
-    <body class="min-h-screen overflow-x-hidden bg-[#0b0d10] text-zinc-100">
+    <body class="pm-document-scroll min-h-screen overflow-x-clip bg-[#0b0d10] text-zinc-100">
         <flux:sidebar sticky collapsible="mobile" class="pm-mobile-sidebar border-e border-[#242932] bg-[#111317]">
             <flux:sidebar.header class="border-b border-white/5 pb-4"><a href="{{ route('dashboard') }}" wire:navigate aria-label="PitMetric"><img src="{{ asset('brand/pitmetric-primary-dark.svg') }}" alt="PitMetric" class="h-8 w-auto max-w-44"></a><flux:sidebar.collapse class="lg:hidden" /></flux:sidebar.header>
 
@@ -16,7 +16,7 @@
                 $studioOpen = request()->routeIs('studio.*');
             @endphp
 
-            <flux:sidebar.nav class="min-h-0 flex-1 overflow-y-auto pt-4 pe-1 [scrollbar-width:thin]">
+            <flux:sidebar.nav class="min-h-0 flex-1 overflow-y-auto pt-4 pe-1">
                 <flux:sidebar.group :heading="__('pitmetric.nav.platform')" class="grid gap-1">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:sidebar.item>
 
@@ -122,7 +122,7 @@
                         <span class="min-w-0 flex-1">PitMetric</span>
                         <flux:icon.chevron-right class="size-4 shrink-0 transition-transform duration-200 group-open/sidebar-section:rotate-90" />
                     </summary>
-                    <div class="ml-3 mt-1 grid max-h-[min(20rem,40dvh)] gap-1 overflow-y-auto border-l border-white/10 pl-2 pr-1 [scrollbar-width:thin]">
+                    <div class="ml-3 mt-1 grid max-h-[min(20rem,40dvh)] gap-1 overflow-y-auto border-l border-white/10 pl-2 pr-1">
                         <flux:sidebar.item icon="globe-alt" :href="route('localized.home', ['locale' => app()->getLocale()])">{{ __('pitmetric.nav.home') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="user" :href="route('localized.about', ['locale' => app()->getLocale()])">{{ __('pitmetric.nav.about') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="newspaper" :href="route('localized.updates.index', ['locale' => app()->getLocale()])">{{ __('pitmetric.nav.updates') }}</flux:sidebar.item>
