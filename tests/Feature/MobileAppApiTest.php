@@ -341,3 +341,14 @@ test('PWA validates setup measurements and computes the canonical transmission r
     $this->postJson('/api/mobile/sync', $payload)->assertUnprocessable();
     expect(TechnicalSetup::query()->count())->toBe(1);
 });
+
+test('mobile weather notification test capability is restricted to the specified account', function () {
+    $allowed = User::factory()->create(['email' => 'simonebuttice05@gmail.com', 'password' => 'password']);
+    $other = User::factory()->create(['password' => 'password']);
+
+    $this->postJson('/api/mobile/login', ['email' => $allowed->email, 'password' => 'password'])
+        ->assertOk()->assertJsonPath('session.canTestWeatherNotification', true);
+
+    $this->postJson('/api/mobile/login', ['email' => $other->email, 'password' => 'password'])
+        ->assertOk()->assertJsonPath('session.canTestWeatherNotification', false);
+});

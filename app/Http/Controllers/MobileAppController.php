@@ -735,6 +735,7 @@ class MobileAppController extends Controller
 
         return [
             'authenticated' => true,
+            'canTestWeatherNotification' => strcasecmp($user->email, 'simonebuttice05@gmail.com') === 0,
             'cloudEnabled' => $this->hasCloudAccess($user),
             'canWrite' => $workspace !== null && Gate::forUser($user)->allows('team-write'),
             'user' => [

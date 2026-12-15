@@ -86,3 +86,6 @@
 .pm-rain-alert-actions button { min-height: 44px; padding: 8px; border-radius: 10px; background: #2b3038; color: #fff; font-size: 13px; font-weight: 750; }
 .pm-rain-alert-actions button:first-child { background: #d70b05; }
 .pm-rain-alert button:focus-visible, .pm-rain-monitor button:focus-visible { outline: 2px solid #91c9ff; outline-offset: 3px; }
+
+.pm-rain-test { border-style: dashed; }
+.pm-rain-test-button { background: var(--pm-surface-soft); color: var(--pm-red-strong); }

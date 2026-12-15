@@ -14,6 +14,7 @@ import { pendingWebCount, pendingWebOperations, queueWebOperation } from './web-
 
 export type SessionState = {
   authenticated: boolean;
+  canTestWeatherNotification?: boolean;
   cloudEnabled: boolean;
   canWrite?: boolean;
   user?: { id: number; name: string; email: string };

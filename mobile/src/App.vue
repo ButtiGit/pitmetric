@@ -45,6 +45,10 @@ const weather = ref<MobileWeatherSnapshot | null>(null);
 const weatherLoading = ref(false);
 const rainMonitoring = ref(false);
 const rainAlert = ref(false);
+const rainAlertIsTest = ref(false);
+const rainTestBusy = ref(false);
+const rainTestStatus = ref('');
+const canTestWeatherNotification = computed(() => webPreview && session.value?.authenticated === true && session.value.canTestWeatherNotification === true);
 const rainAlertMessage = 'Il tempo sta cambiando, box per gomme intermedie?';
 const rainAlertIcon = `${import.meta.env.BASE_URL}icons/pitmetric-192.png`;
 const rainNotificationStatus = ref('');
@@ -187,20 +191,42 @@ function weatherIcon(symbolCode: string): string {
   return symbolCode.includes('partly') ? partlySunnyOutline : cloudyOutline;
 }
 
-async function notifyRainTransition(): Promise<void> {
+async function notifyRainTransition(isTest = false): Promise<boolean> {
+  if (isTest && !canTestWeatherNotification.value) return false;
+  rainAlertIsTest.value = isTest;
   rainAlert.value = true;
-  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return false;
   try {
     const registration = await navigator.serviceWorker.getRegistration();
-    if (!registration?.active || !rainMonitoring.value) return;
-    await registration.showNotification('PitMetric · Avviso meteo', {
+    if (!registration?.active || (isTest ? !canTestWeatherNotification.value : !rainMonitoring.value)) return false;
+    await registration.showNotification(isTest ? 'PitMetric · Avviso meteo (TEST)' : 'PitMetric · Avviso meteo', {
       body: rainAlertMessage,
       icon: rainAlertIcon,
-      tag: 'pitmetric-rain-transition',
+      tag: isTest ? 'pitmetric-rain-transition-test' : 'pitmetric-rain-transition',
       data: { kind: 'rain-transition' },
     });
+    return true;
   } catch {
     // The accessible in-app alert is still available if the OS notification fails.
+    return false;
+  }
+}
+
+async function testRainNotification(): Promise<void> {
+  if (!canTestWeatherNotification.value || rainTestBusy.value) return;
+  rainTestBusy.value = true;
+  rainTestStatus.value = '';
+  try {
+    if ('Notification' in window && 'serviceWorker' in navigator && Notification.permission === 'default') {
+      try { await Notification.requestPermission(); } catch { /* In-app preview remains available. */ }
+    }
+    if (!canTestWeatherNotification.value) return;
+    const sent = await notifyRainTransition(true);
+    rainTestStatus.value = sent
+      ? 'Test eseguito: notifica di sistema inviata.'
+      : 'Avviso nell’app mostrato. Notifica di sistema non disponibile: verifica autorizzazioni e installazione della PWA.';
+  } finally {
+    rainTestBusy.value = false;
   }
 }
 
@@ -879,6 +905,17 @@ onUnmounted(async () => {
             <p class="pm-rain-monitor-note">Usa la posizione dell’ultima rilevazione GPS. Gli aggiornamenti automatici funzionano mentre la PWA è aperta in primo piano e online; non rilevano l’acqua sull’asfalto. Aggiorna il GPS se cambi circuito.</p>
           </section>
 
+          <section v-if="canTestWeatherNotification" class="pm-rain-monitor pm-rain-test" data-pm-rain-test>
+            <div class="pm-rain-monitor-heading">
+              <ion-icon :icon="settingsOutline" aria-hidden="true" />
+              <div><h2>Test notifiche meteo</h2><p>Simula un cambio da asciutto a pioggia senza modificare il meteo o il monitoraggio.</p></div>
+            </div>
+            <button type="button" class="pm-rain-monitor-toggle pm-rain-test-button" :disabled="rainTestBusy" @click="testRainNotification">
+              {{ rainTestBusy ? 'Test in corso…' : 'Invia notifica di test' }}
+            </button>
+            <p v-if="rainTestStatus" class="pm-rain-monitor-note" role="status">{{ rainTestStatus }}</p>
+          </section>
+
           <template v-if="weather">
             <section class="pm-weather-metrics" aria-label="Dettagli meteo">
               <article><ion-icon :icon="cloudOutline" /><span>Umidità</span><strong>{{ weather.humidity_pct == null ? '—' : `${weather.humidity_pct}%` }}</strong></article>
@@ -934,15 +971,15 @@ onUnmounted(async () => {
         </main>
       </ion-content>
 
-      <aside v-if="rainAlert" class="pm-rain-alert" aria-label="Avviso cambio meteo" data-pm-rain-alert>
+      <aside v-if="rainAlert && (!rainAlertIsTest || canTestWeatherNotification)" class="pm-rain-alert" aria-label="Avviso cambio meteo" data-pm-rain-alert>
         <div class="pm-rain-alert-header">
           <img :src="rainAlertIcon" alt="PitMetric" width="36" height="36" />
-          <div><strong>PITMETRIC</strong><span>RACE CONTROL · METEO</span></div>
+          <div><strong>PITMETRIC</strong><span>{{ rainAlertIsTest ? 'RACE CONTROL · TEST' : 'RACE CONTROL · METEO' }}</span></div>
           <ion-icon :icon="rainyOutline" aria-hidden="true" />
         </div>
         <div role="alert" aria-atomic="true">
           <h2>{{ rainAlertMessage }}</h2>
-          <p>Pioggia prevista da MET Norway. Verifica le condizioni reali e la mescola adatta al tuo mezzo.</p>
+          <p>{{ rainAlertIsTest ? 'Notifica di prova. Nessun cambiamento meteorologico rilevato dal test.' : 'Pioggia prevista da MET Norway. Verifica le condizioni reali e la mescola adatta al tuo mezzo.' }}</p>
         </div>
         <div class="pm-rain-alert-actions">
           <button type="button" @click="active = 'weather'; rainAlert = false">Apri meteo</button>
