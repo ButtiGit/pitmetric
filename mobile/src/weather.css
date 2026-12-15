@@ -62,3 +62,27 @@
 @media (max-width: 370px) { .pm-weather-sky { padding: 18px; } .pm-weather-main-reading { gap: 9px; } .pm-weather-main-reading strong { font-size: 68px; } .pm-weather-hero-icon { font-size: 72px; } }
 @media (min-width: 640px) { .pm-weather-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); } .pm-weather-metrics article { min-height: 130px; } .pm-weather-sky { padding: 28px 35px; } }
 @media (prefers-reduced-motion: no-preference) { .pm-weather-main-reading { animation: pm-weather-rise .42s ease-out both; } @keyframes pm-weather-rise { from { opacity: .5; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } } }
+
+/* PitMetric race-control rain alert, available from every PWA screen. */
+.pm-rain-monitor { display: grid; gap: 12px; margin: 16px 0; padding: 16px; border: 1px solid var(--pm-line); border-radius: 20px; background: var(--pm-surface); color: var(--pm-text); box-shadow: var(--pm-shadow); }
+.pm-rain-monitor-heading { display: flex; align-items: flex-start; gap: 12px; }
+.pm-rain-monitor-heading > ion-icon { flex: 0 0 auto; margin-top: 2px; color: var(--pm-red); font-size: 24px; }
+.pm-rain-monitor h2 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+.pm-rain-monitor p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--pm-muted); }
+.pm-rain-monitor-toggle { min-height: 44px; border: 1px solid var(--pm-red); border-radius: 12px; background: var(--pm-red); color: white; font-size: 14px; font-weight: 750; padding: 10px 14px; }
+.pm-rain-monitor-toggle[aria-pressed='true'] { background: var(--pm-red-soft); color: var(--pm-red-strong); }
+.pm-rain-monitor-toggle:disabled { opacity: .5; }
+.pm-rain-monitor .pm-rain-monitor-note { font-size: 12px; }
+.pm-rain-alert { position: fixed; z-index: 1000; inset: calc(env(safe-area-inset-top) + 10px) 12px auto; width: auto; max-width: 430px; margin-inline: auto; box-sizing: border-box; padding: 16px; border-radius: 20px; border: 1px solid #3c414a; border-top: 3px solid #e10600; background: #111318; color: #f4f4f5; box-shadow: 0 14px 36px #0005; }
+.pm-rain-alert-header { display: flex; align-items: center; gap: 10px; }
+.pm-rain-alert-header img { flex: 0 0 auto; border-radius: 9px; }
+.pm-rain-alert-header div { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.pm-rain-alert-header strong { font-size: 13px; font-style: italic; letter-spacing: .06em; }
+.pm-rain-alert-header span { font-size: 10px; font-weight: 750; letter-spacing: .1em; color: #b7c1d0; }
+.pm-rain-alert-header ion-icon { flex: 0 0 auto; font-size: 25px; color: #95caff; }
+.pm-rain-alert h2 { margin: 13px 0 6px; font-size: 18px; font-weight: 800; line-height: 1.3; }
+.pm-rain-alert p { margin: 0; color: #c4cbd5; font-size: 12px; line-height: 1.5; }
+.pm-rain-alert-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.pm-rain-alert-actions button { min-height: 44px; padding: 8px; border-radius: 10px; background: #2b3038; color: #fff; font-size: 13px; font-weight: 750; }
+.pm-rain-alert-actions button:first-child { background: #d70b05; }
+.pm-rain-alert button:focus-visible, .pm-rain-monitor button:focus-visible { outline: 2px solid #91c9ff; outline-offset: 3px; }

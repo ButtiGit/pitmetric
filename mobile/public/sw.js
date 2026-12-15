@@ -57,3 +57,20 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
+
+self.addEventListener('notificationclick', (event) => {
+  if (event.notification.data?.kind !== 'rain-transition') return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find(client => client.url.startsWith(APP_URL));
+    if (existing) {
+      await existing.focus();
+      existing.postMessage({ type: 'pitmetric:open-weather' });
+      return;
+    }
+    const url = new URL(APP_URL);
+    url.searchParams.set('weather-alert', '1');
+    await self.clients.openWindow(url.href);
+  })());
+});

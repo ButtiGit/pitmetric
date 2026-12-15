@@ -31,6 +31,7 @@ import {
 } from './mobile-weather';
 import { readWebWeather, saveWebWeather } from './web-weather-store';
 import { trackFirstOpen } from './app-activation';
+import { advanceRainMonitor, rainSample, type RainSample } from './rain-monitor';
 
 type Screen = 'home' | 'timer' | 'sessions' | 'garage' | 'more' | 'pit' | 'weekend' | 'maintenance' | 'setup' | 'gallery' | 'account' | 'weather';
 
@@ -38,10 +39,17 @@ const webPreview = !Capacitor.isNativePlatform();
 const ready = ref(false);
 const offlineShellReady = ref(!webPreview || Boolean(navigator.serviceWorker?.controller));
 const session = ref<SessionState | null>(null);
-const active = ref<Screen>('home');
+const active = ref<Screen>(webPreview && new URLSearchParams(window.location.search).has('weather-alert') ? 'weather' : 'home');
 const actionMessage = ref('');
 const weather = ref<MobileWeatherSnapshot | null>(null);
 const weatherLoading = ref(false);
+const rainMonitoring = ref(false);
+const rainAlert = ref(false);
+const rainAlertMessage = 'Il tempo sta cambiando, box per gomme intermedie?';
+const rainAlertIcon = `${import.meta.env.BASE_URL}icons/pitmetric-192.png`;
+const rainNotificationStatus = ref('');
+let rainPrevious: RainSample | null = null;
+let rainTimer: ReturnType<typeof setInterval> | null = null;
 const weatherStage = ref('');
 const weatherError = ref('');
 const weatherStorageError = ref('');
@@ -179,7 +187,65 @@ function weatherIcon(symbolCode: string): string {
   return symbolCode.includes('partly') ? partlySunnyOutline : cloudyOutline;
 }
 
+async function notifyRainTransition(): Promise<void> {
+  rainAlert.value = true;
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration?.active || !rainMonitoring.value) return;
+    await registration.showNotification('PitMetric · Avviso meteo', {
+      body: rainAlertMessage,
+      icon: rainAlertIcon,
+      tag: 'pitmetric-rain-transition',
+      data: { kind: 'rain-transition' },
+    });
+  } catch {
+    // The accessible in-app alert is still available if the OS notification fails.
+  }
+}
+
+function stopRainMonitor(): void {
+  rainMonitoring.value = false;
+  rainPrevious = null;
+  rainAlert.value = false;
+  if (rainTimer !== null) clearInterval(rainTimer);
+  rainTimer = null;
+}
+
+function pollRainMonitor(): void {
+  if (!rainMonitoring.value || !weatherOnline.value || document.hidden || weatherLoading.value || !weather.value) return;
+  void refreshWeather({ latitude: weather.value.latitude, longitude: weather.value.longitude });
+}
+
+async function toggleRainMonitor(): Promise<void> {
+  if (rainMonitoring.value) {
+    stopRainMonitor();
+    return;
+  }
+  if (!webPreview || !weather.value || !weatherOnline.value || weatherLoading.value) return;
+  rainPrevious = weatherCacheState.value !== 'cached' ? rainSample(weather.value, Date.now()) : null;
+  rainMonitoring.value = true;
+  rainTimer = setInterval(pollRainMonitor, 5 * 60 * 1000);
+  rainNotificationStatus.value = 'Avvisi nell’app attivi.';
+  // Notification permission is requested only from this explicit user action.
+  if ('Notification' in window && 'serviceWorker' in navigator) {
+    try {
+      const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+      if (rainMonitoring.value && permission === 'granted') rainNotificationStatus.value = 'Avvisi nell’app e notifiche di sistema attivi.';
+    } catch { /* In-app alerts do not require notification permission. */ }
+  }
+  pollRainMonitor();
+}
+
+function onRainNotificationMessage(event: MessageEvent): void {
+  if (event.data?.type === 'pitmetric:open-weather') active.value = 'weather';
+}
+
 async function updateWeatherFromGps(): Promise<void> {
+  await refreshWeather();
+}
+
+async function refreshWeather(savedCoordinates?: { latitude: number; longitude: number }): Promise<void> {
   if (weatherLoading.value) return;
   if (!weatherOnline.value) {
     weatherError.value = 'Sei offline. L’ultima previsione salvata rimane consultabile, ma non può essere aggiornata.';
@@ -188,11 +254,16 @@ async function updateWeatherFromGps(): Promise<void> {
   weatherLoading.value = true;
   weatherError.value = '';
   try {
-    weatherStage.value = 'Ricerca posizione GPS…';
-    const coordinates = await readDeviceCoordinates();
+    weatherStage.value = savedCoordinates ? 'Aggiornamento previsioni…' : 'Ricerca posizione GPS…';
+    const coordinates = savedCoordinates ?? await readDeviceCoordinates();
     weatherStage.value = 'Aggiornamento previsioni…';
     const latest = await loadDeviceWeather(coordinates.latitude, coordinates.longitude);
     weather.value = latest;
+    if (rainMonitoring.value) {
+      const transition = advanceRainMonitor(rainPrevious, latest);
+      rainPrevious = transition.sample;
+      if (transition.alert) void notifyRainTransition();
+    }
     try {
       if (webPreview) await saveWebWeather(latest);
       else await saveNativeWeather(latest);
@@ -233,7 +304,10 @@ async function onSessionStorageChange(event: StorageEvent): Promise<void> {
 
 function onBrowserConnectivityChange(event: Event): void {
   weatherOnline.value = event.type === 'online';
-  if (event.type === 'online') void trackFirstOpen('pwa');
+  if (event.type === 'online') {
+    void trackFirstOpen('pwa');
+    pollRainMonitor();
+  }
 }
 
 const bestLap = computed(() => {
@@ -587,7 +661,9 @@ onMounted(async () => {
     window.addEventListener('online', onBrowserConnectivityChange);
     window.addEventListener('offline', onBrowserConnectivityChange);
     window.addEventListener('storage', onSessionStorageChange);
+    document.addEventListener('visibilitychange', pollRainMonitor);
     if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', onRainNotificationMessage);
       void navigator.serviceWorker.ready.then(() => { offlineShellReady.value = true; });
     }
   } else {
@@ -617,6 +693,9 @@ onMounted(async () => {
   ready.value = true;
 });
 onUnmounted(async () => {
+  stopRainMonitor();
+  document.removeEventListener('visibilitychange', pollRainMonitor);
+  navigator.serviceWorker?.removeEventListener('message', onRainNotificationMessage);
   pauseTimer();
   window.removeEventListener('online', onBrowserConnectivityChange);
   window.removeEventListener('offline', onBrowserConnectivityChange);
@@ -788,6 +867,18 @@ onUnmounted(async () => {
 
           <p v-if="weatherStorageError" class="pm-weather-storage-error" role="alert">{{ weatherStorageError }}</p>
 
+          <section v-if="webPreview" class="pm-rain-monitor">
+            <div class="pm-rain-monitor-heading">
+              <ion-icon :icon="rainyOutline" aria-hidden="true" />
+              <div><h2>Avvisi cambio meteo</h2><p>{{ rainMonitoring ? (weatherOnline ? 'Monitoraggio attivo · ogni 5 minuti' : 'In pausa · connessione assente') : 'Ricevi un avviso quando è previsto l’arrivo della pioggia.' }}</p></div>
+            </div>
+            <button type="button" class="pm-rain-monitor-toggle" :aria-pressed="rainMonitoring" :disabled="!rainMonitoring && (!weather || !weatherOnline || weatherLoading)" @click="toggleRainMonitor">
+              {{ rainMonitoring ? 'Disattiva avvisi' : 'Attiva avvisi meteo' }}
+            </button>
+            <p v-if="rainMonitoring" class="pm-rain-monitor-note" role="status">{{ rainNotificationStatus }}</p>
+            <p class="pm-rain-monitor-note">Usa la posizione dell’ultima rilevazione GPS. Gli aggiornamenti automatici funzionano mentre la PWA è aperta in primo piano e online; non rilevano l’acqua sull’asfalto. Aggiorna il GPS se cambi circuito.</p>
+          </section>
+
           <template v-if="weather">
             <section class="pm-weather-metrics" aria-label="Dettagli meteo">
               <article><ion-icon :icon="cloudOutline" /><span>Umidità</span><strong>{{ weather.humidity_pct == null ? '—' : `${weather.humidity_pct}%` }}</strong></article>
@@ -842,6 +933,22 @@ onUnmounted(async () => {
           <section class="tools-grid"><button type="button" @click="active='weather'"><ion-icon :icon="partlySunnyOutline"/><strong>Meteo e radar</strong><span>Previsioni in pista</span></button><button type="button" @click="active='pit'"><ion-icon :icon="speedometerOutline"/><strong>Nota rapida</strong><span>Trackside</span></button><button type="button" @click="active='setup'"><ion-icon :icon="settingsOutline"/><strong>Setup</strong><span>Assetto libero</span></button><button type="button" @click="active='maintenance'"><ion-icon :icon="buildOutline"/><strong>Manutenzione</strong><span>Promemoria</span></button><button type="button" @click="active='gallery'"><ion-icon :icon="imagesOutline"/><strong>Galleria</strong><span>Foto + video</span></button><button type="button" @click="active='weekend'"><ion-icon :icon="flagOutline"/><strong>Weekend</strong><span>Cloud opzionale</span></button><button type="button" @click="active='account'"><ion-icon :icon="personCircleOutline"/><strong>Account</strong><span>{{ session ? 'Collegato' : 'Opzionale' }}</span></button></section>
         </main>
       </ion-content>
+
+      <aside v-if="rainAlert" class="pm-rain-alert" aria-label="Avviso cambio meteo" data-pm-rain-alert>
+        <div class="pm-rain-alert-header">
+          <img :src="rainAlertIcon" alt="PitMetric" width="36" height="36" />
+          <div><strong>PITMETRIC</strong><span>RACE CONTROL · METEO</span></div>
+          <ion-icon :icon="rainyOutline" aria-hidden="true" />
+        </div>
+        <div role="alert" aria-atomic="true">
+          <h2>{{ rainAlertMessage }}</h2>
+          <p>Pioggia prevista da MET Norway. Verifica le condizioni reali e la mescola adatta al tuo mezzo.</p>
+        </div>
+        <div class="pm-rain-alert-actions">
+          <button type="button" @click="active = 'weather'; rainAlert = false">Apri meteo</button>
+          <button type="button" @click="rainAlert = false">Chiudi</button>
+        </div>
+      </aside>
 
       <nav class="bottom-nav" role="tablist" aria-label="Navigazione principale" @keydown="moveNavigation">
         <button type="button" role="tab" :aria-selected="active === 'home'" :tabindex="active === 'home' ? 0 : -1" @click="active='home'"><ion-icon :icon="homeOutline"/><span>Home</span></button>
