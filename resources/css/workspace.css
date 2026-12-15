@@ -1,5 +1,5 @@
-/* Keep the document as the only full-page vertical scroller. Unlike hidden,
-   clip does not create a nested scroll container or change overflow-y to auto. */
+/* Mobile uses the document scroller; desktop uses a viewport-sized shell
+   with a single scrolling content column and a stationary sidebar. */
 html:has(body.pm-document-scroll),
 body.pm-document-scroll {
     scrollbar-width: none;
@@ -23,6 +23,95 @@ body.pm-document-scroll [data-pm-workspace] > .pitmetric-app {
     max-height: none;
     overflow-x: clip;
     overflow-y: visible;
+}
+
+/* Flux's main column is a grid item. Limit its track to the viewport
+   rather than letting a long page stretch the sidebar and the document. */
+@media (min-width: 64rem) {
+    html:has(body.pm-document-scroll) {
+        overflow: hidden;
+    }
+
+    body.pm-document-scroll {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        max-height: 100dvh;
+        overflow: hidden;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+
+    body.pm-document-scroll > .pm-mobile-sidebar {
+        align-self: start;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        max-height: 100dvh;
+    }
+
+    body.pm-document-scroll > [data-pm-workspace] {
+        min-height: 0;
+        height: 100%;
+        max-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scrollbar-width: none;
+        scroll-padding-top: 6rem;
+    }
+
+    body.pm-document-scroll > [data-pm-workspace]::-webkit-scrollbar {
+        display: none;
+    }
+
+    body.pm-document-scroll [data-pm-area-nav] {
+        position: sticky;
+        top: 0;
+        z-index: 35;
+        margin-right: max(2rem, 3.5rem);
+        box-shadow: 0 0 0 6px var(--pm-page);
+    }
+}
+
+/* On small screens the native document scroll stays available. Keep the
+   mobile header above a compact, horizontally scrollable area navigation. */
+@media (max-width: 63.999rem) {
+    body.pm-document-scroll {
+        --pm-sticky-header-height: calc(3.75rem + env(safe-area-inset-top, 0px));
+    }
+
+    body.pm-document-scroll > [data-pm-mobile-header] {
+        position: sticky;
+        top: 0;
+        height: var(--pm-sticky-header-height);
+        box-sizing: border-box;
+    }
+
+    body.pm-document-scroll [data-pm-area-nav] {
+        position: sticky;
+        top: var(--pm-sticky-header-height);
+        z-index: 35;
+        box-shadow: 0 0 0 4px var(--pm-page);
+    }
+
+    body.pm-document-scroll [data-pm-area-nav] > [data-pm-area-links] {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    body.pm-document-scroll [data-pm-area-nav] > [data-pm-area-links]::-webkit-scrollbar {
+        display: none;
+    }
+
+    body.pm-document-scroll [data-pm-area-links] > a {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    html:has(body.pm-document-scroll) {
+        scroll-padding-top: calc(10rem + env(safe-area-inset-top, 0px));
+    }
 }
 
 /* Sidebar, modal and explicitly scrollable vertical panels still scroll.

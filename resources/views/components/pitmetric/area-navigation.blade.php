@@ -49,7 +49,7 @@
 @if ($activeArea)
     <nav data-pm-area-nav aria-label="{{ $activeArea['label'] }}" class="mx-4 mt-4 flex min-w-0 flex-col gap-2 rounded-xl border border-pm-border bg-pm-surface p-3 sm:mx-6 lg:mx-8">
         <p class="px-2 text-xs font-semibold text-pm-text-secondary">{{ $activeArea['label'] }}</p>
-        <div class="flex flex-wrap gap-1">
+        <div data-pm-area-links class="flex flex-wrap gap-1">
             @foreach ($activeArea['items'] as [$routeName, $patterns, $label, $allowed])
                 @if ($allowed)
                     @php($active = request()->routeIs(...$patterns))
