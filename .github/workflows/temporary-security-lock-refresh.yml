@@ -1,0 +1,51 @@
+name: Refresh security lockfiles (temporary)
+
+on:
+  push:
+    branches:
+      - security/refresh-locks-20261217
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-lockfiles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4.27'
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Resolve patched Composer dependencies
+        run: |
+          composer update guzzlehttp/guzzle guzzlehttp/psr7 laravel/boost laravel/framework laravel/mcp laravel/pint league/commonmark livewire/livewire nesbot/carbon spomky-labs/cbor-php spomky-labs/pki-framework symfony/error-handler symfony/http-foundation symfony/http-kernel symfony/mailer symfony/mime symfony/routing symfony/serializer vlucas/phpdotenv web-auth/webauthn-lib --with-all-dependencies --minimal-changes --no-install --no-scripts --no-plugins --no-interaction
+          composer validate --no-check-publish
+          composer audit --locked
+      - name: Check JavaScript dependencies
+        run: |
+          npm ci --ignore-scripts
+          if ! npm audit; then
+            npm audit fix --package-lock-only --ignore-scripts
+            npm audit
+          fi
+          git diff --stat
+      - name: Export verified lockfiles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-refresh-lockfiles
+          path: |
+            composer.lock
+            package-lock.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Validate refreshed application
+        run: |
+          composer setup
+          composer ci:check
