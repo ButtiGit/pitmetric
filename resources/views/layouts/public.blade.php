@@ -27,9 +27,6 @@
     $resolvedContentLocale = $contentLocale ?? app()->getLocale();
     $openGraphLocale = $resolvedContentLocale === 'it' ? 'it_IT' : 'en_US';
 
-    $routeParameters = request()->route()?->parameters() ?? [];
-    unset($routeParameters['locale']);
-
     $localizedRouteMap = [
         'home' => 'localized.home',
         'localized.home' => 'localized.home',
@@ -46,6 +43,10 @@
     ];
 
     $localizedRouteName = $localizedRouteMap[$routeName] ?? null;
+
+    $routeParameters = $localizedRouteName === 'localized.updates.show'
+        ? ['update' => request()->route('update')]
+        : [];
 
     $seoQueryParameters = [];
 

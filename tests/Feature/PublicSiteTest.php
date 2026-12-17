@@ -25,7 +25,10 @@ it('shows the localized public home page in English with SEO metadata', function
 
     expect(parse_url($canonical[1] ?? '', PHP_URL_PATH))->toBe($englishHome)
         ->and(parse_url($englishAlternate[1] ?? '', PHP_URL_PATH))->toBe($englishHome)
-        ->and(parse_url($italianAlternate[1] ?? '', PHP_URL_PATH))->toBe($italianHome);
+        ->and(parse_url($italianAlternate[1] ?? '', PHP_URL_PATH))->toBe($italianHome)
+        ->and(parse_url($canonical[1] ?? '', PHP_URL_QUERY))->toBeNull()
+        ->and(parse_url($englishAlternate[1] ?? '', PHP_URL_QUERY))->toBeNull()
+        ->and(parse_url($italianAlternate[1] ?? '', PHP_URL_QUERY))->toBeNull();
 });
 
 it('shows the localized public site in Italian', function () {
@@ -36,6 +39,27 @@ it('shows the localized public site in Italian', function () {
         ->assertSee('Scopri PitMetric')
         ->assertSee('<html lang="it"', false)
         ->assertSee('<title>PitMetric · Software gestionale per il motorsport</title>', false);
+});
+
+it('keeps canonical and alternate links free of internal view parameters and tracking queries', function (string $page) {
+    $englishUrl = route('localized.'.$page, ['locale' => 'en']);
+    $italianUrl = route('localized.'.$page, ['locale' => 'it']);
+
+    $this->get($italianUrl.'?utm_source=search')
+        ->assertOk()
+        ->assertSee('<link rel="canonical" href="'.$italianUrl.'">', false)
+        ->assertSee('<meta property="og:url" content="'.$italianUrl.'">', false)
+        ->assertSee('hreflang="en" href="'.$englishUrl.'"', false)
+        ->assertSee('hreflang="it" href="'.$italianUrl.'"', false)
+        ->assertSee('hreflang="x-default" href="'.$englishUrl.'"', false);
+})->with(['home', 'about', 'app', 'cookies']);
+
+it('keeps only the page number in paginated update canonical links', function () {
+    $url = route('localized.updates.index', ['locale' => 'it', 'page' => 2]);
+
+    $this->get($url.'&utm_source=search')
+        ->assertOk()
+        ->assertSee('<link rel="canonical" href="'.$url.'">', false);
 });
 
 it('publishes the same PitMetric website and software identity on both localized home pages', function (string $locale) {
@@ -63,27 +87,29 @@ it('publishes the same PitMetric website and software identity on both localized
         ->and($entities['WebPage']['mainEntity']['@id'])->toBe($rootUrl.'#software');
 })->with(['en', 'it']);
 
-it('permanently redirects legacy public urls to English without a language preference', function () {
+it('permanently redirects legacy public urls to the configured default language without a preference', function (string $locale) {
+    config(['app.locale' => $locale]);
+
     $this->get(route('home'))
         ->assertStatus(301)
-        ->assertRedirect(route('localized.home', ['locale' => 'en']))
+        ->assertRedirect(route('localized.home', ['locale' => $locale]))
         ->assertHeader('Vary', 'Cookie');
-});
+})->with(['en', 'it']);
 
-it('uses temporary non-cacheable redirects for the Italian language preference', function () {
-    $response = $this->withCookie('pitmetric_locale', 'it')
+it('uses temporary non-cacheable redirects for an explicit language preference', function (string $locale) {
+    $response = $this->withCookie('pitmetric_locale', $locale)
         ->get(route('home'))
         ->assertStatus(302)
-        ->assertRedirect(route('localized.home', ['locale' => 'it']))
+        ->assertRedirect(route('localized.home', ['locale' => $locale]))
         ->assertHeader('Vary', 'Cookie');
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store', 'private');
 
-    $this->withCookie('pitmetric_locale', 'it')
+    $this->withCookie('pitmetric_locale', $locale)
         ->get(route('about'))
         ->assertStatus(302)
-        ->assertRedirect(route('localized.about', ['locale' => 'it']));
-});
+        ->assertRedirect(route('localized.about', ['locale' => $locale]));
+})->with(['en', 'it']);
 
 it('preserves pagination when redirecting the legacy updates index', function () {
     $this->get(route('updates.index', ['page' => 2]))

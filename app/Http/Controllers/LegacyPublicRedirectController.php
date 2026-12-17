@@ -45,9 +45,10 @@ class LegacyPublicRedirectController extends Controller
      */
     private function localized(string $routeName, array $parameters = []): RedirectResponse
     {
-        $locale = request()->cookie('pitmetric_locale') === 'it' ? 'it' : 'en';
+        $locale = app()->getLocale();
+        $hasLocalePreference = in_array(request()->cookie('pitmetric_locale'), ['en', 'it'], true);
 
-        return redirect()->route('localized.'.$routeName, ['locale' => $locale] + $parameters, $locale === 'en' ? 301 : 302)
+        return redirect()->route('localized.'.$routeName, ['locale' => $locale] + $parameters, $hasLocalePreference ? 302 : 301)
             ->header('Cache-Control', 'private, no-store')
             ->header('Vary', 'Cookie');
     }
