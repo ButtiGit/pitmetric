@@ -7,8 +7,18 @@ body.pm-document-scroll {
 }
 
 body.pm-document-scroll {
+    --pm-workspace-padding-top: 1.5rem;
+    --pm-area-nav-margin-top: 1rem;
     overflow-x: clip;
     overflow-y: visible;
+}
+
+body.pm-document-scroll > [data-pm-workspace] {
+    padding-block-start: var(--pm-workspace-padding-top);
+}
+
+body.pm-document-scroll [data-pm-area-nav] {
+    margin-block-start: var(--pm-area-nav-margin-top);
 }
 
 body.pm-document-scroll [data-pm-workspace] {
@@ -33,6 +43,7 @@ body.pm-document-scroll [data-pm-workspace] > .pitmetric-app {
     }
 
     body.pm-document-scroll {
+        --pm-workspace-padding-top: 2rem;
         height: 100vh;
         height: 100dvh;
         min-height: 0;
@@ -66,7 +77,7 @@ body.pm-document-scroll [data-pm-workspace] > .pitmetric-app {
 
     body.pm-document-scroll [data-pm-area-nav] {
         position: sticky;
-        top: 0;
+        top: calc(var(--pm-workspace-padding-top) + var(--pm-area-nav-margin-top));
         z-index: 35;
         margin-right: max(2rem, 3.5rem);
         box-shadow: 0 0 0 6px var(--pm-page);
@@ -78,18 +89,23 @@ body.pm-document-scroll [data-pm-workspace] > .pitmetric-app {
 @media (max-width: 63.999rem) {
     body.pm-document-scroll {
         --pm-sticky-header-height: calc(3.75rem + env(safe-area-inset-top, 0px));
+        /* Flux's desktop grid constrains a sticky header to its own row.
+           Reserve its space explicitly in the single-column mobile layout. */
+        display: block;
+        padding-block-start: var(--pm-sticky-header-height);
     }
 
     body.pm-document-scroll > [data-pm-mobile-header] {
-        position: sticky;
+        position: fixed;
         top: 0;
+        inset-inline: 0;
         height: var(--pm-sticky-header-height);
         box-sizing: border-box;
     }
 
     body.pm-document-scroll [data-pm-area-nav] {
         position: sticky;
-        top: var(--pm-sticky-header-height);
+        top: calc(var(--pm-sticky-header-height) + var(--pm-workspace-padding-top) + var(--pm-area-nav-margin-top));
         z-index: 35;
         box-shadow: 0 0 0 4px var(--pm-page);
     }
@@ -253,6 +269,10 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 }
 
 @media (max-width: 639px) {
+    body.pm-document-scroll {
+        --pm-workspace-padding-top: .5rem;
+    }
+
     [data-pm-workspace] { padding: .5rem; }
     [data-pm-workspace] dialog > div { padding: 1rem; max-height: 88dvh; }
     [data-pm-workspace] .pm-page-toolbar,
