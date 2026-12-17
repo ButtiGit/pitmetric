@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\StudioMailboxController;
 use App\Http\Controllers\CalendarEntryController;
 use App\Http\Controllers\ChampionshipController;
 use App\Http\Controllers\ChampionshipImportController;
@@ -26,6 +25,7 @@ use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SiteAppDownloadController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StudioErpController;
+use App\Http\Controllers\StudioMailboxController;
 use App\Http\Controllers\StudioSiteManagementController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamTaskController;
