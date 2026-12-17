@@ -10,8 +10,8 @@ return [
         'platform' => 'PitMetric',
     ],
     'home' => [
-        'seo_title' => 'Software gestionale motorsport per piloti e team',
-        'seo_description' => 'PitMetric è il software gestionale motorsport per piloti e piccoli team: gestisci mezzi, componenti, configurazioni, manutenzione, sessioni ed eventi.',
+        'seo_title' => 'Software gestionale per il motorsport',
+        'seo_description' => 'PitMetric è il gestionale per piloti e team di karting e motorsport: gestisci mezzi, componenti, setup, tempi sul giro, sessioni, manutenzione e costi.',
         'seo_section_eyebrow' => 'Software / Motorsport',
         'seo_section_title' => 'Software gestionale motorsport per piloti e piccoli team.',
         'seo_section_copy' => 'PitMetric riunisce in un unico spazio la gestione di mezzi, componenti, configurazioni, sessioni, manutenzione, eventi e costi. È pensato per chi lavora con kart, auto da pista e altri mezzi motorsport e vuole mantenere uno storico tecnico chiaro e affidabile.',

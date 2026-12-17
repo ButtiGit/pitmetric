@@ -13,6 +13,7 @@ use App\Http\Controllers\DemoManagerController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\F1LiveController;
 use App\Http\Controllers\IntelligenceController;
+use App\Http\Controllers\LegacyPublicRedirectController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NewsletterPreferencesController;
 use App\Http\Controllers\PrintDocumentController;
@@ -34,7 +35,6 @@ use App\Http\Controllers\TimingController;
 use App\Http\Controllers\UpdateStudioController;
 use App\Http\Controllers\UserStudioController;
 use App\Http\Controllers\VehicleController;
-use App\Models\Update;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -50,23 +50,12 @@ Route::prefix('{locale}')
         Route::get('/updates/{update:slug}', [PublicUpdateController::class, 'show'])->name('updates.show');
     });
 
-Route::get('/', fn () => redirect()->route('localized.home', ['locale' => app()->getLocale()], 301))->name('home');
-Route::get('/about', fn () => redirect()->route('localized.about', ['locale' => app()->getLocale()], 301))->name('about');
-Route::get('/app', fn () => redirect()->route('localized.app', ['locale' => app()->getLocale()], 301))->name('app');
-Route::get('/cookies', fn () => redirect()->route('localized.cookies', ['locale' => app()->getLocale()], 301))->name('cookies');
-Route::get('/updates', function (Request $request) {
-    $parameters = ['locale' => app()->getLocale()];
-
-    if ($request->integer('page') > 1) {
-        $parameters['page'] = $request->integer('page');
-    }
-
-    return redirect()->route('localized.updates.index', $parameters, 301);
-})->name('updates.index');
-Route::get('/updates/{update:slug}', fn (Update $update) => redirect()->route('localized.updates.show', [
-    'locale' => app()->getLocale(),
-    'update' => $update,
-], 301))->name('updates.show');
+Route::get('/', [LegacyPublicRedirectController::class, 'home'])->name('home');
+Route::get('/about', [LegacyPublicRedirectController::class, 'about'])->name('about');
+Route::get('/app', [LegacyPublicRedirectController::class, 'app'])->name('app');
+Route::get('/cookies', [LegacyPublicRedirectController::class, 'cookies'])->name('cookies');
+Route::get('/updates', [LegacyPublicRedirectController::class, 'updates'])->name('updates.index');
+Route::get('/updates/{update:slug}', [LegacyPublicRedirectController::class, 'show'])->name('updates.show');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/app/download/android', [SiteAppDownloadController::class, 'android'])->middleware('throttle:60,1')->name('app.download.android');

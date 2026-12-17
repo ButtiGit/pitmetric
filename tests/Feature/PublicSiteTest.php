@@ -13,7 +13,9 @@ it('shows the localized public home page in English with SEO metadata', function
         ->assertSee('PitMetric is motorsport software')
         ->assertSee('pm-home-editorial-title', false)
         ->assertDontSee('Know every lap.')
-        ->assertSee('<html lang="en"', false);
+        ->assertSee('<html lang="en"', false)
+        ->assertSee('<title>PitMetric · Motorsport management software</title>', false)
+        ->assertSee('<meta property="og:site_name" content="PitMetric">', false);
 
     $html = $response->getContent();
 
@@ -32,17 +34,54 @@ it('shows the localized public site in Italian', function () {
         ->assertSee('Lo storico deve restare vero.')
         ->assertSee('PitMetric è un software motorsport')
         ->assertSee('Scopri PitMetric')
-        ->assertSee('<html lang="it"', false);
+        ->assertSee('<html lang="it"', false)
+        ->assertSee('<title>PitMetric · Software gestionale per il motorsport</title>', false);
 });
 
-it('permanently redirects legacy public urls to the preferred localized version', function () {
+it('publishes the same PitMetric website and software identity on both localized home pages', function (string $locale) {
+    $homeUrl = route('localized.home', ['locale' => $locale]);
+    $rootUrl = url('/');
+    $response = $this->get($homeUrl)->assertOk();
+    $head = str($response->getContent())->before('</head>')->toString();
+
+    expect(preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $head, $matches))->toBe(1);
+
+    $schema = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
+    $entities = collect($schema['@graph'])->keyBy('@type');
+
+    expect($entities['WebSite']['@id'])->toBe($rootUrl.'#website')
+        ->and($entities['WebSite']['name'])->toBe('PitMetric')
+        ->and($entities['WebSite']['alternateName'])->toBe('pitmetric.it')
+        ->and($entities['WebSite']['url'])->toBe($rootUrl)
+        ->and($entities['WebSite']['mainEntity']['@id'])->toBe($rootUrl.'#software')
+        ->and($entities['WebApplication']['@id'])->toBe($rootUrl.'#software')
+        ->and($entities['WebApplication']['url'])->toBe($rootUrl)
+        ->and($entities['WebApplication']['name'])->toBe('PitMetric')
+        ->and($entities['WebPage']['url'])->toBe($homeUrl)
+        ->and($entities['WebPage']['inLanguage'])->toBe($locale)
+        ->and($entities['WebPage']['isPartOf']['@id'])->toBe($rootUrl.'#website')
+        ->and($entities['WebPage']['mainEntity']['@id'])->toBe($rootUrl.'#software');
+})->with(['en', 'it']);
+
+it('permanently redirects legacy public urls to English without a language preference', function () {
     $this->get(route('home'))
         ->assertStatus(301)
-        ->assertRedirect(route('localized.home', ['locale' => 'en']));
+        ->assertRedirect(route('localized.home', ['locale' => 'en']))
+        ->assertHeader('Vary', 'Cookie');
+});
+
+it('uses temporary non-cacheable redirects for the Italian language preference', function () {
+    $response = $this->withCookie('pitmetric_locale', 'it')
+        ->get(route('home'))
+        ->assertStatus(302)
+        ->assertRedirect(route('localized.home', ['locale' => 'it']))
+        ->assertHeader('Vary', 'Cookie');
+
+    expect($response->headers->get('Cache-Control'))->toContain('no-store', 'private');
 
     $this->withCookie('pitmetric_locale', 'it')
         ->get(route('about'))
-        ->assertStatus(301)
+        ->assertStatus(302)
         ->assertRedirect(route('localized.about', ['locale' => 'it']));
 });
 
@@ -53,6 +92,15 @@ it('preserves pagination when redirecting the legacy updates index', function ()
             'locale' => 'en',
             'page' => 2,
         ]));
+});
+
+it('preserves the localized update slug when redirecting a legacy update url', function () {
+    $update = Update::factory()->create();
+
+    $this->withCookie('pitmetric_locale', 'it')
+        ->get(route('updates.show', ['update' => $update]))
+        ->assertStatus(302)
+        ->assertRedirect(route('localized.updates.show', ['locale' => 'it', 'update' => $update]));
 });
 
 it('stores a valid language preference', function () {
@@ -230,6 +278,8 @@ it('publishes only indexable localized pages in the sitemap', function () {
     $response = $this->get(route('sitemap'))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+        ->assertSee(route('localized.home', ['locale' => 'en']), false)
+        ->assertSee(route('localized.home', ['locale' => 'it']), false)
         ->assertSee($translatedItalianUrl, false)
         ->assertSee($englishOnlyEnglishUrl, false)
         ->assertDontSee($englishOnlyItalianUrl, false)

@@ -9,7 +9,11 @@
 ])
 
 @php
-    $seoTitle = isset($title) ? $title.' · PitMetric' : 'PitMetric';
+    $routeName = request()->route()?->getName();
+    $isHome = in_array($routeName, ['home', 'localized.home'], true);
+    $seoTitle = isset($title)
+        ? ($isHome ? 'PitMetric · '.$title : $title.' · PitMetric')
+        : 'PitMetric';
     $seoDescription = $description ?? __('pitmetric.home.intro');
     $seoImage = $image ?? 'https://images.unsplash.com/photo-1656978766399-1e117a291918?auto=format&fit=crop&fm=jpg&q=88&w=1600';
 
@@ -23,7 +27,6 @@
     $resolvedContentLocale = $contentLocale ?? app()->getLocale();
     $openGraphLocale = $resolvedContentLocale === 'it' ? 'it_IT' : 'en_US';
 
-    $routeName = request()->route()?->getName();
     $routeParameters = request()->route()?->parameters() ?? [];
     unset($routeParameters['locale']);
 
@@ -129,6 +132,9 @@
         <link rel="alternate" hreflang="x-default" href="{{ $englishUrl }}">
     @endif
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    @isset($head)
+        {{ $head }}
+    @endisset
     @fonts
     @vite('resources/js/public.js')
 </head>
