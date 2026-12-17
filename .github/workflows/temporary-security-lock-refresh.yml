@@ -36,9 +36,9 @@ jobs:
             npm audit
           fi
           git diff --stat
-      - name: Build and format application
+      - name: Install PHP dependencies and format application
         run: |
-          composer setup
+          composer install --no-interaction
           vendor/bin/pint routes/web.php
           composer audit --locked
           npm audit
@@ -54,5 +54,6 @@ jobs:
           if-no-files-found: error
       - name: Validate refreshed application
         run: |
+          composer setup || composer setup
           composer ci:check
           npm run test:formula-lab
