@@ -25,7 +25,7 @@ jobs:
           node-version: '22'
       - name: Resolve patched Composer dependencies
         run: |
-          composer update guzzlehttp/guzzle guzzlehttp/psr7 laravel/boost laravel/framework laravel/mcp laravel/pint league/commonmark livewire/livewire nesbot/carbon spomky-labs/cbor-php spomky-labs/pki-framework symfony/error-handler symfony/http-foundation symfony/http-kernel symfony/mailer symfony/mime symfony/routing symfony/serializer vlucas/phpdotenv web-auth/webauthn-lib --with-all-dependencies --minimal-changes --no-install --no-scripts --no-plugins --no-interaction
+          composer update guzzlehttp/guzzle:^7.19.1 guzzlehttp/psr7:^2.13.4 guzzlehttp/promises:^2.5.3 laravel/boost laravel/framework laravel/mcp laravel/pint league/commonmark livewire/livewire nesbot/carbon spomky-labs/cbor-php spomky-labs/pki-framework symfony/error-handler symfony/http-foundation symfony/http-kernel symfony/mailer symfony/mime symfony/routing symfony/serializer vlucas/phpdotenv web-auth/webauthn-lib --with-all-dependencies --minimal-changes --no-install --no-scripts --no-plugins --no-interaction
           composer validate --no-check-publish
           composer audit --locked
       - name: Check JavaScript dependencies
@@ -36,16 +36,23 @@ jobs:
             npm audit
           fi
           git diff --stat
-      - name: Export verified lockfiles
+      - name: Build and format application
+        run: |
+          composer setup
+          vendor/bin/pint routes/web.php
+          composer audit --locked
+          npm audit
+      - name: Export verified lockfiles and formatting
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: security-refresh-lockfiles
           path: |
             composer.lock
             package-lock.json
+            routes/web.php
           retention-days: 3
           if-no-files-found: error
       - name: Validate refreshed application
         run: |
-          composer setup
           composer ci:check
+          npm run test:formula-lab
