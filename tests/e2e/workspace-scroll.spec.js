@@ -10,7 +10,7 @@ test('workspace keeps navigation stationary and scrolls long content without vis
 
     for (const route of ['/dashboard', '/garage', '/sessions']) {
         await page.goto(route);
-        const workspace = page.locator('[data-pm-workspace]');
+        const workspace = page.locator('body.pm-document-scroll > [data-pm-workspace]');
         await expect(workspace).toBeVisible();
 
         // Guarantee a long page even when the seeded workspace has few records.
@@ -42,6 +42,8 @@ test('workspace keeps navigation stationary and scrolls long content without vis
         const chrome = page.locator(mobile ? '[data-pm-mobile-header]' : '.pm-mobile-sidebar');
         await expect(chrome).toBeVisible();
         const initial = await chrome.boundingBox();
+        const area = workspace.locator('[data-pm-area-nav]');
+        const initialArea = await area.count() ? await area.boundingBox() : null;
 
         await page.locator('[data-scroll-test-tail]').scrollIntoViewIfNeeded();
         await expect.poll(() => mobile
@@ -51,7 +53,8 @@ test('workspace keeps navigation stationary and scrolls long content without vis
         const after = await chrome.boundingBox();
         expect(initial).not.toBeNull();
         expect(after).not.toBeNull();
-        expect(Math.abs(after.y - initial.y)).toBeLessThanOrEqual(2);
+        expect(Math.abs(after.y - initial.y), `${route}: primary navigation stays in place`).toBeLessThanOrEqual(2);
+        expect(Math.abs(after.y)).toBeLessThanOrEqual(2);
         if (!mobile) {
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
             expect(Math.abs(after.y + after.height - page.viewportSize().height)).toBeLessThanOrEqual(2);
@@ -59,11 +62,12 @@ test('workspace keeps navigation stationary and scrolls long content without vis
             expect(await workspace.evaluate(element => element.scrollTop)).toBe(0);
         }
 
-        const area = page.locator('[data-pm-area-nav]');
-        if (await area.count()) {
+        if (initialArea) {
             const bar = await area.boundingBox();
             expect(bar).not.toBeNull();
-            expect(Math.abs(bar.y - (mobile ? after.y + after.height : 0))).toBeLessThanOrEqual(2);
+            expect(Math.abs(bar.y - initialArea.y), `${route}: area navigation stays in place`).toBeLessThanOrEqual(2);
+            expect(bar.y).toBeGreaterThanOrEqual(mobile ? after.y + after.height - 2 : 0);
+            expect(bar.y + bar.height).toBeLessThanOrEqual(page.viewportSize().height);
         }
     }
 });
