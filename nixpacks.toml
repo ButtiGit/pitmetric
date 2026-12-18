@@ -7,13 +7,13 @@ NIXPACKS_PHP_ROOT_DIR = "/app/public"
 NIXPACKS_PHP_FALLBACK_PATH = "/index.php"
 
 [phases.setup]
-# Includes PHP 8.4.27: fixes CVE-2026-109618 and CVE-2026-109619.
+# Includes PHP 8.4.29: December 17, 2026 security release (including critical CVEs).
 # Also includes Nix's fix to load ext-filter in the CGI subprocess tests.
-nixpkgsArchive = "a5fc1be5b6c2d0c934143b57363aef9a15cce508"
+nixpkgsArchive = "437058a7e4d6b232283cfcb3c38f81b7b1f94691"
 
 [phases.build]
 cmds = [
-    "php -r 'if (PHP_VERSION_ID < 80427 || PHP_VERSION_ID >= 80500) { fwrite(STDERR, \"PHP 8.4.27 or a newer 8.4 security release is required.\\n\"); exit(1); }'",
+    "php -r 'if (PHP_VERSION_ID < 80429 || PHP_VERSION_ID >= 80500) { fwrite(STDERR, \"PHP 8.4.29 or a newer 8.4 security release is required.\\n\"); exit(1); }'",
     "composer check-platform-reqs --no-dev",
     "npm run build",
     "npm --prefix mobile ci --include=dev --no-fund",
