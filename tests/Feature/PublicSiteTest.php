@@ -165,18 +165,31 @@ it('shows the localized cookie information page', function () {
         ->assertSee('Cookies on PitMetric');
 });
 
-it('shows the localized public about page with Simone profile and safe contacts', function () {
-    $this->get(route('localized.about', ['locale' => 'en']))
+it('shows the localized public about page with the current professional profile and safe contacts', function (string $locale, string $role, string $location, string $availability, string $linkedinLabel, string $partnerNotice) {
+    $this->get(route('localized.about', ['locale' => $locale]))
         ->assertOk()
         ->assertSee('Simone Butticè')
-        ->assertSee('Junior Full-Stack Web Developer')
+        ->assertSee($role)
+        ->assertSee($location)
+        ->assertSee($availability)
+        ->assertSee('Edisoft')
+        ->assertSee('PostgreSQL')
+        ->assertSee('TypeScript')
+        ->assertSee('Wazuh')
+        ->assertSee('Founder / Product & Full-Stack Developer')
+        ->assertSee('Google Search Console')
         ->assertSee('simonebuttice05@gmail.com')
-        ->assertSee('Cuneo, Piemonte, Italia')
         ->assertSee('mailto:simonebuttice05@gmail.com', false)
+        ->assertSee('href="https://it.linkedin.com/in/simone-buttice-b8a73523a"', false)
+        ->assertSee('aria-label="'.$linkedinLabel.'"', false)
+        ->assertSee('pm-about-linkedin', false)
         ->assertDontSee('tel:', false)
         ->assertSee('media/simone-buttice-profile.webp', false)
-        ->assertSee('Active development partners use PitMetric 100% free');
-});
+        ->assertSee($partnerNotice);
+})->with([
+    ['en', 'Full-Stack Developer · PHP · TypeScript · SQL', 'Cuneo, Piedmont, Italy', 'Open to relocating to Turin · Remote / hybrid', 'Follow me on LinkedIn', 'Active development partners use PitMetric 100% free'],
+    ['it', 'Sviluppatore full-stack · PHP · TypeScript · SQL', 'Cuneo, Piemonte, Italia', 'Disponibile al trasferimento a Torino · Remoto / ibrido', 'Seguimi su LinkedIn', 'PitMetric è 100% gratuito'],
+]);
 
 it('lists published updates on the localized updates page', function () {
     $published = Update::factory()->create([
