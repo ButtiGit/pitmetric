@@ -19,6 +19,7 @@ use App\Models\TimingLap;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Workspace;
+use App\Services\LoginSecurityService;
 use App\Services\RecordSessionService;
 use App\Services\WorkspaceContext;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -42,6 +44,7 @@ class MobileAppController extends Controller
     public function __construct(
         private readonly WorkspaceContext $workspaceContext,
         private readonly RecordSessionService $recordSessionService,
+        private readonly LoginSecurityService $loginSecurityService,
     ) {}
 
     public function login(Request $request): JsonResponse
@@ -59,14 +62,34 @@ class MobileAppController extends Controller
             return response()->json(['message' => 'Invalid credentials.'], 422);
         }
 
-        if ($user->hasEnabledTwoFactorAuthentication() && ! app(TwoFactorAuthenticationProvider::class)->verify(
-            Fortify::currentEncrypter()->decrypt($user->two_factor_secret),
-            $validated['two_factor_code'] ?? '',
-        )) {
-            return response()->json(['message' => 'Inserisci un codice valido della tua app di autenticazione.', 'two_factor_required' => true], 422);
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            $code = $validated['two_factor_code'] ?? null;
+            $throttleKey = 'mobile-two-factor:'.$user->getKey();
+
+            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                return response()->json([
+                    'message' => __('Too many authentication code attempts. Try again shortly.'),
+                    'two_factor_required' => true,
+                ], 429)->header('Retry-After', (string) RateLimiter::availableIn($throttleKey));
+            }
+
+            if ($code === null) {
+                return response()->json(['message' => 'Inserisci un codice valido della tua app di autenticazione.', 'two_factor_required' => true], 422);
+            }
+
+            RateLimiter::hit($throttleKey, 60);
+
+            if (! app(TwoFactorAuthenticationProvider::class)->verify(
+                Fortify::currentEncrypter()->decrypt($user->two_factor_secret),
+                $code,
+            )) {
+                return response()->json(['message' => 'Inserisci un codice valido della tua app di autenticazione.', 'two_factor_required' => true], 422);
+            }
+
+            RateLimiter::clear($throttleKey);
         }
 
-        return $this->issueToken($user, $validated['device_name'] ?? null);
+        return $this->issueToken($user, $request, $validated['device_name'] ?? null);
     }
 
     public function register(Request $request): JsonResponse
@@ -84,7 +107,7 @@ class MobileAppController extends Controller
             'password' => $validated['password'],
         ]);
 
-        return $this->issueToken($user, $validated['device_name'] ?? null, 201);
+        return $this->issueToken($user, $request, $validated['device_name'] ?? null, 201);
     }
 
     public function me(Request $request): JsonResponse
@@ -708,7 +731,7 @@ class MobileAppController extends Controller
         return ['entity' => 'technical_setup', 'id' => $setup->getKey()];
     }
 
-    private function issueToken(User $user, ?string $deviceName, int $status = 200): JsonResponse
+    private function issueToken(User $user, Request $request, ?string $deviceName, int $status = 200): JsonResponse
     {
         $plainToken = Str::random(80);
 
@@ -719,6 +742,7 @@ class MobileAppController extends Controller
         ]);
 
         $user->recordSuccessfulLogin();
+        $this->loginSecurityService->notifyIfUnrecognized($user, $request, mobile: true, deviceName: $deviceName);
 
         return response()->json([
             'token' => $plainToken,
