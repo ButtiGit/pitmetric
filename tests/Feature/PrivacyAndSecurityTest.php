@@ -139,9 +139,9 @@ test('web challenge accepts a recovery code only once', function () {
 
 test('mobile login cannot bypass confirmed two factor authentication', function () {
     $user = User::factory()->withTwoFactor()->create();
-    $this->mock(TwoFactorAuthenticationProvider::class)->shouldReceive('verify')->with('test-two-factor-secret', '')->once()->andReturnFalse();
+    $this->mock(TwoFactorAuthenticationProvider::class)->shouldReceive('verify')->never();
     $this->postJson('/api/mobile/login', ['email' => $user->email, 'password' => 'password'])
-        ->assertUnprocessable()->assertJsonPath('two_factor_required', true);
+        ->assertUnprocessable()->assertJsonPath('two_factor_required', true)->assertJsonMissingPath('token');
     expect(MobileAccessToken::query()->count())->toBe(0);
 });
 
