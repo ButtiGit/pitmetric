@@ -87,6 +87,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::define('manage-updates', fn (User $user): bool => $this->isUpdateEditor($user));
+        Gate::define('calendar-manage', fn (User $user): bool => $user->hasDatabaseAccess() || $this->isUpdateEditor($user));
 
         Event::listen(Login::class, function (Login $event): void {
             if ($event->user instanceof User) {

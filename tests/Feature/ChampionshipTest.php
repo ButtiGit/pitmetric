@@ -136,10 +136,14 @@ test('other workspace identifiers and same workspace other championship children
 });
 
 test('viewers can read but cannot create edit archive or import', function () {
+    $round = championshipRound($this->championship);
     $viewer = User::factory()->withDatabaseAccess()->create(['email_verified_at' => now()]);
     $viewer->workspaces()->attach($this->championship->workspace_id, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
     $this->actingAs($viewer)->withSession(['pitmetric.current_workspace_id' => $this->championship->workspace_id]);
-    $this->get(route('championships.show', $this->championship))->assertOk()->assertDontSee('id="new-championship-round"', false);
+    $this->get(route('championships.show', $this->championship))->assertOk()
+        ->assertSee('id="championship-round-results-'.$round->id.'"', false)
+        ->assertDontSee('id="new-championship-round"', false)
+        ->assertDontSee('id="new-championship-result-'.$round->id.'"', false);
     $this->post(route('championships.store'), [])->assertForbidden();
     $this->put(route('championships.update', $this->championship), [])->assertForbidden();
     $this->delete(route('championships.archive', $this->championship))->assertForbidden();

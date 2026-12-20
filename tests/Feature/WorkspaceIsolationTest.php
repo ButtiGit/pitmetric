@@ -532,7 +532,9 @@ test('editor permissions do not override the selected team role or foreign works
     $foreignVehicle = Vehicle::factory()->create(['workspace_id' => $foreignWorkspace->id]);
     $workspace->users()->attach($editor, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
 
-    $this->actingAs($editor)->get(route('team.index'))->assertOk();
+    $this->actingAs($editor)->get(route('team.index'))->assertOk()->assertSee('id="create-team"', false);
+    $this->get(route('setups.index'))->assertOk()->assertSee('id="compare-technical-setups"', false);
+    $this->get(route('calendar.index'))->assertOk()->assertSee('id="create-calendar-entry"', false);
 
     $gate = Gate::forUser($editor);
     expect($gate->allows('manage-updates'))->toBeTrue()

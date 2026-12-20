@@ -121,7 +121,7 @@ final class CalendarEntryController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
-        abort_unless($user->hasDatabaseAccess() || Gate::forUser($user)->allows('manage-updates'), 403);
+        Gate::forUser($user)->authorize('calendar-manage');
 
         return $user;
     }

@@ -32,7 +32,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <x-crud-modal id="compare-technical-setups" :title="$it ? 'Confronta setup' : 'Compare setups'" :description="$it ? 'Seleziona due profili dello stesso mezzo. I valori diversi vengono evidenziati senza modificare nessun setup.' : 'Select two profiles for the same vehicle. Different values are highlighted without changing either setup.'" :trigger="$it ? 'Confronta setup' : 'Compare setups'" trigger-class="pm-ghost-button" size="max-w-5xl" :permission="null">
+                    <x-crud-modal id="compare-technical-setups" :title="$it ? 'Confronta setup' : 'Compare setups'" :description="$it ? 'Seleziona due profili dello stesso mezzo. I valori diversi vengono evidenziati senza modificare nessun setup.' : 'Select two profiles for the same vehicle. Different values are highlighted without changing either setup.'" :trigger="$it ? 'Confronta setup' : 'Compare setups'" trigger-class="pm-ghost-button" size="max-w-5xl" permission="team-view">
                         <div data-pm-setup-comparison x-data="window.PitMetricSetupComparison(@js($comparisonSetups), @js($comparisonDefinitions), @js($groups), @js($comparisonLabels))" class="space-y-5">
                             <div class="grid gap-4 sm:grid-cols-3">
                                 <label class="grid gap-2">
