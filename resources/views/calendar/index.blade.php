@@ -15,7 +15,7 @@
                     <p class="mt-2 max-w-2xl text-sm leading-6 text-pm-text-secondary">{{ $it ? 'Impegni, incontri e follow-up. Gli eventi sono privati del tuo account, anche quando nascono da una mail dello Studio.' : 'Appointments, meetings and follow-ups. Events are private to your account, including those linked to Studio emails.' }}</p>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
-                    <x-crud-modal id="create-calendar-entry" :permission="null" :title="$it ? 'Nuovo evento' : 'New event'" :description="$sourceMail ? ($it ? 'Collega questo impegno al messaggio selezionato.' : 'Link this appointment to the selected message.') : ($it ? 'Scegli data, ora e dettagli. Potrai modificarli in seguito.' : 'Choose the date, time and details.')" :trigger="$it ? '+ Nuovo evento' : '+ New event'">
+                    <x-crud-modal id="create-calendar-entry" permission="calendar-manage" :title="$it ? 'Nuovo evento' : 'New event'" :description="$sourceMail ? ($it ? 'Collega questo impegno al messaggio selezionato.' : 'Link this appointment to the selected message.') : ($it ? 'Scegli data, ora e dettagli. Potrai modificarli in seguito.' : 'Choose the date, time and details.')" :trigger="$it ? '+ Nuovo evento' : '+ New event'">
                         @if ($sourceMail)
                             <div class="mb-4 rounded-xl border border-pm-accent/25 bg-pm-accent/10 p-4 text-sm text-pm-text-secondary">
                                 <div class="text-xs font-bold uppercase tracking-[0.12em] text-pm-accent">{{ $sourceMail->direction === 'sent' ? 'Mail inviata' : 'Mail ricevuta' }}</div>
@@ -112,7 +112,7 @@
                                     <a href="{{ route('studio.mail.show', ['emailId' => $entry->sourceMail->provider_id, 'direction' => $entry->sourceMail->direction]) }}" class="mt-3 inline-flex items-center gap-1.5 break-all text-xs font-semibold text-pm-accent hover:underline"><flux:icon.envelope class="size-4 shrink-0" />{{ $it ? 'Apri email collegata' : 'Open linked email' }}</a>
                                 @endif
                                 <div class="mt-4 flex flex-wrap items-center gap-2">
-                                    <x-crud-modal id="edit-calendar-entry-{{ $entry->id }}" :permission="null" :title="$it ? 'Modifica evento' : 'Edit event'" :trigger="$it ? 'Modifica' : 'Edit'" trigger-class="pm-ghost-button">
+                                    <x-crud-modal id="edit-calendar-entry-{{ $entry->id }}" permission="calendar-manage" :title="$it ? 'Modifica evento' : 'Edit event'" :trigger="$it ? 'Modifica' : 'Edit'" trigger-class="pm-ghost-button">
                                         <form method="POST" action="{{ route('calendar.update', $entry) }}" class="grid gap-4 sm:grid-cols-2">
                                             @csrf @method('PUT')
                                             <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Titolo *' : 'Title *' }}</span><input class="pm-input" name="title" required maxlength="180" value="{{ $entry->title }}"></label>

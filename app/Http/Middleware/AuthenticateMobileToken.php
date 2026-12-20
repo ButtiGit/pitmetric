@@ -39,7 +39,8 @@ class AuthenticateMobileToken
         if ($request->hasHeader('X-Pitmetric-Workspace')) {
             $workspaceId = filter_var($request->header('X-Pitmetric-Workspace'), FILTER_VALIDATE_INT);
             abort_unless(is_int($workspaceId) && $workspaceId > 0, 403);
-            $workspace = Workspace::query()->findOrFail($workspaceId);
+            $workspace = $accessToken->user->workspaces()->whereKey($workspaceId)->first();
+            abort_unless($workspace instanceof Workspace, 403);
             app(WorkspaceContext::class)->select($accessToken->user, $workspace);
         }
 

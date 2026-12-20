@@ -362,3 +362,77 @@ test('mobile weather notification test capability is restricted to the specified
     $this->postJson('/api/mobile/login', ['email' => $other->email, 'password' => 'password'])
         ->assertOk()->assertJsonPath('session.canTestWeatherNotification', false);
 });
+
+test('mobile gallery only lists the selected workspace and rejects reuse of a foreign asset UUID', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $first = $user->workspaces()->firstOrFail();
+    $second = Workspace::factory()->create();
+    $user->workspaces()->attach($second, ['role' => 'owner', 'status' => 'active', 'joined_at' => now()]);
+    $token = $this->postJson('/api/mobile/login', ['email' => $user->email, 'password' => 'password'])->assertOk()->json('token');
+    $payload = ['client_id' => fake()->uuid(), 'title' => 'Team A photo'];
+
+    $this->withToken($token)->withHeader('X-Pitmetric-Workspace', (string) $first->id)
+        ->postJson('/api/mobile/gallery', $payload)->assertCreated();
+    $this->getJson('/api/mobile/gallery')->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.title', 'Team A photo');
+
+    $this->withHeader('X-Pitmetric-Workspace', (string) $second->id)
+        ->getJson('/api/mobile/gallery')->assertOk()->assertJsonCount(0, 'data');
+    $this->postJson('/api/mobile/gallery', [...$payload, 'title' => 'Attempted transfer'])->assertConflict();
+    $this->postJson('/api/mobile/gallery', ['client_id' => fake()->uuid(), 'title' => 'Team B photo'])->assertCreated();
+    $this->getJson('/api/mobile/gallery')->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.title', 'Team B photo');
+
+    $this->withHeader('X-Pitmetric-Workspace', (string) $first->id)
+        ->getJson('/api/mobile/gallery')->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.title', 'Team A photo');
+
+    $this->assertDatabaseHas('gallery_assets', [
+        'client_id' => $payload['client_id'],
+        'workspace_id' => $first->id,
+        'title' => 'Team A photo',
+    ]);
+});
+
+test('editor viewers cannot write mobile gallery or sync records and suspended memberships cannot read them', function () {
+    config(['pitmetric.update_editor_emails' => ['mobile-editor@example.test']]);
+    $editor = User::factory()->create(['email' => 'mobile-editor@example.test']);
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $workspace = $owner->workspaces()->firstOrFail();
+    $workspace->users()->attach($editor, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+
+    $token = $this->postJson('/api/mobile/login', ['email' => $editor->email, 'password' => 'password'])
+        ->assertOk()->assertJsonPath('session.canWrite', false)->json('token');
+    $this->withToken($token)->withHeader('X-Pitmetric-Workspace', (string) $workspace->id)
+        ->getJson('/api/mobile/gallery')->assertOk()->assertJsonCount(0, 'data');
+    $this->postJson('/api/mobile/gallery', ['client_id' => fake()->uuid(), 'title' => 'Forbidden'])->assertForbidden();
+    $this->postJson('/api/mobile/sync', ['client_id' => fake()->uuid(), 'operation' => 'vehicle.create',
+        'payload' => ['name' => 'Forbidden', 'category' => 'kart']])->assertForbidden();
+
+    $workspace->users()->updateExistingPivot($editor, ['status' => 'suspended']);
+
+    $this->getJson('/api/mobile/gallery')->assertForbidden();
+    $this->getJson('/api/mobile/bootstrap')->assertForbidden();
+    $this->postJson('/api/mobile/login', ['email' => $editor->email, 'password' => 'password'])->assertForbidden();
+    expect(MobileAccessToken::query()->where('user_id', $editor->id)->count())->toBe(1)
+        ->and(GalleryAsset::query()->where('user_id', $editor->id)->count())->toBe(0);
+});
+
+test('mobile workspace selection does not reveal whether an unauthorized workspace exists', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $foreign = Workspace::factory()->create();
+    $token = $this->postJson('/api/mobile/login', ['email' => $user->email, 'password' => 'password'])->assertOk()->json('token');
+
+    $this->withToken($token)->withHeader('X-Pitmetric-Workspace', (string) $foreign->id)
+        ->getJson('/api/mobile/me')->assertForbidden();
+    $this->withHeader('X-Pitmetric-Workspace', '999999999')
+        ->getJson('/api/mobile/me')->assertForbidden();
+});
+
+test('a paused database account does not advertise mobile write permissions even with an active owner membership', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $user->forceFill(['database_access_enabled' => false])->save();
+
+    $this->postJson('/api/mobile/login', ['email' => $user->email, 'password' => 'password'])
+        ->assertOk()->assertJsonPath('session.cloudEnabled', false)->assertJsonPath('session.canWrite', false);
+});

@@ -46,8 +46,8 @@ test('calendar is available to enabled accounts and Studio editors only', functi
     $this->get(route('calendar.index'))->assertRedirect(route('login'));
     $this->actingAs($ordinary)->get(route('calendar.index'))->assertForbidden();
     $this->post(route('calendar.store'), calendarPayload())->assertForbidden();
-    $this->actingAs($enabled)->get(route('calendar.index'))->assertOk()->assertSee('create-calendar-entry');
-    $this->actingAs($editor)->get(route('calendar.index'))->assertOk();
+    $this->actingAs($enabled)->get(route('calendar.index'))->assertOk()->assertSee('id="create-calendar-entry"', false);
+    $this->actingAs($editor)->get(route('calendar.index'))->assertOk()->assertSee('id="create-calendar-entry"', false);
 });
 
 test('a personal event is stored in UTC and isolated between accounts', function () {
