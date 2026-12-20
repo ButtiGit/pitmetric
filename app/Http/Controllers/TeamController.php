@@ -178,7 +178,7 @@ class TeamController extends Controller
         }
 
         $accepted = DB::transaction(function () use ($user, $teamInvitation): ?TeamInvitation {
-            $invitation = TeamInvitation::query()->lockForUpdate()->findOrFail($teamInvitation->getKey());
+            $invitation = TeamInvitation::query()->whereKey($teamInvitation->id)->lockForUpdate()->firstOrFail();
 
             abort_unless(strtolower($user->email) === strtolower($invitation->email), 403, 'This invitation belongs to a different email address.');
 
