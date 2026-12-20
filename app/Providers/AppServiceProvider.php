@@ -26,6 +26,7 @@ use App\Models\UsageBatch;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Policies\WorkspaceOwnedPolicy;
+use App\Services\LoginSecurityService;
 use App\Services\TrackCaptureContextService;
 use App\Services\WorkspaceContext;
 use Carbon\CarbonImmutable;
@@ -90,6 +91,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event): void {
             if ($event->user instanceof User) {
                 $event->user->recordSuccessfulLogin();
+
+                if ($event->guard === 'web') {
+                    app(LoginSecurityService::class)->notifyIfUnrecognized($event->user, request());
+                }
             }
         });
 

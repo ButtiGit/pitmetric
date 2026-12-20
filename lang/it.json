@@ -126,5 +126,16 @@
   "No connected mobile devices.": "Nessun dispositivo mobile connesso.",
   "Browser session disconnected.": "Sessione browser disconnessa.",
   "Other browser sessions disconnected.": "Altre sessioni browser disconnesse.",
-  "Mobile device disconnected.": "Dispositivo mobile disconnesso."
+  "Mobile device disconnected.": "Dispositivo mobile disconnesso.",
+    "PitMetric security alert: new sign-in": "Avviso di sicurezza PitMetric: nuovo accesso",
+    "New sign-in detected": "Rilevato un nuovo accesso",
+    "Your account was accessed from a browser, device or network we did not recently recognize.": "È stato effettuato un accesso al tuo account da un browser, dispositivo o rete non riconosciuti di recente.",
+    "Sign-in method: mobile app": "Metodo di accesso: app mobile",
+    "Sign-in method: browser": "Metodo di accesso: browser",
+    "Time: :time": "Orario: :time",
+    "Network address: :ip": "Indirizzo di rete: :ip",
+    "If this was you, you do not need to do anything. A browser update or network change can also trigger this alert.": "Se sei stato tu, non devi fare nulla. Anche un aggiornamento del browser o un cambio di rete possono generare questo avviso.",
+    "If this was not you, review your connected devices, revoke unfamiliar sessions, and change your password immediately.": "Se non sei stato tu, controlla i dispositivi connessi, revoca le sessioni che non riconosci e cambia subito la password.",
+    "Review account security": "Controlla la sicurezza dell’account",
+    "Too many authentication code attempts. Try again shortly.": "Troppi tentativi con il codice di autenticazione. Riprova tra poco."
 }
