@@ -24,6 +24,7 @@ class AuthenticateMobileToken
             ->with('user')
             ->where('token_hash', hash('sha256', $plainToken))
             ->whereNull('revoked_at')
+            ->where('created_at', '>', now()->subDays(MobileAccessToken::LIFETIME_DAYS))
             ->first();
 
         if ($accessToken === null) {

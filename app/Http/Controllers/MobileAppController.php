@@ -722,6 +722,7 @@ class MobileAppController extends Controller
 
         return response()->json([
             'token' => $plainToken,
+            'expires_at' => now()->addDays(MobileAccessToken::LIFETIME_DAYS)->toIso8601String(),
             'session' => $this->sessionPayload($user),
         ], $status);
     }

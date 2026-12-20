@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
 #[Fillable(['user_id', 'device_name', 'token_hash', 'last_used_at', 'revoked_at'])]
 class MobileAccessToken extends Model
 {
+    public const LIFETIME_DAYS = 30;
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

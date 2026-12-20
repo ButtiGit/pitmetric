@@ -5,6 +5,7 @@ use App\Models\ComponentInstallation;
 use App\Models\ComponentType;
 use App\Models\Configuration;
 use App\Models\GalleryAsset;
+use App\Models\MobileAccessToken;
 use App\Models\MobileSyncOperation;
 use App\Models\Session;
 use App\Models\SessionTyreReading;
@@ -69,6 +70,15 @@ test('mobile bearer token protects private endpoints', function () {
     $this->withToken($token)->getJson('/api/mobile/me')
         ->assertOk()
         ->assertJsonPath('session.user.email', $user->email);
+});
+
+test('mobile tokens expire after thirty days', function () {
+    $user = User::factory()->create();
+    $token = $this->postJson('/api/mobile/login', ['email' => $user->email, 'password' => 'password'])
+        ->assertOk()->assertJsonStructure(['expires_at'])->json('token');
+
+    $this->travel(MobileAccessToken::LIFETIME_DAYS)->days();
+    $this->withToken($token)->getJson('/api/mobile/me')->assertUnauthorized();
 });
 
 test('local only accounts cannot push gallery data to the cloud', function () {
