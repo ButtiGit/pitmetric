@@ -318,7 +318,7 @@
 - **Failure:** An inaccessible state is treated as a defect, not as an optional visual enhancement.
 - **Empty state:** Empty states use readable text, actionable controls, and not only illustration or colour.
 - **Mobile:** Touch targets are comfortably sized and retain visible focus and state cues for keyboard-capable mobile devices.
-- **Business rules:** The design is a dark, professional motorsport operations interface with primary accent `#FF5A36`, subtle Nintendo DS-era racing-menu influence, and restrained checkered detailing. It must not copy Nintendo or Mario Kart assets, branding, characters, fonts, sounds, or exact layouts.
+- **Business rules:** The design is a dark, professional motorsport operations interface with primary accent `#E10600` and semantic colours defined in `resources/css/app.css`, subtle Nintendo DS-era racing-menu influence, and restrained checkered detailing. It must not copy Nintendo or Mario Kart assets, branding, characters, fonts, sounds, or exact layouts.
 
 ## 25. Data integrity and audit history
 

@@ -54,40 +54,46 @@ PitMetric should feel like professional motorsport operations software: compact,
 
 It must not copy or imitate Nintendo or Mario Kart branding, characters, logos, fonts, sounds, icons, menu layouts, protected artwork, exact colour combinations, or game interface assets. Avoid racing cliches such as fake carbon fibre, excessive glow, dramatic gradients, decorative gauges, or visual clutter.
 
-The interface is dark-first with primary accent `#FF5A36`. Data clarity, clear actions, and explicit state text always take priority over decoration.
+The interface is dark-first with primary accent `#E10600` (PitMetric red). Data clarity, clear actions, and explicit state text always take priority over decoration.
 
 ## Global design system
 
 ### Semantic colour tokens
 
-These are proposed semantic tokens. Their final Tailwind CSS 4 implementation belongs in the CSS-first theme layer when visual work is approved.
+These are the current semantic tokens implemented in `resources/css/app.css`. The CSS-first theme layer is the source of truth for both dark and light mode.
 
 | Token | Dark-first value | Light/system compatibility value | Rule |
 | --- | --- | --- | --- |
 | `--pm-page` | `#0B0D10` | `#F5F6F8` | Page background; never use pure black or white for large canvases. |
-| `--pm-canvas` | `#111419` | `#FFFFFF` | Main content canvas and topbar base. |
-| `--pm-sidebar` | `#101216` | `#FAFAFB` | Sidebar and mobile navigation surface. |
-| `--pm-elevated` | `#181C21` | `#FFFFFF` | Cards, panels, dropdowns, and modals. |
-| `--pm-raised` | `#20252B` | `#F0F2F4` | Hovered surfaces and contained controls. |
-| `--pm-border` | `#303640` | `#D7DCE2` | Default 1px border and separators. |
-| `--pm-border-strong` | `#4A525E` | `#AAB2BD` | Active, selected, and focus-adjacent boundaries. |
-| `--pm-text-primary` | `#F5F7FA` | `#15191F` | Headings, primary values, and essential labels. |
+| `--pm-surface` | `#111419` | `#FFFFFF` | Main content surfaces and panels. |
+| `--pm-nav` | `#111317` | `#FAFAFB` | Sidebar and mobile navigation surface. |
+| `--pm-elevated` | `#15191F` | `#FFFFFF` | Elevated cards, dropdowns, and modals. |
+| `--pm-subtle` | `#1B2027` | `#F0F2F4` | Secondary surfaces and contained controls. |
+| `--pm-border` | `#272D36` | `#D7DCE2` | Default 1px border and separators. |
+| `--pm-border-strong` | `#3B434F` | `#AAB2BD` | Active, selected, and focus-adjacent boundaries. |
+| `--pm-text` | `#F5F7FA` | `#15191F` | Headings, primary values, and essential labels. |
 | `--pm-text-secondary` | `#A9B1BD` | `#59626E` | Supporting copy, metadata, and inactive labels. |
-| `--pm-text-muted` | `#727C8A` | `#727C8A` | Placeholder, tertiary metadata, and disabled copy when contrast remains sufficient. |
-| `--pm-accent` | `#FF5A36` | `#FF5A36` | Primary action, selected emphasis, focus association, and never the only state signal. |
-| `--pm-accent-hover` | `#FF704F` | `#E94B29` | Hover and pressed-adjacent primary treatment. |
-| `--pm-accent-active` | `#D94829` | `#C93C20` | Pressed, current-route edge, and selected control treatment. |
-| `--pm-success` | `#38B980` | `#18764D` | Completed, healthy, or saved states; pair with text and icon. |
-| `--pm-warning` | `#F2B84B` | `#8A5A08` | Upcoming or attention-needed states; pair with text and icon. |
-| `--pm-danger` | `#EF6A6A` | `#9D2E2E` | Overdue, destructive, and blocking-error states; pair with text and icon. |
-| `--pm-info` | `#6CA9FF` | `#185DB5` | Informational, pending, and neutral guidance; pair with text and icon. |
-| `--pm-focus` | `#FF9B84` | `#B83A21` | Visible 2px focus ring with a 2px offset from the control. |
+| `--pm-muted` | `#737D8A` | `#727C8A` | Placeholder and tertiary metadata when contrast remains sufficient. |
+| `--pm-text-on-accent` | `#FFFFFF` | `#FFFFFF` | Primary button foreground. |
+| `--pm-accent` | `#E10600` | `#E10600` | Primary action and selected emphasis; never the only state signal. |
+| `--pm-accent-hover` | `#F01812` | `#F01812` | Hover treatment for primary actions. |
+| `--pm-accent-pressed` | `#B90500` | `#B90500` | Pressed primary action. |
+| `--pm-accent-subtle` | `#341211` | `#FFE7E6` | Low-emphasis brand surface. |
+| `--pm-success` | `#48B98A` | `#18764D` | Completed, healthy, or saved states; pair with text and icon. |
+| `--pm-success-subtle` | `#17372C` | `#DFF5EB` | Success surface. |
+| `--pm-warning` | `#E6B85C` | `#8A5A08` | Upcoming or attention-needed states; pair with text and icon. |
+| `--pm-warning-subtle` | `#3D3118` | `#FFF1D2` | Warning surface. |
+| `--pm-danger` | `#EF7B7B` | `#9D2E2E` | Overdue, destructive, and blocking-error states; pair with text and icon. |
+| `--pm-danger-subtle` | `#422327` | `#FDE4E4` | Danger surface. |
+| `--pm-info` | `#7EB3FF` | `#185DB5` | Informational, pending, and neutral guidance; pair with text and icon. |
+| `--pm-info-subtle` | `#1C3454` | `#E2EFFF` | Informational surface. |
+| `--pm-focus` | `#FF625E` | `#E10600` | Visible 2px focus ring with a 2px offset from the control. |
 | `--pm-disabled-surface` | `#242930` | `#E4E7EB` | Disabled controls, never used to conceal a required action. |
-| `--pm-disabled-text` | `#78818D` | `#7B8490` | Disabled text with a non-colour explanation where needed. |
-| `--pm-hover` | `#242931` | `#ECEFF2` | Pointer or keyboard hover on neutral interactive surfaces. |
-| `--pm-selected` | `#45251E` | `#FFE4DC` | Selected list item, tab, or navigation state; combine with accent edge and text. |
+| `--pm-disabled-text` | `#A9B1BD` | `#59626E` | Disabled text with a non-colour explanation where needed. |
+| `--pm-hover` | `#20252C` | `#ECEFF2` | Pointer or keyboard hover on neutral interactive surfaces. |
+| `--pm-selected` | `#2D1414` | `#FFE7E6` | Selected list item, tab, or navigation state; combine with accent edge and text. |
 
-Primary buttons use `--pm-accent` with a near-black foreground such as `#1A100D`, not white text, unless contrast testing proves an alternative passes. All normal-size text must meet WCAG 2.2 AA contrast of at least 4.5:1; large text must meet 3:1; meaningful component boundaries, focus indicators, and icons must meet at least 3:1.
+Primary buttons use `--pm-accent` with `--pm-text-on-accent` (white). Verify foreground/background contrast for each state, including hover and pressed states, and use accessible semantic variants for text and focus where necessary while preserving the brand identity. All normal-size text must meet WCAG 2.2 AA contrast of at least 4.5:1; large text must meet 3:1; meaningful component boundaries, focus indicators, and icons must meet at least 3:1.
 
 ### Spacing, layout, and motion
 

@@ -263,7 +263,8 @@ Do not add a new macro product area unless the user explicitly approves a scope 
 
 - Professional motorsport operations software.
 - Dark interface.
-- Primary accent: #FF5A36.
+- Primary accent: #E10600 (PitMetric red); hover #F01812; pressed #B90500.
+- Use the current semantic palette in `resources/css/app.css` as the source of truth: dark page #0B0D10, navigation #111317, surface #111419, elevated #15191F, text #F5F7FA, and secondary text #A9B1BD. Preserve the supported light-mode tokens and distinguish operational states from brand accents.
 - Subtle Nintendo DS-era racing-menu influence only.
 - Large and clear selectable areas.
 - Strong active-navigation states.
