@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountSessionController;
 use App\Http\Controllers\PrivacyController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             'password.confirm',
         ])
         ->name('security.edit');
+
+    Route::middleware(['password.confirm', 'throttle:10,1'])->prefix('settings/security/devices')->name('security.devices.')->group(function () {
+        Route::delete('browsers/others', [AccountSessionController::class, 'destroyOtherBrowsers'])->name('browsers.others');
+        Route::delete('browsers/{deviceKey}', [AccountSessionController::class, 'destroyBrowser'])->where('deviceKey', '[a-f0-9]{64}')->name('browsers.destroy');
+        Route::delete('mobile/{tokenId}', [AccountSessionController::class, 'destroyMobile'])->whereNumber('tokenId')->name('mobile.destroy');
+    });
 });
 
 require __DIR__.'/public-app.php';

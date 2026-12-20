@@ -1,12 +1,15 @@
 <?php
 
 use App\Concerns\PasswordValidationRules;
+use App\Models\User;
+use App\Services\AccountSessionService;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -25,6 +28,21 @@ new #[Title('Security settings')] class extends Component {
     public function mount(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
 
+    }
+
+    #[Computed]
+    public function connectedDevices(): array
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        $sessions = app(AccountSessionService::class);
+
+        return [
+            'supports_browser' => $sessions->supportsBrowserSessions(),
+            'browser' => $sessions->browserSessions($user, session()->getId()),
+            'mobile' => $sessions->mobileSessions($user),
+        ];
     }
 
     /**
@@ -98,6 +116,7 @@ new #[Title('Security settings')] class extends Component {
 
 
         @include('partials.two-factor-settings')
+        @include('partials.connected-devices')
     </x-pages::settings.layout>
 
 </section>
