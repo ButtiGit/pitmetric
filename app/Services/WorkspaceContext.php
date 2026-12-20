@@ -19,6 +19,8 @@ class WorkspaceContext
 
     private ?bool $teamReady = null;
 
+    private ?bool $membershipReady = null;
+
     private ?bool $technicalSetupReady = null;
 
     /** @var array<int, int|null> */
@@ -31,10 +33,15 @@ class WorkspaceContext
             && Schema::hasTable('vehicles');
     }
 
+    public function isMembershipReady(): bool
+    {
+        return $this->membershipReady ??= $this->isReady()
+            && Schema::hasColumns('workspace_user', ['role', 'status', 'joined_at']);
+    }
+
     public function isTeamReady(): bool
     {
-        return $this->teamReady ??= $this->isReady()
-            && Schema::hasColumns('workspace_user', ['role', 'status', 'joined_at'])
+        return $this->teamReady ??= $this->isMembershipReady()
             && Schema::hasTable('team_invitations');
     }
 
@@ -121,17 +128,8 @@ class WorkspaceContext
             return $this->currentIds[$userId];
         }
 
-        if (! $this->isReady()) {
+        if (! $this->isMembershipReady()) {
             return $this->currentIds[$userId] = null;
-        }
-
-        if (! $this->isTeamReady()) {
-            $workspaceId = DB::table('workspace_user')
-                ->where('user_id', $user->getKey())
-                ->orderBy('workspace_id')
-                ->value('workspace_id');
-
-            return $this->currentIds[$userId] = $workspaceId === null ? null : (int) $workspaceId;
         }
 
         $selected = $this->sessionWorkspaceId();
@@ -143,6 +141,7 @@ class WorkspaceContext
         $workspaceId = DB::table('workspace_user')
             ->where('user_id', $user->getKey())
             ->where('status', 'active')
+            ->whereIn('role', WorkspaceMembership::ROLES)
             ->orderByRaw('joined_at IS NULL')
             ->orderBy('joined_at')
             ->orderBy('workspace_id')
@@ -173,9 +172,15 @@ class WorkspaceContext
             throw new LogicException('The workspace domain is not ready. Run the pending database migrations first.');
         }
 
+        if (! $this->isMembershipReady()) {
+            throw new AuthorizationException('Team membership authorization is not available yet.');
+        }
+
         $workspace = $this->current($user);
 
         if ($workspace instanceof Workspace) {
+            abort_unless($this->role($user, (int) $workspace->getKey()) !== null, 403);
+
             return $workspace;
         }
 
@@ -188,6 +193,8 @@ class WorkspaceContext
             $workspace = $this->current($lockedUser);
 
             if ($workspace instanceof Workspace) {
+                abort_unless($this->role($lockedUser, (int) $workspace->getKey()) !== null, 403);
+
                 return $workspace;
             }
 
@@ -221,12 +228,8 @@ class WorkspaceContext
     {
         $workspaceId ??= $this->currentId($user);
 
-        if ($workspaceId === null) {
+        if ($workspaceId === null || ! $this->isMembershipReady()) {
             return null;
-        }
-
-        if (! $this->isTeamReady()) {
-            return $user->workspaces()->whereKey($workspaceId)->exists() ? 'owner' : null;
         }
 
         $role = DB::table('workspace_user')
@@ -235,7 +238,7 @@ class WorkspaceContext
             ->where('status', 'active')
             ->value('role');
 
-        return is_string($role) ? $role : null;
+        return is_string($role) && in_array($role, WorkspaceMembership::ROLES, true) ? $role : null;
     }
 
     public function canWrite(User $user): bool
@@ -265,15 +268,7 @@ class WorkspaceContext
 
     private function hasActiveMembership(User $user, int $workspaceId): bool
     {
-        $query = DB::table('workspace_user')
-            ->where('user_id', $user->getKey())
-            ->where('workspace_id', $workspaceId);
-
-        if ($this->isTeamReady()) {
-            $query->where('status', 'active');
-        }
-
-        return $query->exists();
+        return $this->role($user, $workspaceId) !== null;
     }
 
     private function sessionWorkspaceId(): ?int

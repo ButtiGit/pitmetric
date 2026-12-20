@@ -23,9 +23,11 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\CreateConfigurationVersionService;
 use App\Services\FinalizeSessionService;
+use App\Services\WorkspaceContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -517,4 +519,76 @@ it('rejects switching to a workspace without an active membership', function () 
     $this->actingAs($actor)
         ->post(route('team.switch', $outsiderWorkspace))
         ->assertForbidden();
+});
+
+test('editor permissions do not override the selected team role or foreign workspace policy', function () {
+    config(['pitmetric.update_editor_emails' => ['security-editor@example.test']]);
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $foreignOwner = User::factory()->withDatabaseAccess()->create();
+    $editor = User::factory()->create(['email' => 'security-editor@example.test']);
+    $workspace = $owner->workspaces()->firstOrFail();
+    $foreignWorkspace = $foreignOwner->workspaces()->firstOrFail();
+    $vehicle = Vehicle::factory()->create(['workspace_id' => $workspace->id]);
+    $foreignVehicle = Vehicle::factory()->create(['workspace_id' => $foreignWorkspace->id]);
+    $workspace->users()->attach($editor, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+
+    $this->actingAs($editor)->get(route('team.index'))->assertOk();
+
+    $gate = Gate::forUser($editor);
+    expect($gate->allows('manage-updates'))->toBeTrue()
+        ->and($gate->allows('team-view'))->toBeTrue()
+        ->and($gate->allows('team-write'))->toBeFalse()
+        ->and($gate->allows('team-manage'))->toBeFalse()
+        ->and($gate->allows('team-own'))->toBeFalse()
+        ->and($gate->allows('view', $vehicle))->toBeTrue()
+        ->and($gate->allows('create', Vehicle::class))->toBeFalse()
+        ->and($gate->allows('update', $vehicle))->toBeFalse()
+        ->and($gate->allows('delete', $vehicle))->toBeFalse()
+        ->and($gate->allows('view', $foreignVehicle))->toBeFalse()
+        ->and($gate->allows('update', $foreignVehicle))->toBeFalse();
+
+    $this->post(route('garage.store'), ['name' => 'Unauthorized kart', 'category' => 'kart', 'status' => 'active'])->assertForbidden();
+    $this->get(route('control-center.export'))->assertForbidden();
+    $this->put(route('team.update'), ['name' => 'Unauthorized rename'])->assertForbidden();
+    $this->post(route('team.invitations.store'), ['email' => 'another@example.test', 'role' => 'manager'])->assertForbidden();
+    $this->post(route('team.switch', $foreignWorkspace))->assertForbidden();
+    $this->get(route('studio.users.index'))->assertOk();
+
+    $this->assertDatabaseMissing('vehicles', ['workspace_id' => $workspace->id, 'name' => 'Unauthorized kart']);
+});
+
+test('suspended editors retain studio access but cannot access team operations', function () {
+    config(['pitmetric.update_editor_emails' => ['suspended-editor@example.test']]);
+    $editor = User::factory()->create(['email' => 'suspended-editor@example.test']);
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $workspace = $owner->workspaces()->firstOrFail();
+    $workspace->users()->attach($editor, ['role' => 'manager', 'status' => 'suspended', 'joined_at' => now()]);
+
+    $this->actingAs($editor)->get(route('team.index'))->assertForbidden();
+    $this->get(route('control-center.export'))->assertForbidden();
+    $this->get(route('studio.users.index'))->assertOk();
+    expect(Gate::forUser($editor)->allows('team-view'))->toBeFalse()
+        ->and(Gate::forUser($editor)->allows('team-write'))->toBeFalse();
+});
+
+test('membership roles remain enforced when the invitation table is unavailable', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $viewer = User::factory()->create();
+    $workspace = $owner->workspaces()->firstOrFail();
+    $workspace->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+    $vehicle = Vehicle::factory()->create(['workspace_id' => $workspace->id]);
+
+    Schema::drop('team_invitations');
+
+    $context = app(WorkspaceContext::class);
+    expect($context->isTeamReady())->toBeFalse()
+        ->and($context->isMembershipReady())->toBeTrue()
+        ->and($context->role($viewer))->toBe('viewer')
+        ->and(Gate::forUser($viewer)->allows('view', $vehicle))->toBeTrue()
+        ->and(Gate::forUser($viewer)->allows('update', $vehicle))->toBeFalse()
+        ->and(Gate::forUser($viewer)->allows('team-manage'))->toBeFalse();
+
+    $workspace->users()->updateExistingPivot($viewer, ['status' => 'suspended']);
+    expect(Gate::forUser($viewer)->allows('view', $vehicle))->toBeFalse()
+        ->and(Gate::forUser($viewer)->allows('team-view'))->toBeFalse();
 });

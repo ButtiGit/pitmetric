@@ -5,7 +5,6 @@ namespace App\Policies;
 use App\Models\User;
 use App\Services\WorkspaceContext;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Gate;
 
 class WorkspaceOwnedPolicy
 {
@@ -13,29 +12,27 @@ class WorkspaceOwnedPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->isAdmin($user) || $this->workspaceContext->role($user) !== null;
+        return $this->workspaceContext->role($user) !== null;
     }
 
     public function view(User $user, Model $model): bool
     {
-        return $this->isAdmin($user) || $this->belongsToCurrentWorkspace($user, $model);
+        return $this->viewAny($user) && $this->belongsToCurrentWorkspace($user, $model);
     }
 
     public function create(User $user): bool
     {
-        return $this->isAdmin($user) || $this->workspaceContext->canWrite($user);
+        return $this->workspaceContext->canWrite($user);
     }
 
     public function update(User $user, Model $model): bool
     {
-        return $this->isAdmin($user)
-            || ($this->workspaceContext->canWrite($user) && $this->belongsToCurrentWorkspace($user, $model));
+        return $this->workspaceContext->canWrite($user) && $this->belongsToCurrentWorkspace($user, $model);
     }
 
     public function delete(User $user, Model $model): bool
     {
-        return $this->isAdmin($user)
-            || ($this->workspaceContext->canWrite($user) && $this->belongsToCurrentWorkspace($user, $model));
+        return $this->workspaceContext->canWrite($user) && $this->belongsToCurrentWorkspace($user, $model);
     }
 
     public function restore(User $user, Model $model): bool
@@ -56,10 +53,5 @@ class WorkspaceOwnedPolicy
         return is_numeric($workspaceId)
             && $currentWorkspaceId !== null
             && (int) $workspaceId === $currentWorkspaceId;
-    }
-
-    private function isAdmin(User $user): bool
-    {
-        return Gate::forUser($user)->allows('manage-updates');
     }
 }

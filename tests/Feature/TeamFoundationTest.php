@@ -193,3 +193,55 @@ it('lets owners update non owner memberships and blocks owner demotion', functio
         'status' => 'active',
     ]);
 });
+
+test('a previously issued invitation cannot overwrite an existing membership', function (string $role, string $status) {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $member = User::factory()->create();
+    $workspace = $owner->workspaces()->firstOrFail();
+    $invitation = TeamInvitation::create([
+        'workspace_id' => $workspace->id,
+        'invited_by' => $owner->id,
+        'email' => $member->email,
+        'role' => 'manager',
+        'status' => 'pending',
+        'expires_at' => now()->addDays(7),
+    ]);
+    $workspace->users()->attach($member, ['role' => $role, 'status' => $status, 'joined_at' => now()]);
+
+    $signedUrl = URL::temporarySignedRoute('team.invitations.accept', $invitation->expires_at, ['teamInvitation' => $invitation]);
+
+    $this->actingAs($member)->get($signedUrl)->assertSessionHasErrors('invitation');
+    $this->assertDatabaseHas('workspace_user', [
+        'workspace_id' => $workspace->id,
+        'user_id' => $member->id,
+        'role' => $role,
+        'status' => $status,
+    ]);
+    expect($invitation->fresh()->status)->toBe('pending')
+        ->and($member->fresh()->hasDatabaseAccess())->toBeFalse();
+})->with([
+    ['owner', 'active'],
+    ['viewer', 'active'],
+    ['viewer', 'suspended'],
+]);
+
+test('a revoked invitation cannot activate database access or create a membership', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $member = User::factory()->create();
+    $workspace = $owner->workspaces()->firstOrFail();
+    $invite = TeamInvitation::create([
+        'workspace_id' => $workspace->id,
+        'invited_by' => $owner->id,
+        'email' => $member->email,
+        'role' => 'viewer',
+        'status' => 'pending',
+        'expires_at' => now()->addDays(7),
+    ]);
+    $url = URL::temporarySignedRoute('team.invitations.accept', $invite->expires_at, ['teamInvitation' => $invite]);
+
+    $this->actingAs($owner)->delete(route('team.invitations.destroy', $invite))->assertRedirect(route('team.index'));
+    $this->actingAs($member)->get($url)->assertSessionHasErrors('invitation');
+    expect($invite->fresh()->status)->toBe('revoked')
+        ->and($member->fresh()->hasDatabaseAccess())->toBeFalse()
+        ->and($member->workspaces()->exists())->toBeFalse();
+});

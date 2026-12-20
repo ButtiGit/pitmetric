@@ -99,23 +99,19 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::define('team-view', function (User $user): bool {
-            return $this->isUpdateEditor($user)
-                || app(WorkspaceContext::class)->role($user) !== null;
+            return app(WorkspaceContext::class)->role($user) !== null;
         });
 
         Gate::define('team-write', function (User $user): bool {
-            return $this->isUpdateEditor($user)
-                || app(WorkspaceContext::class)->canWrite($user);
+            return app(WorkspaceContext::class)->canWrite($user);
         });
 
         Gate::define('team-manage', function (User $user): bool {
-            return $this->isUpdateEditor($user)
-                || app(WorkspaceContext::class)->canManage($user);
+            return app(WorkspaceContext::class)->canManage($user);
         });
 
         Gate::define('team-own', function (User $user): bool {
-            return $this->isUpdateEditor($user)
-                || app(WorkspaceContext::class)->isOwner($user);
+            return app(WorkspaceContext::class)->isOwner($user);
         });
     }
 

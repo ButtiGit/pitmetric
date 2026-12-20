@@ -177,40 +177,46 @@ class TeamController extends Controller
             abort(401);
         }
 
-        if ($teamInvitation->status !== 'pending') {
-            throw ValidationException::withMessages([
-                'invitation' => __('This invitation is no longer pending.'),
+        $accepted = DB::transaction(function () use ($user, $teamInvitation): ?TeamInvitation {
+            $invitation = TeamInvitation::query()->lockForUpdate()->findOrFail($teamInvitation->getKey());
+
+            abort_unless(strtolower($user->email) === strtolower($invitation->email), 403, 'This invitation belongs to a different email address.');
+
+            if ($invitation->status !== 'pending' || ! in_array($invitation->role, WorkspaceMembership::INVITABLE_ROLES, true)) {
+                throw ValidationException::withMessages([
+                    'invitation' => __('This invitation is no longer pending.'),
+                ]);
+            }
+
+            if ($invitation->expires_at->isPast()) {
+                $invitation->update(['status' => 'expired']);
+
+                return null;
+            }
+
+            $membership = DB::table('workspace_user')
+                ->where('workspace_id', $invitation->workspace_id)
+                ->where('user_id', $user->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($membership !== null) {
+                throw ValidationException::withMessages([
+                    'invitation' => __('This person is already a member of the current team.'),
+                ]);
+            }
+
+            DB::table('workspace_user')->insert([
+                'workspace_id' => $invitation->workspace_id,
+                'user_id' => $user->getKey(),
+                'role' => $invitation->role,
+                'status' => 'active',
+                'joined_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
-        }
 
-        if ($teamInvitation->expires_at->isPast()) {
-            $teamInvitation->update(['status' => 'expired']);
-
-            throw ValidationException::withMessages([
-                'invitation' => __('This invitation has expired.'),
-            ]);
-        }
-
-        if (strtolower($user->email) !== strtolower($teamInvitation->email)) {
-            abort(403, 'This invitation belongs to a different email address.');
-        }
-
-        DB::transaction(function () use ($user, $teamInvitation): void {
-            DB::table('workspace_user')->updateOrInsert(
-                [
-                    'workspace_id' => $teamInvitation->workspace_id,
-                    'user_id' => $user->getKey(),
-                ],
-                [
-                    'role' => $teamInvitation->role,
-                    'status' => 'active',
-                    'joined_at' => now(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-            );
-
-            $teamInvitation->update([
+            $invitation->update([
                 'status' => 'accepted',
                 'accepted_at' => now(),
             ]);
@@ -218,9 +224,17 @@ class TeamController extends Controller
             if (! $user->hasDatabaseAccess()) {
                 $user->forceFill(['database_access_enabled' => true])->save();
             }
+
+            return $invitation;
         });
 
-        $workspaceContext->select($user, $teamInvitation->workspace);
+        if ($accepted === null) {
+            throw ValidationException::withMessages([
+                'invitation' => __('This invitation has expired.'),
+            ]);
+        }
+
+        $workspaceContext->select($user, $accepted->workspace);
 
         return to_route('team.index')->with('status', __('Invitation accepted. Welcome to the team.'));
     }
@@ -285,9 +299,11 @@ class TeamController extends Controller
 
         abort_unless((int) $teamInvitation->workspace_id === (int) $workspace->getKey(), 404);
 
-        if ($teamInvitation->status === 'pending') {
-            $teamInvitation->update(['status' => 'revoked']);
-        }
+        TeamInvitation::query()
+            ->whereKey($teamInvitation->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'pending')
+            ->update(['status' => 'revoked']);
 
         return to_route('team.index')->with('status', __('Invitation revoked.'));
     }

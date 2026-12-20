@@ -21,17 +21,19 @@ class EnsureDatabaseAccess
             return redirect()->route('login');
         }
 
-        $isAdmin = Gate::forUser($user)->allows('manage-updates');
+        $isEditor = Gate::forUser($user)->allows('manage-updates');
 
-        if (! $isAdmin && ! $user->hasDatabaseAccess()) {
+        if (! $isEditor && ! $user->hasDatabaseAccess()) {
             abort(403, 'Database access is not enabled for this account.');
         }
 
-        if ($this->workspaceContext->isTeamReady()) {
-            $hasMemberships = $user->workspaces()->exists();
-            $hasActiveMembership = $user->workspaces()->wherePivot('status', 'active')->exists();
+        if ($this->workspaceContext->isReady()) {
+            abort_unless($this->workspaceContext->isMembershipReady(), 503, 'Team membership authorization is not available yet.');
 
-            if (! $isAdmin && $hasMemberships && ! $hasActiveMembership) {
+            $hasMemberships = $user->workspaces()->exists();
+            $hasActiveMembership = $this->workspaceContext->role($user) !== null;
+
+            if ($hasMemberships && ! $hasActiveMembership) {
                 abort(403, 'Your team membership is suspended.');
             }
 

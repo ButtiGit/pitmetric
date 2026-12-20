@@ -326,8 +326,12 @@ class MobileAppController extends Controller
             return response()->json(['message' => 'Database access is not enabled. Keep using local storage until it is enabled.'], 403);
         }
 
+        $workspace = $this->workspaceContext->personal($user);
+        Gate::forUser($user)->authorize('team-view');
+
         $items = GalleryAsset::query()
             ->where('user_id', $user->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->latest('captured_at')
             ->latest('id')
             ->limit(200)
@@ -345,6 +349,9 @@ class MobileAppController extends Controller
             return response()->json(['message' => 'Database access is not enabled. Data remains on this device.'], 403);
         }
 
+        $workspace = $this->workspaceContext->personal($user);
+        Gate::forUser($user)->authorize('team-write');
+
         $validated = $request->validate([
             'client_id' => ['required', 'uuid'],
             'title' => ['required', 'string', 'max:160'],
@@ -355,11 +362,12 @@ class MobileAppController extends Controller
             'photo' => ['nullable', 'image', 'max:15360'],
         ]);
 
-        $workspace = $this->workspaceContext->personal($user);
         $asset = GalleryAsset::query()->firstOrNew([
             'user_id' => $user->getKey(),
             'client_id' => $validated['client_id'],
         ]);
+
+        abort_if($asset->exists && (int) $asset->workspace_id !== (int) $workspace->getKey(), 409);
 
         $upload = $request->file('media');
         if (! $upload instanceof UploadedFile) {
@@ -733,6 +741,7 @@ class MobileAppController extends Controller
 
     private function issueToken(User $user, Request $request, ?string $deviceName, int $status = 200): JsonResponse
     {
+        $session = $this->sessionPayload($user);
         $plainToken = Str::random(80);
 
         MobileAccessToken::query()->create([
@@ -747,22 +756,23 @@ class MobileAppController extends Controller
         return response()->json([
             'token' => $plainToken,
             'expires_at' => now()->addDays(MobileAccessToken::LIFETIME_DAYS)->toIso8601String(),
-            'session' => $this->sessionPayload($user),
+            'session' => $session,
         ], $status);
     }
 
     /** @return array<string, mixed> */
     private function sessionPayload(User $user): array
     {
-        $workspace = $this->hasCloudAccess($user)
+        $cloudEnabled = $this->hasCloudAccess($user);
+        $workspace = $cloudEnabled
             ? $this->workspaceContext->personal($user)
             : $this->workspaceContext->current($user);
 
         return [
             'authenticated' => true,
             'canTestWeatherNotification' => strcasecmp($user->email, 'simonebuttice05@gmail.com') === 0,
-            'cloudEnabled' => $this->hasCloudAccess($user),
-            'canWrite' => $workspace !== null && Gate::forUser($user)->allows('team-write'),
+            'cloudEnabled' => $cloudEnabled,
+            'canWrite' => $cloudEnabled && $workspace !== null && Gate::forUser($user)->allows('team-write'),
             'user' => [
                 'id' => $user->getKey(),
                 'name' => $user->name,
