@@ -180,7 +180,9 @@ class TeamController extends Controller
         $accepted = DB::transaction(function () use ($user, $teamInvitation): ?TeamInvitation {
             $invitation = TeamInvitation::query()->whereKey($teamInvitation->id)->lockForUpdate()->firstOrFail();
 
-            abort_unless(strtolower($user->email) === strtolower($invitation->email), 403, 'This invitation belongs to a different email address.');
+            if (strtolower($user->email) !== strtolower($invitation->email)) {
+                abort(403, 'This invitation belongs to a different email address.');
+            }
 
             if ($invitation->status !== 'pending' || ! in_array($invitation->role, WorkspaceMembership::INVITABLE_ROLES, true)) {
                 throw ValidationException::withMessages([
