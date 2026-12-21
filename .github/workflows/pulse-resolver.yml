@@ -1,0 +1,19 @@
+name: Resolve approved Pulse dependency
+on:
+  push:
+    branches: ['codex/pulse-resolver-20261221']
+permissions:
+  contents: read
+jobs:
+  composer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, intl, zip, gd, bcmath
+          tools: composer:v2
+      - run: composer require laravel/pulse:^1.12 --no-interaction --no-scripts --no-ansi
+      - run: composer audit --locked --no-interaction
+      - run: git diff -- composer.json composer.lock | gzip -c | base64 -w0 | fold -w 120 | sed 's/^/PULSEPATCH:/'
