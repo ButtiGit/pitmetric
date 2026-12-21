@@ -133,3 +133,26 @@ test('pulse retention removes expired metrics while preserving recent ones', fun
     $this->assertDatabaseMissing('pulse_entries', ['key' => 'old']);
     $this->assertDatabaseHas('pulse_entries', ['key' => 'recent']);
 });
+
+test('a single scheduled pulse check records a server snapshot with the configured recorder', function () {
+    config()->set('pulse.enabled', true);
+    app(Pulse::class)->startRecording()->register([
+        Recorders\Servers::class => config('pulse.recorders.'.Recorders\Servers::class),
+    ]);
+
+    Recorders\Servers::detectCpuUsing(fn (): int => 25);
+    Recorders\Servers::detectMemoryUsing(fn (): array => ['total' => 1024, 'used' => 256]);
+
+    try {
+        $this->artisan('pulse:check --once')->assertSuccessful();
+
+        $system = DB::table('pulse_values')->where('type', 'system')->sole();
+        $value = json_decode($system->value, true);
+        expect($value['name'])->toBe('PitMetric web')
+            ->and($value['cpu'])->toBe(25)
+            ->and($value['memory_used'])->toBe(256);
+    } finally {
+        Recorders\Servers::detectCpuUsing(null);
+        Recorders\Servers::detectMemoryUsing(null);
+    }
+});
