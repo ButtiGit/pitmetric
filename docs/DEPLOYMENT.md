@@ -146,6 +146,58 @@ Application-image rollback does not reverse database changes. Do not run `migrat
 - Keep Coolify's public domain and `APP_URL` aligned. Previously issued absolute signed links remain bound to the hostname used when generated; rebuild the configuration cache and request a new link after changing domains.
 - Start with the limits in `nixpacks.toml`, monitor PHP-FPM memory/CPU use and request latency, and adjust only from observed beta traffic.
 
+## Browser security policy (roadmap 1.15)
+
+The application now enforces a Content-Security-Policy on HTML documents. The localized marketing site loads scripts only from its own origin; inline executable code and dynamic evaluation are not allowed there. Navigation between marketing and authentication pages must use a document navigation, not a Livewire client-side transition, so the destination policy takes effect.
+
+The management, authentication, print and demo pages use the same baseline with temporary `'unsafe-inline'` and `'unsafe-eval'` script allowances. The current Livewire/Flux and Alpine expressions, existing inline handlers and simulator scripts require this compatibility profile. It is not a strict XSS mitigation. Do not enable Livewire's CSP-safe build globally until all inline scripts and Alpine expressions have been migrated and browser-tested. The public-site script restrictions must not be weakened to fix a management-page regression.
+
+Both profiles deny objects and base URL overrides, restrict form submissions and framing to the application, allow frames only from the two supported video providers, and deny third-party scripts. Images and videos can load from HTTPS origins because editors can publish external media URLs. Do not use HTTP media links in production. Fonts can load from the application's origin and Bunny Fonts; the game development page can fetch circuit outlines from GitHub Raw. Vite's default loopback development origins are local-environment only.
+
+Nginx supplies the compatibility CSP for static HTML without an upstream CSP, including the PWA, SysPilot and standalone game documents. Its connection allowlist includes the canonical PitMetric API, LibreWXR radar and GitHub Raw; it does not add a competing policy to Laravel responses. The service worker may hold older documents until the PWA updates.
+
+After deployment, inspect the actual response headers for `/en`, `/login`, an authenticated page, `/mobile/`, `/syspilot/` and the games. Check browser console CSP violations, login, Livewire profile submission, form modals, published images and video embeds, PWA synchronization, the radar and offline reload. Test both supported locales and the real mobile browser. Keep the public/private upload volumes and database backup procedures in place; this release has no schema migration.
+
+Reference: [Livewire 4 CSP-safe build and Alpine limitations](https://livewire.laravel.com/docs/4.x/csp).
+
+## Public form bot protection (roadmap 1.16)
+
+**Decision: defer third-party challenges until abuse or operational evidence justifies them.** Registration, login and password-reset requests are the relevant unauthenticated write surfaces. The public newsletter preference update requires login, unsubscription requires a signed URL, and locale selection does not send emails or create accounts. The mobile API already has per-IP registration/login limits.
+
+Existing Fortify login (email + IP) and two-factor limits remain unchanged. The web registration and password-reset request endpoints now have independent ten-attempt-per-minute IP limits, including invalid attempts. They return HTTP 429 with Retry-After; ordinary page visits and other auth flows are not counted. This is a conservative first layer, not a replacement for distributed bot detection. Verify Coolify supplies reliable client IP addresses and the container is not directly reachable, as Laravel trusts its reverse proxy. Monitor 429 rates, registration/mail spikes, false positives behind shared IPs and actual abuse before adding a challenge.
+
+If Cloudflare Turnstile is later approved, start with registration and password-reset requests in the web browser; avoid forcing a browser widget into the native/offline API. Use a managed widget restricted to approved production hostnames, a separate staging configuration, runtime-only secret key, and separate action labels. Require a fresh token for every protected submission, verify it server-side with Siteverify (including success, hostname and action), use short network timeouts, do not log secret or token, and handle expiry, replay, rejection and provider failure with a retryable user-visible error. Do not bypass verification on outage. Allow only the required Turnstile script/frame origin in CSP for the protected pages. Test keyboard, screen reader, mobile, provider outage, failed and duplicated tokens, and successful submission before activation. Review privacy notice, provider terms and data processing/transfer implications first. No widget, third-party challenge requests, credentials or new dependencies have been added in this release.
+
+References: [Cloudflare Turnstile setup](https://developers.cloudflare.com/turnstile/get-started/), [server-side validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) and [CSP guidance](https://developers.cloudflare.com/turnstile/reference/content-security-policy/).
+
+## OWASP ASVS 5.0.0 initial applicability and evidence review (roadmap 1.17)
+
+Scope: Laravel web app/Studio and authentication, team database, mobile/PWA API, uploads, webhooks, public site, static documents and deployment configuration. The target for a multi-tenant application handling private team information should be a complete Level 2 review; this table is a **first applicability and repository evidence review**, not an assertion of Level 1 or Level 2 conformity. `Covered in tests` means selected behaviors have regression tests, not that every requirement in the chapter is satisfied. `Partial` means identified controls or gaps; `Production` needs operational evidence; `N/A candidate` requires confirmation that the relevant technology is absent. Reassess scope when introducing integrations or authentication mechanisms.
+
+| ASVS 5.0.0 chapter / control | Initial status | Repository evidence and remaining work |
+| --- | --- | --- |
+| V1 Encoding and Sanitization | Partial | Blade escaping and privacy XSS regression in `PrivacyAndSecurityTest`. Review dynamic HTML sinks in the PWA, Studio mail, game scripts and every raw template/JavaScript sink before marking complete. |
+| V2 Validation and Business Logic | Covered in tests / partial | `WorkspaceIsolationTest`, `TenantDatabaseIntegrityTest`, `MobileAppApiTest`, registration abuse-limit tests. Expand negative tests across all writes, imports, resource exhaustion and distributed automation. |
+| V3 Web Frontend Security (3.4.1–3.4.3) | Partial / production | `SecureResponses`, `PrivacyAndSecurityTest`, browser CSP tests, nginx configuration. CSP enforced with restricted public scripts but legacy evaluation/inline allowance in the app; validate all production headers, HSTS scope, CORS allowlist and real browsers. |
+| V4 API and Web Service | Covered in tests / partial | `MobileAppApiTest` verifies bearer protection, workspace authorization, expiry, idempotency and sync validation; `ResendWebhookTest` verifies webhook rejection and missing-secret failure. Review all endpoints, external requests/SSRF and rate/size limits. |
+| V5 File Handling | Covered in tests / partial | `UpdateStudioTest` and `MobileAppApiTest` cover misleading upload types, archived draft privacy, signed gallery links and durable post images. Confirm malicious-file scanning (5.4.3), compressed-import limits, quotas, backups and private volume permissions. |
+| V6 Authentication (6.1.1 anti-automation documentation) | Covered in tests / partial | Fortify and mobile login/MFA, registration, password reset and login-alert tests. Web registration/reset rate limits added; enforce MFA for privileged accounts, assess password policy, enumeration and distributed abuse; passkeys not yet deployed. |
+| V7 Session Management | Covered in tests / production | `ConnectedDevicesTest`, session cookie configuration and `PrivacyAndSecurityTest`; verify actual Secure/HttpOnly/SameSite cookies, session lifetime/rotation and invalidation on production. |
+| V8 Authorization | Covered in tests / partial | `WorkspaceIsolationTest`, `TenantDatabaseIntegrityTest`, `CoreDomainAccessTest` and mobile scope tests. Verify entire role/resource matrix including editor elevation, disabled memberships and cross-tenant access in each new endpoint. |
+| V9 Self-contained Tokens | N/A candidate / partial | Mobile bearer tokens are opaque, not JWTs. Signed URLs are still security-sensitive and tested for expiry, scope and revocation. Inventory all token consumers and reassess if JWT/self-contained tokens are added. |
+| V10 OAuth and OIDC | N/A candidate | No OAuth/OIDC login flow identified in the Fortify/mobile routes; reconfirm external integration inventory. |
+| V11 Cryptography | Partial / production | Encrypted privacy payloads, password hashing, session encryption and token expiry/revocation. Review key generation, rotation, scope, storage and recovery procedures; do not expose secrets in evidence. |
+| V12 Secure Communication | Production | HTTPS/HSTS is configured at the app layer; verify TLS certificates, redirects, proxy chain and private DB/FastF1 communication in Coolify, not just `APP_URL`. |
+| V13 Configuration | Covered in tests / production | Locked dependency audits in CI, restricted PHP execution in nginx, debug and cookie readiness checks. Verify deployed PHP/container versions, secrets, cache, proxy trust, firewall, origin exposure, and patch cadence. |
+| V14 Data Protection | Partial / production | Private gallery storage, signed links, encrypted privacy register, no-store sensitive responses and minimized access logs. Confirm retention, deletion, offline device data, backups, restore and operational access controls. |
+| V15 Secure Coding and Architecture | Partial | Laravel policies, tenant constraints, locked dependency audits, PHPStan and test pipelines. Document current threat model and trust boundaries, review production services and every data flow. |
+| V16 Security Logging and Error Handling | Partial / production | Login alerts, privacy history, minimized nginx access logs and security headers for errors. Complete redaction review (including error logs), alerting, auditable admin events, retention and incident-response exercise. |
+| V17 WebRTC | N/A candidate | No WebRTC/TURN application identified; ordinary playback of stored or embedded video is not WebRTC. Confirm if the live-media architecture changes. |
+
+Prioritize migration of remaining inline/evaluated scripts, privileged MFA enforcement, abuse monitoring, full upload/import and SSRF review, real backup restoration, security event coverage and production checks. Expand into a requirement-by-requirement Level 2 matrix with test evidence and accountable owners; any untested or inapplicable item must retain an explicit reason. A qualified independent review and authorized security testing are still needed.
+
+Standard: [OWASP ASVS 5.0.0](https://asvs.owasp.org/). Requirement numbers above use version 5.0.0.
+
 ## References
 
 - [Coolify Laravel deployment guide](https://coolify.io/docs/applications/laravel)

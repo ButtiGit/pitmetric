@@ -6,6 +6,10 @@ import { session, snapshot } from './fixtures.mjs';
 
 // Local test fixtures are served over HTTP because WebKit routing does not intercept
 // all fetches from a service-worker-controlled page. This server is never deployed.
+const nginxConfig = await readFile(new URL('../../../nixpacks.toml', import.meta.url), 'utf8');
+const staticCsp = nginxConfig.match(/~\*\^text\/html "([^"]+)";/)?.[1];
+if (!staticCsp) throw new Error('Production static HTML CSP was not found');
+
 const root = fileURLToPath(new URL('../../../public/', import.meta.url));
 const processed = new Map();
 const received = [];
@@ -40,6 +44,7 @@ createServer(async (req, res) => {
   try {
     const bytes = await readFile(path);
     res.setHeader('Content-Type', mime[extname(path)] || 'application/octet-stream');
+    if (extname(path) === '.html') res.setHeader('Content-Security-Policy', staticCsp);
     res.setHeader('Vary', 'Origin');
     if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
     res.end(bytes);
