@@ -21,7 +21,17 @@ class WorkspaceContext
 
     private ?bool $membershipReady = null;
 
+    private ?bool $coreReady = null;
+
     private ?bool $technicalSetupReady = null;
+
+    private ?bool $eventsReady = null;
+
+    /** @var list<string>|null */
+    private ?array $operationalTables = null;
+
+    /** @var array<int, array<int, Workspace>> */
+    private array $workspaceModels = [];
 
     /** @var array<int, int|null> */
     private array $currentIds = [];
@@ -47,11 +57,7 @@ class WorkspaceContext
 
     public function isCoreReady(): bool
     {
-        if (! $this->isReady()) {
-            return false;
-        }
-
-        foreach ([
+        return $this->coreReady ??= $this->isReady() && $this->hasOperationalTables([
             'component_types',
             'components',
             'usage_metric_types',
@@ -70,54 +76,43 @@ class WorkspaceContext
             'maintenance_records',
             'tracker_reset_events',
             'expenses',
-        ] as $table) {
-            if (! Schema::hasTable($table)) {
-                return false;
-            }
-        }
-
-        return true;
+        ]);
     }
 
     public function isTechnicalSetupReady(): bool
     {
         return $this->technicalSetupReady ??= $this->isCoreReady()
-            && Schema::hasTable('technical_setups')
-            && Schema::hasTable('setup_snapshots');
+            && $this->hasOperationalTables(['technical_setups', 'setup_snapshots']);
     }
 
     public function isEventsReady(): bool
     {
-        if (! $this->isTechnicalSetupReady()) {
-            return false;
-        }
-
-        foreach (['drivers', 'events', 'event_entries', 'event_tasks', 'event_notes', 'event_schedule_items'] as $table) {
-            if (! Schema::hasTable($table)) {
-                return false;
-            }
-        }
-
-        return Schema::hasColumn('event_notes', 'kind')
-            && Schema::hasColumn('track_sessions', 'event_id')
-            && Schema::hasColumn('track_sessions', 'event_entry_id')
+        return $this->eventsReady ??= $this->isTechnicalSetupReady()
+            && $this->hasOperationalTables(['drivers', 'events', 'event_entries', 'event_tasks', 'event_notes', 'event_schedule_items'])
+            && Schema::hasColumn('event_notes', 'kind')
+            && Schema::hasColumns('track_sessions', ['event_id', 'event_entry_id'])
             && Schema::hasColumn('expenses', 'event_id')
             && Schema::hasColumn('maintenance_records', 'event_id');
     }
 
     public function isContractsReady(): bool
     {
-        return Schema::hasTable('season_contracts') && Schema::hasTable('contract_participations')
-            && Schema::hasTable('contract_extensions') && Schema::hasTable('contract_changes');
+        return $this->hasOperationalTables(['season_contracts', 'contract_participations', 'contract_extensions', 'contract_changes']);
     }
 
     public function isChampionshipsReady(): bool
     {
         return $this->isEventsReady()
-            && Schema::hasTable('championships')
-            && Schema::hasTable('championship_rounds')
-            && Schema::hasTable('championship_participants')
-            && Schema::hasTable('championship_results');
+            && $this->hasOperationalTables(['championships', 'championship_rounds', 'championship_participants', 'championship_results']);
+    }
+
+    /** @param list<string> $tables */
+    private function hasOperationalTables(array $tables): bool
+    {
+        $availableTables = $this->operationalTables ??= Schema::getTableListing(Schema::getCurrentSchemaName(), false);
+        $prefix = DB::connection()->getTablePrefix();
+
+        return array_all($tables, fn (string $table): bool => in_array($prefix.$table, $availableTables, true));
     }
 
     public function currentId(User $user): ?int
@@ -163,7 +158,22 @@ class WorkspaceContext
     {
         $workspaceId = $this->currentId($user);
 
-        return $workspaceId === null ? null : Workspace::query()->find($workspaceId);
+        // Only workspace metadata is memoized; membership is checked on every access.
+        if ($workspaceId === null || $this->role($user, $workspaceId) === null) {
+            return null;
+        }
+
+        $userId = (int) $user->getKey();
+        if (isset($this->workspaceModels[$userId][$workspaceId])) {
+            return $this->workspaceModels[$userId][$workspaceId];
+        }
+
+        $workspace = Workspace::query()->find($workspaceId);
+        if ($workspace instanceof Workspace) {
+            $this->workspaceModels[$userId][$workspaceId] = $workspace;
+        }
+
+        return $workspace;
     }
 
     public function personal(User $user): Workspace
@@ -179,12 +189,10 @@ class WorkspaceContext
         $workspace = $this->current($user);
 
         if ($workspace instanceof Workspace) {
-            abort_unless($this->role($user, (int) $workspace->getKey()) !== null, 403);
-
             return $workspace;
         }
 
-        if ($user->workspaces()->exists()) {
+        if ($this->currentId($user) !== null || $user->workspaces()->exists()) {
             throw new AuthorizationException('This account has team memberships, but none of them are active.');
         }
 
@@ -193,12 +201,10 @@ class WorkspaceContext
             $workspace = $this->current($lockedUser);
 
             if ($workspace instanceof Workspace) {
-                abort_unless($this->role($lockedUser, (int) $workspace->getKey()) !== null, 403);
-
                 return $workspace;
             }
 
-            if ($lockedUser->workspaces()->exists()) {
+            if ($this->currentId($lockedUser) !== null || $lockedUser->workspaces()->exists()) {
                 throw new AuthorizationException('This account has team memberships, but none of them are active.');
             }
 
@@ -208,6 +214,7 @@ class WorkspaceContext
             $workspaceId = (int) $workspace->getKey();
             $this->rememberSelection($workspaceId);
             $this->currentIds[(int) $lockedUser->getKey()] = $workspaceId;
+            $this->workspaceModels[(int) $lockedUser->getKey()][$workspaceId] = $workspace;
 
             return $workspace;
         });
@@ -222,6 +229,7 @@ class WorkspaceContext
         $workspaceId = (int) $workspace->getKey();
         $this->rememberSelection($workspaceId);
         $this->currentIds[(int) $user->getKey()] = $workspaceId;
+        $this->workspaceModels[(int) $user->getKey()][$workspaceId] = $workspace;
     }
 
     public function role(User $user, ?int $workspaceId = null): ?string

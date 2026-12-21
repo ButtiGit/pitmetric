@@ -160,3 +160,45 @@ test('a single scheduled pulse check records a server snapshot with the configur
         Recorders\Servers::detectMemoryUsing(null);
     }
 });
+
+test('all populated pulse cards render and refresh using the actual dashboard snapshots', function () {
+    $admin = User::factory()->withTwoFactor()->create(['email' => 'admin@pitmetric.test']);
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+    config()->set('pulse.cache', 'database');
+    $pulse = app(Pulse::class)->startRecording();
+    $pulse->record('slow_query', json_encode(['SELECT #fixture', 'app/Services/Fixture.php:10']), 900)->max()->count();
+    $pulse->record('slow_request', json_encode(['GET', '/fixture/{id}', null]), 1600)->max()->count();
+    $pulse->record('slow_job', 'App\\Jobs\\Fixture', 1400)->max()->count();
+    $pulse->record('queued', 'database:fixture')->count()->onlyBuckets();
+    $pulse->record('processed', 'database:fixture')->count()->onlyBuckets();
+    $pulse->record('cpu', 'pitmetric-fixture', 25)->avg()->onlyBuckets();
+    $pulse->record('memory', 'pitmetric-fixture', 256)->avg()->onlyBuckets();
+    $pulse->set('system', 'pitmetric-fixture', json_encode([
+        'name' => 'PitMetric fixture',
+        'cpu' => 25,
+        'memory_used' => 256,
+        'memory_total' => 1024,
+        'storage' => [['directory' => '/', 'total' => 10240, 'used' => 4096]],
+    ]));
+    $pulse->ingest();
+
+    app('livewire')->withoutLazyLoading();
+    $page = $this->get(route('pulse'))->assertOk()
+        ->assertSee('PitMetric fixture')
+        ->assertSee('SELECT #fixture')
+        ->assertSee('/fixture/{id}')
+        ->assertSee('App\\Jobs\\Fixture');
+
+    preg_match_all('/wire:snapshot="([^"]+)"/', $page->getContent(), $matches);
+    $snapshots = collect($matches[1])->map(fn (string $encoded): string => html_entity_decode($encoded, ENT_QUOTES, 'UTF-8'));
+
+    foreach (['servers', 'queues', 'slow-jobs', 'slow-queries', 'slow-requests'] as $name) {
+        $snapshot = $snapshots->first(fn (string $snapshot): bool => str_contains($snapshot, '"name":"pulse.'.$name.'"'));
+        expect($snapshot)->toBeString();
+        $this->postJson(app('livewire')->getUpdateUri(), ['components' => [[
+            'snapshot' => $snapshot,
+            'updates' => ['period' => '6_hours'],
+            'calls' => [],
+        ]]], ['X-Livewire' => 'true'])->assertOk();
+    }
+});

@@ -35,3 +35,29 @@ test('operational composite indexes support the targeted query plans and are rev
         expect(collect(Schema::getIndexes($table))->firstWhere('name', $name)['columns'])->toBe($columns);
     }
 });
+
+test('redundant operational indexes are removed while their covering indexes remain reversible', function () {
+    $indexes = [
+        ['maintenance_schedules', 'maintenance_schedules_workspace_id_is_active_index', 'pm_schedules_workspace_active_name_idx'],
+        ['track_sessions', 'track_sessions_workspace_id_status_index', 'pm_sessions_workspace_status_date_idx'],
+    ];
+
+    foreach ($indexes as [$table, $redundant, $covering]) {
+        $names = collect(Schema::getIndexes($table))->pluck('name');
+        expect($names)->not->toContain($redundant)->toContain($covering);
+    }
+
+    $migration = require database_path('migrations/2026_12_21_140000_remove_redundant_operational_indexes.php');
+    $migration->down();
+    try {
+        foreach ($indexes as [$table, $redundant, $covering]) {
+            expect(collect(Schema::getIndexes($table))->pluck('name'))->toContain($redundant, $covering);
+        }
+    } finally {
+        $migration->up();
+    }
+
+    foreach ($indexes as [$table, $redundant, $covering]) {
+        expect(collect(Schema::getIndexes($table))->pluck('name'))->not->toContain($redundant)->toContain($covering);
+    }
+});
