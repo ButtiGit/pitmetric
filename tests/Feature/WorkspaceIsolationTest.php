@@ -21,11 +21,14 @@ use App\Models\TechnicalSetup;
 use App\Models\UsageMetricType;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\Workspace;
 use App\Services\CreateConfigurationVersionService;
 use App\Services\FinalizeSessionService;
 use App\Services\WorkspaceContext;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -593,4 +596,68 @@ test('membership roles remain enforced when the invitation table is unavailable'
     $workspace->users()->updateExistingPivot($viewer, ['status' => 'suspended']);
     expect(Gate::forUser($viewer)->allows('view', $vehicle))->toBeFalse()
         ->and(Gate::forUser($viewer)->allows('team-view'))->toBeFalse();
+});
+
+test('workspace schema readiness reuses a single operational table listing and avoids repeated schema queries', function () {
+    $context = new WorkspaceContext;
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    try {
+        expect($context->isCoreReady())->toBeTrue()
+            ->and($context->isEventsReady())->toBeTrue()
+            ->and($context->isContractsReady())->toBeTrue()
+            ->and($context->isChampionshipsReady())->toBeTrue();
+
+        $first = count(DB::getQueryLog());
+        DB::flushQueryLog();
+
+        for ($i = 0; $i < 10; $i++) {
+            expect($context->isCoreReady())->toBeTrue()
+                ->and($context->isEventsReady())->toBeTrue()
+                ->and($context->isContractsReady())->toBeTrue()
+                ->and($context->isChampionshipsReady())->toBeTrue();
+        }
+
+        expect(DB::getQueryLog())->toBeEmpty();
+        expect($first)->toBeLessThanOrEqual(15);
+    } finally {
+        DB::disableQueryLog();
+    }
+});
+
+test('workspace metadata is reused only for authorized memberships and follows team selection', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $viewer = User::factory()->create();
+    $first = $owner->workspaces()->firstOrFail();
+    $second = Workspace::factory()->create();
+    $first->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+    $second->users()->attach($viewer, ['role' => 'mechanic_engineer', 'status' => 'active', 'joined_at' => now()]);
+
+    $context = new WorkspaceContext;
+    $context->select($viewer, $first);
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    try {
+        for ($i = 0; $i < 5; $i++) {
+            expect($context->current($viewer)?->id)->toBe($first->id);
+        }
+        // Five live membership checks, but no additional workspace metadata query.
+        expect(DB::getQueryLog())->toHaveCount(5);
+    } finally {
+        DB::disableQueryLog();
+    }
+
+    expect($context->canWrite($viewer))->toBeFalse();
+    $context->select($viewer, $second);
+    expect($context->current($viewer)?->id)->toBe($second->id)
+        ->and($context->canWrite($viewer))->toBeTrue();
+
+    $second->users()->updateExistingPivot($viewer, ['status' => 'suspended']);
+    expect($context->current($viewer))->toBeNull()
+        ->and($context->canWrite($viewer))->toBeFalse();
+    expect(fn () => $context->personal($viewer))->toThrow(AuthorizationException::class);
+
+    $context->select($viewer, $first);
+    expect($context->current($viewer)?->id)->toBe($first->id)
+        ->and($context->canWrite($viewer))->toBeFalse();
 });

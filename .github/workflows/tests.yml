@@ -53,6 +53,9 @@ jobs:
       - name: Validate Formula Lab simulation
         run: npm run test:formula-lab
 
+      - name: Verify Pulse refresh error handling
+        run: node --test tests/js/pulse-recovery.test.js
+
       - name: Run CI Checks
         run: composer ci:check
 
@@ -191,3 +194,54 @@ jobs:
           restic version
           mysqldump --version
           python3 -B -m unittest discover -s tests/operations -v
+
+  mysql-pulse:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: pulse-ci-only
+          MYSQL_DATABASE: pitmetric_pulse_ci
+          MYSQL_USER: pitmetric_ci
+          MYSQL_PASSWORD: pulse-ci-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: pitmetric_pulse_ci
+      DB_USERNAME: pitmetric_ci
+      DB_PASSWORD: pulse-ci-only
+      DB_URL: ''
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.4.29'
+          extensions: pdo_mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Setup Application
+        run: composer setup
+
+      - name: Verify populated Pulse cards on MySQL
+        run: php artisan test --compact tests/Feature/PulseMonitoringTest.php
