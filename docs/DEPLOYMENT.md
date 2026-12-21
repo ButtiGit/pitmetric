@@ -395,6 +395,20 @@ cd /app && php artisan pitmetric:infrastructure-check --test-email --no-interact
 
 Verify receipt in the operator inbox. Keep the recipient empty in staging. No public alert endpoint or automatic recovery/destructive operation is introduced.
 
+## Local performance monitoring — Laravel Pulse (3.1)
+
+Pulse uses the existing database and cache. No external monitoring account, Redis instance or new volume is required. Take a verified backup and apply migrations during deployment. To opt in, set the runtime variable `PULSE_ENABLED=true` in Coolify and redeploy. Leave it false (default) in environments that should not collect measurements. Reuse the existing Laravel scheduler configured above: it runs `pulse:check --once` every minute and trims Pulse data daily at 04:20. Do not start a second continuous Pulse daemon. The following manual smoke check collects one snapshot:
+
+```sh
+cd /app && php artisan pulse:check --once --no-interaction
+```
+
+Open Studio > Performance (Pulse), or navigate to `/studio/performance`. Access requires a verified editor whose email is also in `PITMETRIC_BACKUP_ADMIN_EMAILS`, confirmed two-factor authentication and recent password confirmation. This reuses the already privileged infrastructure allowlist rather than automatically allowing every editor.
+
+The dashboard monitors CPU, memory, disk, queue activity, jobs taking at least 1 second, HTTP requests taking at least 1 second, and queries taking at least 250 ms. Requests use registered route templates; queries use an application-keyed fingerprint and application source location where available, not SQL or query bindings. User activity, cache keys, outgoing requests and exception data are excluded. Queue names and job class names are technical identifiers; do not embed personal data in them. CPU, memory and storage reflect what the container can see, not necessarily its resource quotas. The fixed server label assumes a single pilot web replica. Counts and durations reflect observed slow events, not full traffic or an end-to-end performance benchmark.
+
+Pulse retains approximately seven days of metrics, with a daily cleanup; historical encrypted database backups follow their own retention. Setting `PULSE_ENABLED=false` and redeploying stops new collection while the authorized dashboard and cleanup remain available. Direct database ingestion avoids an additional worker but has some overhead; review the data volume and database load after activation before raising collection frequency or enabling more recorders. Pulse is not a substitute for Sentry, uptime checks, or an external monitor.
+
 ## References
 
 - [Coolify Laravel deployment guide](https://coolify.io/docs/applications/laravel)
