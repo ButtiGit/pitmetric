@@ -109,7 +109,7 @@ class WorkspaceContext
     /** @param list<string> $tables */
     private function hasOperationalTables(array $tables): bool
     {
-        $availableTables = $this->operationalTables ??= Schema::getTableListing(Schema::getCurrentSchemaName(), false);
+        $availableTables = $this->operationalTables ??= array_values(array_filter(Schema::getTableListing(Schema::getCurrentSchemaName(), false), 'is_string'));
         $prefix = DB::connection()->getTablePrefix();
 
         return array_all($tables, fn (string $table): bool => in_array($prefix.$table, $availableTables, true));

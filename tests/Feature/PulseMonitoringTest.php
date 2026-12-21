@@ -182,21 +182,41 @@ test('all populated pulse cards render and refresh using the actual dashboard sn
     ]));
     $pulse->ingest();
 
-    app('livewire')->withoutLazyLoading();
-    $page = $this->get(route('pulse'))->assertOk()
-        ->assertSee('PitMetric fixture')
-        ->assertSee('SELECT #fixture')
-        ->assertSee('/fixture/{id}')
-        ->assertSee('App\\Jobs\\Fixture');
+    if (getenv('DB_CONNECTION') === 'mysql') {
+        expect(DB::getDriverName())->toBe('mysql');
+    }
 
-    preg_match_all('/wire:snapshot="([^"]+)"/', $page->getContent(), $matches);
-    $snapshots = collect($matches[1])->map(fn (string $encoded): string => html_entity_decode($encoded, ENT_QUOTES, 'UTF-8'));
+    $page = $this->get(route('pulse'))->assertOk()->assertSee('data-pulse-error', false);
+    $document = new DOMDocument;
+    $document->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+    $elements = (new DOMXPath($document))->query('//*[@*[name()="wire:snapshot"] and @x-intersect]');
+    $cards = [];
 
-    foreach (['servers', 'queues', 'slow-jobs', 'slow-queries', 'slow-requests'] as $name) {
-        $snapshot = $snapshots->first(fn (string $snapshot): bool => str_contains($snapshot, '"name":"pulse.'.$name.'"'));
-        expect($snapshot)->toBeString();
-        $this->postJson(app('livewire')->getUpdateUri(), ['components' => [[
+    foreach ($elements as $element) {
+        $snapshot = $element->getAttribute('wire:snapshot');
+        $memo = json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR)['memo'];
+        $cards[$memo['name']] = [$snapshot, $element->getAttribute('x-intersect')];
+    }
+
+    foreach ([
+        'servers' => 'PitMetric fixture',
+        'queues' => 'fixture',
+        'slow-jobs' => 'App\\Jobs\\Fixture',
+        'slow-queries' => 'SELECT #fixture',
+        'slow-requests' => '/fixture/{id}',
+    ] as $name => $expected) {
+        [$snapshot, $intersection] = $cards['pulse.'.$name];
+        expect(preg_match("/__lazyLoad\\('([^']+)'\\)/", $intersection, $mount))->toBe(1);
+
+        $loaded = $this->postJson(app('livewire')->getUpdateUri(), ['components' => [[
             'snapshot' => $snapshot,
+            'updates' => [],
+            'calls' => [['path' => '', 'method' => '__lazyLoad', 'params' => [$mount[1]]]],
+        ]]], ['X-Livewire' => 'true'])->assertOk();
+
+        expect($loaded->json('components.0.effects.html'))->toContain($expected);
+        $this->postJson(app('livewire')->getUpdateUri(), ['components' => [[
+            'snapshot' => $loaded->json('components.0.snapshot'),
             'updates' => ['period' => '6_hours'],
             'calls' => [],
         ]]], ['X-Livewire' => 'true'])->assertOk();
