@@ -167,3 +167,46 @@ test('missing privacy tables leave settings and monitoring accessible during a r
     Http::fake();
     $this->actingAs(User::factory()->create(['email' => 'editor@pitmetric.test']))->get(route('studio.site.index'))->assertOk()->assertSee('Applica le migrazioni per attivare il registro');
 });
+
+test('content security policy restricts public pages and preserves the Livewire application', function () {
+    $public = $this->get(route('localized.home', ['locale' => 'en']))->assertOk();
+    $policy = (string) $public->headers->get('Content-Security-Policy');
+    expect($policy)->toContain("default-src 'self'", "base-uri 'none'", "object-src 'none'", "frame-ancestors 'self'", "form-action 'self'", "script-src 'self';", "connect-src 'self';", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com')
+        ->not->toContain("'unsafe-eval'", "script-src 'self' 'unsafe-inline'", 'localhost:5173', 'https://challenges.cloudflare.com');
+
+    $login = $this->get(route('login'))->assertOk();
+    $policy = (string) $login->headers->get('Content-Security-Policy');
+    expect($policy)->toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval';", "base-uri 'none'", "object-src 'none'", "form-action 'self'")
+        ->not->toContain('localhost:5173', 'https://raw.githubusercontent.com');
+
+    $this->actingAs(User::factory()->create())->get(route('profile.edit'))->assertOk()
+        ->assertHeader('Content-Security-Policy', $policy);
+    $this->get('/settings/missing')->assertNotFound()->assertHeader('Content-Security-Policy');
+    $this->getJson('/api/mobile/me')->assertUnauthorized()->assertHeaderMissing('Content-Security-Policy');
+});
+
+test('Vite development origins are local only and game network access is scoped', function () {
+    $game = $this->get(route('game-dev'))->assertOk();
+    expect((string) $game->headers->get('Content-Security-Policy'))->toContain("connect-src 'self' https://raw.githubusercontent.com;");
+
+    $this->app->detectEnvironment(fn () => 'local');
+    $response = app(SecureResponses::class)->protect(Request::create('http://localhost'), new Response('', 200, ['Content-Type' => 'text/html']));
+    expect((string) $response->headers->get('Content-Security-Policy'))->toContain('http://localhost:5173', 'ws://localhost:5173');
+
+    $this->app->detectEnvironment(fn () => 'production');
+    $response = app(SecureResponses::class)->protect(Request::create('https://pitmetric.test'), new Response('', 200, ['Content-Type' => 'text/html']));
+    expect((string) $response->headers->get('Content-Security-Policy'))->not->toContain('localhost:5173', '127.0.0.1:5173', '[::1]:5173');
+});
+
+test('static HTML receives a policy without duplicating the Laravel upstream header', function () {
+    $nginx = file_get_contents(base_path('nixpacks.toml'));
+    expect($nginx)->toContain(
+        'map $sent_http_content_type $pitmetric_html_csp',
+        'map $upstream_http_content_security_policy $pitmetric_fallback_csp',
+        '"" $pitmetric_html_csp;',
+        'add_header Content-Security-Policy $pitmetric_fallback_csp always;',
+        "base-uri 'none'; object-src 'none'; frame-ancestors 'self'; form-action 'self';",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval';",
+        "connect-src 'self' https://pitmetric.it https://api.librewxr.net https://raw.githubusercontent.com;",
+    );
+});

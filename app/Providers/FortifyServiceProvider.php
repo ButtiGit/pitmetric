@@ -63,6 +63,16 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
+        RateLimiter::for('public-auth-forms', function (Request $request) {
+            if ($request->isMethod('POST') && $request->routeIs('register.store', 'password.email')) {
+                $form = $request->routeIs('register.store') ? 'registration' : 'password-reset-request';
+
+                return Limit::perMinute(10)->by($form.'|'.$request->ip());
+            }
+
+            return Limit::none();
+        });
+
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
