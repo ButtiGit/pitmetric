@@ -12,6 +12,9 @@
                 @can('manage-backups')
                     <a class="pm-ghost-button mt-4 inline-flex" href="{{ route('studio.backups.index') }}">{{ __('backups.title') }}</a>
                 @endcan
+                @can('viewPulse')
+                    <a class="pm-ghost-button mt-4 inline-flex" href="{{ route('pulse') }}">Performance (Pulse) · {{ config('pulse.enabled') ? 'Attivo' : 'Disattivato' }}</a>
+                @endcan
                 <nav aria-label="Sezioni controlli e analisi" class="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                     @foreach (['panoramica' => 'Panoramica', 'infrastruttura' => 'Infrastruttura', 'controlli' => 'Controlli', 'privacy' => 'Sicurezza e privacy', 'traffico' => 'Traffico', 'app' => 'App e PWA', 'gestionale' => 'Utilizzo gestionale', 'storico' => 'Storico report'] as $anchor => $label)
                         <a href="#{{ $anchor }}" class="pm-ghost-button justify-center text-center text-xs">{{ $label }}</a>

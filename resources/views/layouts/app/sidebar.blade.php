@@ -108,6 +108,9 @@
                                 @can('manage-backups')
                                     <flux:sidebar.item icon="shield-check" :href="route('studio.backups.index')" :current="request()->routeIs('studio.backups.*')">{{ __('backups.title') }}</flux:sidebar.item>
                                 @endcan
+                                @can('viewPulse')
+                                    <flux:sidebar.item icon="chart-bar" :href="route('pulse')">Performance (Pulse)</flux:sidebar.item>
+                                @endcan
                                 <flux:sidebar.item icon="inbox" :href="route('studio.mail.index')" :current="request()->routeIs('studio.mail.*')">Inbox</flux:sidebar.item>
                                 <flux:sidebar.item icon="bolt" :href="route('studio.f1-live.index')" :current="request()->routeIs('studio.f1-live.*')" wire:navigate>F1 Live</flux:sidebar.item>
                                 <flux:sidebar.item icon="paper-airplane" :href="route('studio.outreach.index')" :current="request()->routeIs('studio.outreach.*')">Outreach</flux:sidebar.item>

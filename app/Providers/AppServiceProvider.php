@@ -41,6 +41,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
+use Laravel\Pulse\Entry;
+use Laravel\Pulse\Pulse;
+use Laravel\Pulse\Value;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -93,6 +96,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-backups', fn (User $user): bool => $this->isUpdateEditor($user)
             && in_array(strtolower($user->email), (array) config('pitmetric.backup_admin_emails', []), true)
             && filled($user->two_factor_secret) && $user->two_factor_confirmed_at !== null);
+        $this->app->booted(function (): void {
+            Gate::define('viewPulse', fn (User $user): bool => $user->hasVerifiedEmail() && $user->can('manage-backups'));
+
+            app(Pulse::class)->filter(fn (Entry|Value $entry): bool => in_array($entry->type, [
+                'cpu', 'memory', 'system', 'queued', 'processing', 'processed', 'released', 'failed',
+                'slow_job', 'slow_query', 'slow_request',
+            ], true));
+        });
+
         Gate::define('calendar-manage', fn (User $user): bool => $user->hasDatabaseAccess() || $this->isUpdateEditor($user));
 
         Event::listen(Login::class, function (Login $event): void {

@@ -7,6 +7,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
+use Laravel\Pulse\Contracts\Storage;
 use Sentry\State\HubInterface;
 
 Artisan::command('inspire', function () {
@@ -26,6 +27,12 @@ Schedule::call(function (): void {
 
 Schedule::job(new OperationalQueueHeartbeat, 'default', 'database')
     ->everyFiveMinutes()->when(fn (): bool => config('queue.default') === 'database')->onOneServer();
+
+Schedule::command('pulse:check --once')
+    ->everyMinute()->when(fn (): bool => (bool) config('pulse.enabled'))->onOneServer()->withoutOverlapping(2);
+
+Schedule::call(fn () => app(Storage::class)->trim())
+    ->name('pitmetric:pulse-trim')->dailyAt('04:20')->onOneServer()->withoutOverlapping(10);
 
 Artisan::command('pitmetric:sentry-test', function (): int {
     if (blank(config('sentry.dsn'))) {
