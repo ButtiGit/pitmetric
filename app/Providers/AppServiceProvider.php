@@ -113,7 +113,7 @@ class AppServiceProvider extends ServiceProvider
                 Gate::authorize('viewPulse');
 
                 $confirmedAt = request()->hasSession() ? request()->session()->get('auth.password_confirmed_at') : null;
-                $now = now()->timestamp;
+                $now = (int) now()->timestamp;
 
                 abort_unless(is_int($confirmedAt) && $confirmedAt <= $now
                     && $now - $confirmedAt <= (int) config('auth.password_timeout', 10800), 423, 'Password confirmation required.');
