@@ -65,6 +65,12 @@ final class StudioSiteDiagnostics
                     ? ['ok', 'Il worker ha elaborato un controllo della coda negli ultimi 15 minuti.']
                     : ['warning', 'Nessun controllo recente elaborato dalla coda: verifica il worker.'];
             }),
+            $this->probe('sentry', 'Sentry', function (): array {
+                return filled(config('sentry.dsn'))
+                    ? ['ok', 'DSN configurato: verifica la ricezione di un evento di prova su Sentry.']
+                    : ['warning', 'Sentry disattivato (DSN assente). I log Laravel restano disponibili.'];
+            }),
+            $this->routeCheck('uptime', 'Monitor disponibilità', ['health.ready']),
             $this->probe('ci', 'Test completi GitHub CI', fn (): array => $this->ciStatus()),
         ];
     }

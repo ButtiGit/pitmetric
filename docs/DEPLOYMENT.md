@@ -339,6 +339,39 @@ The web process stays Nginx/PHP-FPM only. Configure the following under Coolify 
 
 Before enabling the queue drain, make sure migrations are current and configure `QUEUE_CONNECTION=database`, `DB_QUEUE_RETRY_AFTER=90` (must exceed worker timeout), and shared `CACHE_STORE=database`. Do not run competing workers for this pilot. This is a bounded polling worker, not a continuously running Supervisor daemon; jobs exceeding the 30-second limit must use an appropriately configured dedicated worker before introducing them. Existing explicitly deferred login alerts retain their connection. The scheduler records a heartbeat every minute and enqueues a unique queue heartbeat every five minutes only for the database connection. In Studio > Checks and analytics run the site checks; scheduler and queue status report actual recent heartbeats, not merely configured environment variables. A missing heartbeat or skipped Coolify task needs investigation. The server-side tasks require manual creation and activation; deploying this code alone does not start them.
 
+## Error tracking and availability (2.11–2.12)
+
+### Sentry (optional, opt-in)
+
+The official Sentry Laravel SDK is installed, but events are not sent without a configured `SENTRY_LARAVEL_DSN`. Create a Laravel project in a Sentry installation (for hosted Sentry, choose the appropriate data region and review contractual/privacy terms before enabling). Set the project DSN in Coolify's **runtime** environment variables and optionally set `SENTRY_RELEASE` to the deployed Git revision. Do not commit the DSN or use production DSNs in staging or CI. Redeploy after setting these values. To disable error reporting, remove the DSN and redeploy.
+
+Only exception class, sanitized application source file/line locations, environment, release and SDK metadata are retained for error grouping. Raw exception messages (including SQL), requests, credentials, cookies, user data, breadcrumbs, original context and frame arguments are not transmitted. Messages without an exception are dropped; logs, metrics, tracing, profiling and Sentry cron monitoring are disabled. Keep protected Laravel logs for the complete details; these privacy-minimized Sentry events are intentionally not a substitute for full local logs.
+
+To verify from the production application terminal, run `php artisan pitmetric:sentry-test` and confirm the returned event ID in Sentry. This custom command uses the privacy-filtered client; do not use the vendor's `sentry:test` command, which creates a separate test client. Studio > Checks and analytics reports whether a DSN is configured, not whether an event was successfully delivered.
+
+### Uptime Kuma (local, no subscription required)
+
+Use the separate `bootstrap/operations/compose.monitoring.yaml` on a host with Docker Compose. It binds the administration UI only to loopback, uses a persistent data volume, and does not mount the Docker socket or any PitMetric data. Review the pinned image release and architecture compatibility before deployment. From the reviewed repository checkout on the host:
+
+```sh
+docker compose -f bootstrap/operations/compose.monitoring.yaml config --quiet
+docker compose -f bootstrap/operations/compose.monitoring.yaml up -d
+```
+
+Open an SSH tunnel from an authorized workstation using `ssh -L 3001:127.0.0.1:3001 <server-user>@<server-host>`, then open `http://localhost:3001`. Create an administrator and enable 2FA. Alternatively, deploy the supported Uptime Kuma Coolify service as a **separate** resource, keep its dashboard behind VPN/administrative access control and HTTPS, and do not expose ports or the Docker socket publicly. Do not point the monitor at logged-in pages or provide PitMetric cookies/tokens.
+
+Add HTTP(S) monitors with 60-second checks, a 10-second timeout, two retries (30-second retry interval) and only successful HTTP response codes. Use the actual environment's HTTPS hostname:
+
+| Monitor | URL | Expected |
+| --- | --- | --- |
+| App boot / liveness | `https://pitmetric.it/up` | HTTP 200 |
+| Database and cache readiness | `https://pitmetric.it/health/ready` | HTTP 200; JSON `{"status":"ok"}` |
+| Public site | `https://pitmetric.it/it` | Successful HTTP response |
+
+Readiness performs a read-only database probe and cache lookup; it sends only a generic HTTP 503 with `{"status":"unavailable"}` on failure, never dependency names, exception details, credentials or customer data. It requires no session and forbids caching. Liveness stays separate so a DB outage does not trigger unnecessary process restarts. Scheduler, queue and backup freshness must be checked separately. Do not use a dashboard URL or privileged operation as a health check. Avoid public page monitors on high frequency to minimize artificial traffic in analytics; use the two health routes for frequent checks.
+
+Configure an alert destination of your choice in Kuma and test a controlled failed monitor before relying on alerts. Same-host monitoring cannot detect a total host/network failure from outside; a second independent monitoring location is needed for that coverage. Do not publish an internal status page by default. Keep the Kuma volume backed up independently and review image updates regularly.
+
 ## References
 
 - [Coolify Laravel deployment guide](https://coolify.io/docs/applications/laravel)
