@@ -66,7 +66,7 @@ final class AccountLoginHistoryService
             return [];
         }
 
-        return DB::table('account_login_events')
+        return array_values(DB::table('account_login_events')
             ->where('user_id', $user->getKey())
             ->where('created_at', '>=', now()->subDays(self::RETENTION_DAYS))
             ->orderByDesc('created_at')->orderByDesc('id')
@@ -77,7 +77,7 @@ final class AccountLoginHistoryService
                 'label' => (string) $event->device_label,
                 'occurred_at' => Carbon::parse((string) $event->created_at, 'UTC')
                     ->setTimezone((string) config('pitmetric.calendar_timezone', 'Europe/Rome'))->format('d/m/Y H:i'),
-            ])->values()->all();
+            ])->all());
     }
 
     public function pruneExpired(): int
