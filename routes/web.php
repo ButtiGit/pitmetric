@@ -24,6 +24,7 @@ use App\Http\Controllers\SeasonContractController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SiteAppDownloadController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StudioBackupController;
 use App\Http\Controllers\StudioErpController;
 use App\Http\Controllers\StudioMailboxController;
 use App\Http\Controllers\StudioSiteManagementController;
@@ -300,6 +301,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::resource('updates', UpdateStudioController::class)->except('show');
             Route::get('updates/{update:slug}/media', [PublicUpdateController::class, 'preview'])->name('updates.media');
             Route::get('site', [StudioSiteManagementController::class, 'index'])->name('site.index');
+            Route::middleware(['can:manage-backups', 'password.confirm'])->prefix('backups')->name('backups.')->group(function (): void {
+                Route::get('/', [StudioBackupController::class, 'index'])->name('index');
+                Route::post('/', [StudioBackupController::class, 'store'])->middleware('throttle:3,1')->name('store');
+                Route::post('export/{snapshot}', [StudioBackupController::class, 'export'])->where('snapshot', '[a-f0-9]{64}')->middleware('throttle:3,1')->name('export');
+                Route::get('archives/{archive}', [StudioBackupController::class, 'download'])->where('archive', '[a-f0-9]{32}')->middleware('throttle:10,1')->name('download');
+                Route::post('upload', [StudioBackupController::class, 'startUpload'])->middleware('throttle:3,1')->name('upload');
+                Route::post('upload/{upload}', [StudioBackupController::class, 'chunk'])->where('upload', '[a-f0-9]{32}')->middleware('throttle:600,1')->name('chunk');
+                Route::delete('upload', [StudioBackupController::class, 'cancelUpload'])->middleware('throttle:5,1')->name('cancel');
+            });
             Route::post('privacy/{privacyRequest}/response', [PrivacyController::class, 'respond'])->middleware(['password.confirm', 'throttle:20,1'])->name('privacy.respond');
             Route::post('site/checks', [StudioSiteManagementController::class, 'run'])->middleware('throttle:3,1')->name('site.checks');
             Route::get('erp', [StudioErpController::class, 'index'])->name('erp.index');

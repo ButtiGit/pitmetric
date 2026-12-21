@@ -132,3 +132,14 @@ test('missing monitoring tables do not hide the other areas or run unavailable c
     ['studio_site_check_runs', 'siteReady', 'studio.site.checks'],
     ['studio_erp_check_runs', 'erpReady', 'studio.erp.checks'],
 ]);
+
+test('operations diagnostics distinguish missing and processed scheduler and queue heartbeats', function () {
+    config()->set('queue.default', 'database');
+    $diagnostics = app(\App\Services\StudioSiteDiagnostics::class);
+    $checks = collect($diagnostics->run())->keyBy('key');
+    expect($checks['scheduler']['status'])->toBe('warning')->and($checks['queue']['status'])->toBe('warning');
+    Cache::put('pitmetric:operations:scheduler-heartbeat', now()->timestamp, 180);
+    (new \App\Jobs\OperationalQueueHeartbeat)->handle();
+    $checks = collect($diagnostics->run())->keyBy('key');
+    expect($checks['scheduler']['status'])->toBe('ok')->and($checks['queue']['status'])->toBe('ok');
+});

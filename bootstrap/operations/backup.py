@@ -9,8 +9,12 @@ import re
 import stat
 import subprocess
 import sys
+import tarfile
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from backup_portal import Portal, PortalError
 
 
 PENDING = 'pitmetric-pending'
@@ -58,9 +62,11 @@ def repository():
             endpoint.username or endpoint.password or endpoint.query or endpoint.fragment
         ):
             return repo
-    if os.environ.get('PITMETRIC_BACKUP_LOCAL_TEST') == '1' and Path(repo).is_absolute():
-        return repo
-    raise BackupError('Configure a dedicated HTTPS S3 repository (local paths are test-only)')
+    if (os.environ.get('PITMETRIC_BACKUP_LOCAL') == '1' or os.environ.get('PITMETRIC_BACKUP_LOCAL_TEST') == '1') and Path(repo).is_absolute():
+        path = Path(repo)
+        if path.is_dir() and not path.is_symlink() and path.stat().st_uid == os.geteuid() and not path.stat().st_mode & 0o077:
+            return str(path.resolve(strict=True))
+    raise BackupError('Configure a private local repository or a dedicated HTTPS S3 repository')
 
 
 class Runner:
@@ -106,6 +112,8 @@ class Runner:
         defaults = private_path('PITMETRIC_BACKUP_MYSQL_CNF')
         if overlaps(public, defaults) or overlaps(private, defaults):
             raise BackupError('MySQL credentials must not be stored in upload directories')
+        if Path(self.repo).is_absolute() and any(overlaps(Path(self.repo), item) for item in (public, private, self.workdir, self.password, defaults)):
+            raise BackupError('Local repository must be separate from uploads, temporary work and secrets')
         database = required('PITMETRIC_BACKUP_DATABASE')
         if not re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_$-]{0,63}', database):
             raise BackupError('Invalid database name')
@@ -152,7 +160,8 @@ class Runner:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['backup', 'check', 'retention-plan', 'retention-apply'])
+    parser.add_argument('action', choices=['backup', 'check', 'retention-plan', 'retention-apply', 'portal'])
+    parser.add_argument('--wait', type=int, default=0, choices=range(0, 3601), metavar='SECONDS')
     args = parser.parse_args()
     os.umask(0o077)
     try:
@@ -160,24 +169,39 @@ def main():
         # Work directory must be created by the operator with mode 0700, outside the web root.
         lock_path = workdir / 'operation.lock'
         with os.fdopen(os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), 'w') as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as error:
-                raise BackupError('Another backup operation is running') from error
+            deadline = time.monotonic() + args.wait
+            while True:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError as error:
+                    if args.action == 'portal':
+                        return 0
+                    if time.monotonic() >= deadline:
+                        raise BackupError('Another backup operation is running') from error
+                    time.sleep(1)
             log_path = workdir / 'last-run.log'
             with os.fdopen(os.open(log_path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC | os.O_NOFOLLOW,
                                    0o600), 'wb', buffering=0) as log:
                 runner = Runner(workdir, log)
-                if args.action == 'backup':
+                if args.action == 'portal':
+                    exchange = private_path('PITMETRIC_BACKUP_EXCHANGE', directory=True)
+                    sources = [source_directory('PITMETRIC_BACKUP_PUBLIC_DIR'), source_directory('PITMETRIC_BACKUP_PRIVATE_DIR'), workdir, runner.password, private_path('PITMETRIC_BACKUP_MYSQL_CNF')]
+                    if Path(runner.repo).is_absolute():
+                        sources.append(Path(runner.repo))
+                    if any(overlaps(exchange, item) for item in sources):
+                        raise BackupError('Portal exchange must be separate from uploads, work, repository and credentials')
+                    Portal(runner, exchange).process()
+                elif args.action == 'backup':
                     runner.backup()
                 elif args.action == 'check':
                     runner.restic(['check', '--read-data'], 'Full data integrity check')
                     print('Full repository data integrity check succeeded.')
                 else:
                     runner.retention(args.action == 'retention-apply')
-    except (BackupError, OSError, ValueError) as error:
+    except (BackupError, PortalError, OSError, ValueError, tarfile.TarError) as error:
         # Subprocess output may contain customer paths; keep it in the restricted log, not cron output.
-        message = str(error) if isinstance(error, BackupError) else 'Invalid configuration or local I/O error'
+        message = str(error) if isinstance(error, (BackupError, PortalError)) else 'Invalid configuration or local I/O error'
         print(f'PitMetric backup: {message}. Inspect the private operation log if available.', file=sys.stderr)
         return 1
     return 0

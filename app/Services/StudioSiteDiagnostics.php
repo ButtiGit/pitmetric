@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +47,23 @@ final class StudioSiteDiagnostics
                 $ready = is_writable(storage_path('logs')) && is_writable(storage_path('framework/cache'));
 
                 return $ready ? ['ok', 'Directory log e cache scrivibili.'] : ['error', 'Verifica i permessi delle directory log e cache.'];
+            }),
+            $this->probe('scheduler', 'Laravel Scheduler', function (): array {
+                $heartbeat = Cache::get('pitmetric:operations:scheduler-heartbeat');
+
+                return is_int($heartbeat) && now()->timestamp - $heartbeat <= 180
+                    ? ['ok', 'Ultima esecuzione dello scheduler negli ultimi tre minuti.']
+                    : ['warning', 'Nessuna esecuzione recente dello scheduler: controlla le attività programmate.'];
+            }),
+            $this->probe('queue', 'Laravel Queue Worker', function (): array {
+                if (config('queue.default') !== 'database') {
+                    return ['warning', 'La coda database non è attiva. Le attività possono usare altre connessioni.'];
+                }
+                $heartbeat = Cache::get('pitmetric:operations:queue-heartbeat');
+
+                return is_int($heartbeat) && now()->timestamp - $heartbeat <= 900
+                    ? ['ok', 'Il worker ha elaborato un controllo della coda negli ultimi 15 minuti.']
+                    : ['warning', 'Nessun controllo recente elaborato dalla coda: verifica il worker.'];
             }),
             $this->probe('ci', 'Test completi GitHub CI', fn (): array => $this->ciStatus()),
         ];

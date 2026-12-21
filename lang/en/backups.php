@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'title' => 'Backup and recovery',
+    'overview' => 'Encrypted copies of the database, documents, photos and videos. This page never restores the production database.',
+    'risk' => 'Local copies do not protect against server loss. Download an encrypted archive regularly and keep its password separately.',
+    'offline' => 'The dedicated backup volume is not configured yet. Complete the server setup.',
+    'waiting' => 'Waiting for the backup service to report its first status.',
+    'stale' => 'The service has not updated its status in the last 10 minutes. Check the scheduled process on the server.',
+    'queued' => 'Request recorded. The backup service will process it in the background.',
+    'refresh' => 'Refresh status',
+    'create' => 'Create backup',
+    'snapshots' => 'Verified local backups',
+    'empty' => 'No verified backups available.',
+    'export' => 'Prepare download',
+    'archives' => 'Downloadable archives',
+    'archive_hint' => 'Up to four prepared or uploaded encrypted archives are available for 7 days. Local backups follow the repository retention policy.',
+    'download' => 'Download',
+    'upload' => 'Upload a backup',
+    'upload_hint' => 'Choose a .tar archive exported by PitMetric (maximum 2 GiB). It will be verified without restoring production data.',
+    'upload_start' => 'Upload and verify',
+    'uploading' => 'Uploading…',
+    'upload_error' => 'The upload could not finish. Refresh the page and cancel the incomplete transfer before retrying.',
+    'cancel' => 'Cancel upload',
+    'status' => 'Operation status',
+    'states' => ['queued' => 'Pending', 'running' => 'Running', 'uploading' => 'Uploading', 'success' => 'Completed', 'failed' => 'Failed: check the service on the server'],
+    'origins' => ['upload' => 'Uploaded and verified', 'export' => 'Prepared archive'],
+];

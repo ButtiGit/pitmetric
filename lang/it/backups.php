@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'title' => 'Backup e ripristino',
+    'overview' => 'Copie cifrate del database e di tutti i documenti, foto e video. Il ripristino del database non viene eseguito da questa pagina.',
+    'risk' => 'Le copie locali non proteggono dalla perdita del server. Scarica periodicamente un archivio cifrato e conserva la password in un luogo separato.',
+    'offline' => 'Il volume dedicato ai backup non è ancora configurato. Completa la configurazione sul server.',
+    'waiting' => 'In attesa del primo controllo del servizio di backup.',
+    'stale' => 'Il servizio non ha aggiornato lo stato negli ultimi 10 minuti. Controlla il processo programmato sul server.',
+    'queued' => 'Richiesta registrata. Il servizio di backup la eseguirà in background.',
+    'refresh' => 'Aggiorna stato',
+    'create' => 'Crea backup',
+    'snapshots' => 'Backup locali verificati',
+    'empty' => 'Nessun backup verificato disponibile.',
+    'export' => 'Prepara download',
+    'archives' => 'Archivi scaricabili',
+    'archive_hint' => 'Fino a quattro archivi cifrati preparati o caricati restano disponibili per 7 giorni. I backup locali seguono la politica di conservazione del repository.',
+    'download' => 'Scarica',
+    'upload' => 'Carica un backup',
+    'upload_hint' => 'Seleziona un archivio .tar esportato da PitMetric (massimo 2 GiB). Verrà verificato senza ripristinare dati in produzione.',
+    'upload_start' => 'Carica e verifica',
+    'uploading' => 'Caricamento in corso…',
+    'upload_error' => 'Non è stato possibile completare il caricamento. Aggiorna la pagina e annulla il trasferimento incompleto prima di riprovare.',
+    'cancel' => 'Annulla caricamento',
+    'status' => 'Stato operazione',
+    'states' => ['queued' => 'In attesa', 'running' => 'In corso', 'uploading' => 'Caricamento', 'success' => 'Completata', 'failed' => 'Non riuscita: controlla il servizio sul server'],
+    'origins' => ['upload' => 'Caricato e verificato', 'export' => 'Archivio preparato'],
+];
