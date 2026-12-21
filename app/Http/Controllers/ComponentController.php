@@ -40,18 +40,20 @@ class ComponentController extends Controller
         $workspaceContext->personal($user);
 
         $components = Component::query()
-            ->with(['type', 'trackers.metric', 'trackers.resetEvents', 'activeInstallation.vehicle'])
+            ->with(['type', 'trackers.metric', 'activeInstallation.vehicle'])
             ->orderBy('name')
             ->get();
 
+        $trackers = $components->flatMap(fn (Component $component) => $component->trackers);
+        $totals = $usageCalculator->snapshot($trackers);
         $usage = [];
 
         foreach ($components as $component) {
             foreach ($component->trackers as $tracker) {
                 $usage[$tracker->id] = [
-                    'lifetime' => $usageCalculator->lifetime($tracker),
-                    'since_service' => $usageCalculator->sinceLastService($tracker),
-                    'status' => $usageCalculator->status($tracker),
+                    'lifetime' => $totals[$tracker->id]['lifetime'],
+                    'since_service' => $totals[$tracker->id]['used'],
+                    'status' => $usageCalculator->statusForUsage($tracker, $totals[$tracker->id]['used']),
                 ];
             }
         }
