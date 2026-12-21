@@ -81,7 +81,7 @@
                                         <p class="font-semibold text-pm-text break-words">{{ $securityLabels[$event->action] ?? $event->action }} · {{ $event->subject_label }}</p>
                                         <p class="text-xs text-pm-muted">{{ $event->user?->name ?? ($it ? 'Account non disponibile' : 'Account unavailable') }}</p>
                                         @if ($event->action === 'team.membership.updated')
-                                            <p class="mt-1 text-xs text-pm-muted">{{ $roleLabels[$event->before_values['role'] ?? ''] ?? '—' }} · {{ $statusLabels[$event->before_values['status'] ?? ''] ?? '—' }} → {{ $roleLabels[$event->after_values['role'] ?? ''] ?? '—' }} · {{ $statusLabels[$event->after_values['status'] ?? ''] ?? '—' }}</p>
+                                            <p class="mt-1 text-xs text-pm-muted">{{ $roleLabels[$event->before_values['role'] ?? ''] ?? '—' }} · {{ $statusLabels[$event->before_values['status'] ?? ''] ?? '—' }} {{ $it ? 'a' : 'to' }} {{ $roleLabels[$event->after_values['role'] ?? ''] ?? '—' }} · {{ $statusLabels[$event->after_values['status'] ?? ''] ?? '—' }}</p>
                                             @if (($event->after_values['revoked_invitations'] ?? 0) > 0)
                                                 <p class="text-xs text-pm-muted">{{ $it ? 'Inviti revocati automaticamente:' : 'Automatically revoked invitations:' }} {{ $event->after_values['revoked_invitations'] }}</p>
                                             @endif
