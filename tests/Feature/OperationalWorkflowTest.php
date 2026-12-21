@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\CreateConfigurationVersionService;
 use Illuminate\Support\Carbon;
+use Tests\DashboardWidgetRequests;
 
 it('links component purchase cost to the expense ledger', function () {
     $user = User::factory()->withDatabaseAccess()->create();
@@ -111,10 +112,15 @@ it('records a session once, links its cost and raises maintenance attention from
         ->and($expense->amount_cents)->toBe(7550)
         ->and($expense->description)->toBe('Track fee');
 
-    $this->get(route('dashboard'))
+    $dashboard = $this->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Needs attention')
-        ->assertSee('75,50');
+        ->assertSee('data-pm-dashboard-loading', false);
+    $loaded = $this->postJson(app('livewire')->getUpdateUri(), DashboardWidgetRequests::payload(
+        DashboardWidgetRequests::snapshot($dashboard), 'monthly-expense'
+    ), ['X-Livewire' => 'true']);
+
+    expect(DashboardWidgetRequests::fragment($loaded))->toContain('75,50');
 
     $this->travelBack();
 });

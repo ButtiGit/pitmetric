@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Component;
 use App\Models\Configuration;
-use App\Models\Expense;
 use App\Models\MaintenanceRecord;
 use App\Models\MaintenanceSchedule;
 use App\Models\RaceEvent;
@@ -56,8 +55,6 @@ class DashboardController extends Controller
             'untracked' => 0,
             'attention' => 0,
         ];
-        $monthExpenseCents = 0;
-        $lastSession = null;
         $focusEvent = null;
 
         if ($domainReady) {
@@ -66,14 +63,6 @@ class DashboardController extends Controller
                 ->where('is_active', true)
                 ->get();
             $maintenanceSummary = $healthService->snapshot($schedules)['summary'];
-            $monthExpenseCents = (int) Expense::query()
-                ->whereBetween('occurred_at', [now()->startOfMonth(), now()->endOfMonth()])
-                ->sum('amount_cents');
-            $lastSession = Session::query()
-                ->with(['vehicle', 'configurationVersion.configuration', 'circuitLayout.circuit', 'raceEvent'])
-                ->latest('started_at')
-                ->latest('id')
-                ->first();
         }
 
         if ($eventsReady) {
@@ -100,8 +89,6 @@ class DashboardController extends Controller
             'maintenanceCount' => $maintenanceCount,
             'workflowSnapshot' => $workflowSnapshot,
             'maintenanceSummary' => $maintenanceSummary,
-            'monthExpenseCents' => $monthExpenseCents,
-            'lastSession' => $lastSession,
             'focusEvent' => $focusEvent,
             'eventCount' => $eventCount,
         ]);
