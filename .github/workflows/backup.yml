@@ -1,0 +1,63 @@
+name: backup-restore
+
+on:
+  pull_request:
+    paths:
+      - 'app/Console/pitmetric_backup.py'
+      - 'app/Console/backup.Dockerfile'
+      - 'app/Console/backup.compose.yml'
+      - 'tests/test_pitmetric_backup.py'
+      - 'tests/backup_integration.sh'
+      - '.github/workflows/backup.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/Console/pitmetric_backup.py'
+      - 'app/Console/backup.Dockerfile'
+      - 'app/Console/backup.compose.yml'
+      - 'tests/test_pitmetric_backup.py'
+      - 'tests/backup_integration.sh'
+      - '.github/workflows/backup.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  encrypted-backup-restore:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: pitmetric-ci-fixture-password
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate backup configuration and failure guards
+        run: |
+          python3 -m unittest discover -s tests -p test_pitmetric_backup.py -v
+          bash -n tests/backup_integration.sh
+      - name: Validate compose and build the isolated backup runner
+        run: |
+          PITMETRIC_BACKUP_UID=65534 PITMETRIC_BACKUP_GID=65534 \
+          RESTIC_REPOSITORY=s3:https://example.test/fixture AWS_ACCESS_KEY_ID=ci-fixture AWS_SECRET_ACCESS_KEY=ci-fixture \
+          PITMETRIC_BACKUP_HOST=pitmetric-ci PITMETRIC_DATABASE=pitmetric_fixture \
+          PITMETRIC_PUBLIC_HOST_DIR=/tmp/fixture-public PITMETRIC_PRIVATE_HOST_DIR=/tmp/fixture-private \
+          PITMETRIC_BACKUP_SECRETS_DIR=/tmp/fixture-secret PITMETRIC_BACKUP_WORK_HOST_DIR=/tmp/fixture-work \
+          PITMETRIC_BACKUP_NETWORK=fixture-network docker compose -f app/Console/backup.compose.yml config --quiet
+          docker build -f app/Console/backup.Dockerfile -t pitmetric-backup-ci app/Console
+      - name: Exercise encrypted database and media backup and restore
+        env:
+          MYSQL_TEST_PORT: ${{ job.services.mysql.ports[3306] }}
+          MYSQL_TEST_PASSWORD: pitmetric-ci-fixture-password
+        run: |
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -e MYSQL_TEST_PORT -e MYSQL_TEST_PASSWORD \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo pitmetric-backup-ci bash tests/backup_integration.sh
