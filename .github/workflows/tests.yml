@@ -247,4 +247,4 @@ jobs:
         run: php artisan test --compact tests/Feature/PulseMonitoringTest.php
 
       - name: Verify dashboard queries and scheduled workspace alerts on MySQL
-        run: php artisan test --compact tests/Feature/DashboardTest.php tests/Feature/OperationalAlertsTest.php
+        run: php artisan test --compact tests/Feature/DashboardTest.php tests/Feature/DashboardWidgetsTest.php tests/Feature/OperationalAlertsTest.php

@@ -157,30 +157,7 @@
                         <a href="{{ route('maintenance.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Apri manutenzione' : 'Open maintenance' }}</a>
                     </article>
 
-                    <article class="pm-panel p-5 sm:p-6">
-                        <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Spesa del mese' : 'This month spend' }}</p>
-                        <p class="mt-3 text-3xl font-black text-pm-text">€ {{ number_format($monthExpenseCents / 100, 2, ',', '.') }}</p>
-                        <p class="mt-2 text-sm leading-6 text-pm-text-secondary">{{ $it ? 'Include spese manuali e costi collegati automaticamente a componenti, sessioni e manutenzione.' : 'Includes manual costs plus component, session and maintenance costs linked automatically.' }}</p>
-                        <a href="{{ route('expenses.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Analizza i costi' : 'Review costs' }}</a>
-                    </article>
-
-                    <article class="pm-panel p-5 sm:p-6">
-                        <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Ultima sessione' : 'Last session' }}</p>
-                        @if ($lastSession)
-                            <h2 class="mt-3 text-lg font-black text-pm-text">{{ $lastSession->vehicle->name }}</h2>
-                            <p class="mt-1 text-sm text-pm-text-secondary">{{ $lastSession->configurationVersion->configuration->name }} v{{ $lastSession->configurationVersion->version_number }} · {{ ucfirst($lastSession->session_type) }}</p>
-                            <p class="mt-2 text-xs text-pm-muted">{{ $lastSession->started_at?->format('d/m/Y H:i') }}{{ $lastSession->circuitLayout ? ' · '.$lastSession->circuitLayout->circuit->name.' / '.$lastSession->circuitLayout->name : '' }}</p>
-                            @if ($lastSession->raceEvent)
-                                <a href="{{ route('events.show', $lastSession->raceEvent) }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Apri il weekend' : 'Open weekend' }}</a>
-                            @else
-                                <a href="{{ route('sessions.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Vai alle sessioni' : 'Open sessions' }}</a>
-                            @endif
-                        @else
-                            <h2 class="mt-3 text-lg font-black text-pm-text">{{ $it ? 'Ancora nessuna sessione' : 'No session yet' }}</h2>
-                            <p class="mt-2 text-sm text-pm-text-secondary">{{ $it ? 'Quando registri la prima sessione vedrai qui l’ultima attività operativa.' : 'After the first session, the latest operational activity will appear here.' }}</p>
-                            <a href="{{ route('events.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Apri i weekend' : 'Open weekends' }}</a>
-                        @endif
-                    </article>
+                    <livewire:dashboard-widgets />
                 </section>
 
                 <section class="pm-panel p-5 sm:p-6" data-pm-dashboard-workflow>
