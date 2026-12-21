@@ -77,10 +77,10 @@ test('a pulse livewire snapshot stops working after administrative access is rev
         'calls' => [],
     ]]];
 
-    $this->postJson(route('livewire.update'), $payload, ['X-Livewire' => 'true'])->assertOk();
+    $this->postJson(app('livewire')->getUpdateUri(), $payload, ['X-Livewire' => 'true'])->assertOk();
 
     config()->set('pitmetric.backup_admin_emails', []);
-    $this->postJson(route('livewire.update'), $payload, ['X-Livewire' => 'true'])->assertForbidden();
+    $this->postJson(app('livewire')->getUpdateUri(), $payload, ['X-Livewire' => 'true'])->assertForbidden();
 });
 
 test('slow database queries use a keyed fingerprint without SQL or bindings', function () {

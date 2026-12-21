@@ -1,6 +1,6 @@
 <x-pulse>
     <x-pulse::card cols="full">
-        <a href="{{ route('studio.site.index') }}" class="font-semibold underline text-gray-700 dark:text-gray-300">← {{ app()->getLocale() === 'it' ? 'Controlli e analisi' : 'Checks and analytics' }}</a>
+        <a href="{{ route('studio.site.index') }}" class="font-semibold underline text-gray-700 dark:text-gray-300">{{ app()->getLocale() === 'it' ? 'Torna a Controlli e analisi' : 'Back to Checks and analytics' }}</a>
         <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
             @if (config('pulse.enabled'))
                 {{ app()->getLocale() === 'it' ? 'Monitoraggio locale attivo. Query identificate tramite impronta, senza SQL o parametri. Le risorse mostrate sono quelle visibili al container.' : 'Local monitoring enabled. Queries are identified by fingerprints, without SQL or parameters. Resources reflect what the container can see.' }}
