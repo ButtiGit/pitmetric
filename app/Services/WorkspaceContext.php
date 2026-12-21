@@ -21,11 +21,11 @@ class WorkspaceContext
 
     private ?bool $membershipReady = null;
 
-    private ?bool $coreReady = null;
+    private bool $coreReady = false;
 
     private ?bool $technicalSetupReady = null;
 
-    private ?bool $eventsReady = null;
+    private bool $eventsReady = false;
 
     /** @var list<string>|null */
     private ?array $operationalTables = null;
@@ -57,7 +57,11 @@ class WorkspaceContext
 
     public function isCoreReady(): bool
     {
-        return $this->coreReady ??= $this->isReady() && $this->hasOperationalTables([
+        if ($this->coreReady) {
+            return true;
+        }
+
+        return $this->coreReady = $this->isReady() && $this->hasOperationalTables([
             'component_types',
             'components',
             'usage_metric_types',
@@ -87,7 +91,11 @@ class WorkspaceContext
 
     public function isEventsReady(): bool
     {
-        return $this->eventsReady ??= $this->isTechnicalSetupReady()
+        if ($this->eventsReady) {
+            return true;
+        }
+
+        return $this->eventsReady = $this->isTechnicalSetupReady()
             && $this->hasOperationalTables(['drivers', 'events', 'event_entries', 'event_tasks', 'event_notes', 'event_schedule_items'])
             && Schema::hasColumn('event_notes', 'kind')
             && Schema::hasColumns('track_sessions', ['event_id', 'event_entry_id'])
@@ -109,10 +117,18 @@ class WorkspaceContext
     /** @param list<string> $tables */
     private function hasOperationalTables(array $tables): bool
     {
-        $availableTables = $this->operationalTables ??= array_values(array_filter(Schema::getTableListing(Schema::getCurrentSchemaName(), false), 'is_string'));
         $prefix = DB::connection()->getTablePrefix();
+        $requiredTables = array_map(fn (string $table): string => $prefix.$table, $tables);
 
-        return array_all($tables, fn (string $table): bool => in_array($prefix.$table, $availableTables, true));
+        if ($this->operationalTables !== null && array_diff($requiredTables, $this->operationalTables) === []) {
+            return true;
+        }
+
+        // Recheck missing tables rather than retaining a negative schema
+        // result if a pending migration is applied during the deployment.
+        $this->operationalTables = array_values(array_filter(Schema::getTableListing(Schema::getCurrentSchemaName(), false), 'is_string'));
+
+        return array_diff($requiredTables, $this->operationalTables) === [];
     }
 
     public function currentId(User $user): ?int

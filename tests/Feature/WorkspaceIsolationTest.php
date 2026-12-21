@@ -619,7 +619,7 @@ test('workspace schema readiness reuses a single operational table listing and a
         }
 
         expect(DB::getQueryLog())->toBeEmpty();
-        expect($first)->toBeLessThanOrEqual(10);
+        expect($first)->toBeLessThanOrEqual(15);
     } finally {
         DB::disableQueryLog();
     }
