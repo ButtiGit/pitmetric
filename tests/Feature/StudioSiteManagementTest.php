@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Middleware\RecordStudioSiteTraffic;
+use App\Jobs\OperationalQueueHeartbeat;
 use App\Models\StudioErpCheckRun;
 use App\Models\StudioSiteCheckRun;
 use App\Models\StudioSiteMetric;
 use App\Models\User;
+use App\Services\StudioSiteDiagnostics;
 use App\Services\StudioSiteTraffic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -135,11 +137,11 @@ test('missing monitoring tables do not hide the other areas or run unavailable c
 
 test('operations diagnostics distinguish missing and processed scheduler and queue heartbeats', function () {
     config()->set('queue.default', 'database');
-    $diagnostics = app(\App\Services\StudioSiteDiagnostics::class);
+    $diagnostics = app(StudioSiteDiagnostics::class);
     $checks = collect($diagnostics->run())->keyBy('key');
     expect($checks['scheduler']['status'])->toBe('warning')->and($checks['queue']['status'])->toBe('warning');
     Cache::put('pitmetric:operations:scheduler-heartbeat', now()->timestamp, 180);
-    (new \App\Jobs\OperationalQueueHeartbeat)->handle();
+    (new OperationalQueueHeartbeat)->handle();
     $checks = collect($diagnostics->run())->keyBy('key');
     expect($checks['scheduler']['status'])->toBe('ok')->and($checks['queue']['status'])->toBe('ok');
 });

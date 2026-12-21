@@ -50,11 +50,6 @@ jobs:
       - name: Validate Formula Lab simulation
         run: npm run test:formula-lab
 
-      - name: Temporary branch formatting diagnostic
-        run: |
-          vendor/bin/pint app/Services/StudioBackupExchange.php tests/Feature/StudioSiteManagementTest.php --format agent
-          git diff -- app/Services/StudioBackupExchange.php tests/Feature/StudioSiteManagementTest.php
-
       - name: Run CI Checks
         run: composer ci:check
 

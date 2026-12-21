@@ -51,7 +51,7 @@ final class StudioSiteDiagnostics
             $this->probe('scheduler', 'Laravel Scheduler', function (): array {
                 $heartbeat = Cache::get('pitmetric:operations:scheduler-heartbeat');
 
-                return is_int($heartbeat) && now()->timestamp - $heartbeat <= 180
+                return is_int($heartbeat) && time() - $heartbeat <= 180
                     ? ['ok', 'Ultima esecuzione dello scheduler negli ultimi tre minuti.']
                     : ['warning', 'Nessuna esecuzione recente dello scheduler: controlla le attività programmate.'];
             }),
@@ -61,7 +61,7 @@ final class StudioSiteDiagnostics
                 }
                 $heartbeat = Cache::get('pitmetric:operations:queue-heartbeat');
 
-                return is_int($heartbeat) && now()->timestamp - $heartbeat <= 900
+                return is_int($heartbeat) && time() - $heartbeat <= 900
                     ? ['ok', 'Il worker ha elaborato un controllo della coda negli ultimi 15 minuti.']
                     : ['warning', 'Nessun controllo recente elaborato dalla coda: verifica il worker.'];
             }),

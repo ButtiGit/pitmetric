@@ -61,7 +61,8 @@ final class StudioBackupExchange
 
     /**
      * @template T
-     * @param Closure(string): T $action
+     *
+     * @param  Closure(string): T  $action
      * @return T
      */
     private function locked(Closure $action): mixed
