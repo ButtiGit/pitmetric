@@ -210,6 +210,83 @@ Team managers and owners can inspect MFA readiness and the latest team security 
 
 This release introduces the `account_login_events` table. Back up MySQL, deploy, run `php artisan migrate --force --no-interaction`, then rebuild the application caches as described above. Existing public/private upload storage and archived post media are unchanged. The login history panel remains usable during rollout if the migration has not yet been applied.
 
+## Disaster recovery: off-site backups (roadmap 2.1–2.5)
+
+The Data Hub export is portable workspace data, not a full service backup. A separate, one-shot runner in `bootstrap/operations` uses the MySQL 8 client and Restic 0.20.0 for encrypted, deduplicated backups. It does not change the web image, install Composer packages, expose a route, or start a process on deployment. The runner must be configured and scheduled on the Coolify host; until the first verified remote snapshot exists, disaster recovery is **not active**.
+
+### 1. Prepare the destination and inputs
+
+- Create a **private** S3-compatible bucket (prefer an external provider/location separate from the application server, with EU data-region and appropriate processing terms). Block public access. Give a dedicated credential access only to the backup bucket/prefix, including listing, reading, writing and deleting repository objects/locks. Enable versioning and, if supported, independent protected copies; do not expire live Restic objects with generic S3 lifecycle rules. Restic repository encryption does not protect against deletion by someone with the object-storage credentials.
+- Obtain the HTTPS path-style endpoint, bucket name and region from the provider. Example repository syntax: `s3:https://s3.eu-central-1.amazonaws.com/my-private-bucket/pitmetric-production`. Use distinct repositories/credentials for staging and production. Never use production S3 keys for application uploads.
+- On the Coolify host, inspect the current application mounts and MySQL network with `docker inspect <application-container>` / `docker inspect <mysql-container>` (review locally, not in chat; inspection may display secrets). Identify the host source paths corresponding exactly to `/app/storage/app/public` and `/app/storage/app/private`, the existing private network and the database hostname on that network. Verify mounted files actually exist before enabling backups. Never expose MySQL externally to make backup access work.
+- Create a dedicated MySQL account restricted to the backup runner's network with `SELECT`, `SHOW VIEW`, and `TRIGGER` on the PitMetric schema. Do not use the application or root credentials. The backup covers the application tables and triggers, not external services, server users/grants, stored procedures or scheduled database events (none are defined in the current migrations). If those are introduced, extend and retest the dump scope. Enable verified MySQL TLS where supported; otherwise restrict the connection to the private network.
+
+### 2. Configure the separate runner
+
+Clone/check out a reviewed release of this repository on the Coolify host, outside the application web root. The following example uses the provided Docker Compose runner on a Linux AMD64 host. Use the actual numeric UID/GID that can read both upload volumes (inspect file ownership). Make `/etc/pitmetric-backup/secrets` and `/var/lib/pitmetric-backup` inaccessible to other users (0700), owned by that runner UID; create the latter on a filesystem protected by encryption at rest if possible, with enough free space for the uncompressed SQL dump. Secret files must be owned by that UID with mode 0600. The SQL dump is temporarily plaintext there and removed after each run; a hard interruption can leave it until the next backup, so protect this working directory. Do not use the public or private application volumes for the working directory.
+
+Create `/etc/pitmetric-backup/compose.env` on the host (mode 0600), not in this checkout, substituting only actual non-secret settings:
+
+```dotenv
+BACKUP_UID=65534
+BACKUP_GID=65534
+BACKUP_REPOSITORY=s3:https://<s3-endpoint>/<private-bucket>/pitmetric-production
+BACKUP_REGION=<bucket-region>
+BACKUP_HOST=pitmetric-production
+BACKUP_DATABASE=<database-name>
+BACKUP_PUBLIC_PATH=<actual-host-public-volume-source>
+BACKUP_PRIVATE_PATH=<actual-host-private-volume-source>
+BACKUP_SECRET_PATH=/etc/pitmetric-backup/secrets
+BACKUP_WORK_PATH=/var/lib/pitmetric-backup
+BACKUP_NETWORK=<existing-private-mysql-network>
+```
+
+In the secret directory, create `mysql.cnf` with `[client]`, `host`, `port=3306`, `user` and `password` set to the dedicated backup account; if using TLS add the appropriate `ssl-mode` and CA settings. Create `aws-credentials` in standard AWS shared credentials format (`[default]`, `aws_access_key_id`, `aws_secret_access_key`, optional `aws_session_token`). Create `restic-password` with a strong independently generated password, not `APP_KEY`. Keep a secure offline recovery copy of the Restic password, database access procedure, the original Laravel `APP_KEY` (and previous keys if used), deployment variables, and deployed Git revision. Those secrets are intentionally not included in the repository snapshot; losing them can prevent decryption/recovery. Never paste these files into issues, chat, logs, or Git.
+
+From the reviewed checkout:
+
+```sh
+export BACKUP_COMPOSE=/absolute/path/to/pitmetric/bootstrap/operations/compose.yaml
+# Validate configuration and build the dedicated runner.
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" config --quiet
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" build backup
+# Initialize ONLY a confirmed new, empty repository (one time).
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm --entrypoint restic backup --no-cache init
+# First run and verification.
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm backup backup
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm backup check
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm --entrypoint restic backup --no-cache snapshots --host pitmetric-production --tag pitmetric-complete
+```
+
+### 3. Automate only after the first successful backup
+
+Use the host's cron (or equivalent external scheduler), with absolute paths and one runner per production repository. Example entries in the host operator's crontab, using the actual checkout location; times follow the host timezone:
+
+```cron
+15 2 * * * /usr/bin/docker compose --env-file /etc/pitmetric-backup/compose.env -f /absolute/path/to/pitmetric/bootstrap/operations/compose.yaml run --rm backup backup
+30 4 * * 0 /usr/bin/docker compose --env-file /etc/pitmetric-backup/compose.env -f /absolute/path/to/pitmetric/bootstrap/operations/compose.yaml run --rm backup check
+```
+
+Configure cron failure notification and an external missed-backup check; inspect the restricted `last-run.log` after any error (replaced each run, may contain file names). The runner exits non-zero on dump, snapshot, or verification failure, rejects overlapping runs with a filesystem lock, and only tags a successful verified snapshot `pitmetric-complete`. A failed/incomplete snapshot may retain the `pitmetric-pending` tag; inspect it manually, never use it for recovery. No bucket or credentials are provisioned automatically. Verify the cron job actually runs after reboot and host/volume changes.
+
+Retention defaults: seven daily, four weekly, three monthly snapshots and at least the two most recent complete snapshots (calendar periods with available snapshots, not an absolute deletion deadline). Review the plan before enabling pruning:
+
+```sh
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm backup retention-plan
+# Review /var/lib/pitmetric-backup/last-run.log first. Explicitly approve the policy before scheduling:
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm backup retention-apply
+```
+
+Only complete snapshots matching the stable environment host are eligible for retention. Apply runs a full data integrity check first and another structural check after pruning. Schedule retention weekly only after reviewing the plan and testing restoration. Pending snapshots are excluded from automatic deletion; investigate and clean them up manually to avoid indefinite storage growth. Verify provider versioning/immutable-copy retention separately against the agreed privacy policy and costs.
+
+### 4. Recovery boundaries and next gate (2.6)
+
+A successful daily snapshot includes the entire application MySQL database (including archived post images) plus both upload volumes. The InnoDB dump is transactional, but the live file reads and database transaction are not one atomic cross-system snapshot. Schedule outside race activity, avoid schema changes and simultaneous deployments; for a recovery-critical pre-deploy copy, pause all application/mobile/background writes until the backup finishes. The initial proposed recovery-point target is one successful daily backup (up to 24 hours data loss; longer on failures). Do not promise a recovery time until measured.
+
+For the first restore drill, use a separate isolated environment, the same deployed Git revision and compatible PHP/MySQL versions. Select an explicit `pitmetric-complete` snapshot ID, restore to a new empty directory with `restic restore <id> --target <isolated-directory> --verify`, locate `/work/database.sql` and `/sources/public` and `/sources/private` inside that directory, import the dump into an empty **staging** schema and restore both volumes there. Never run this procedure against production; do not reuse production email, push/webhook, or external integration endpoints. Restore the original app encryption keys securely to decrypt existing data, revoke recovered sessions/tokens before permitting access, and check workspace isolation, login, records, public media, private downloads and telemetry. Record elapsed time, missing-file checks, sample counts and results. An actual restore from the external bucket is mandatory before marking 2.6 complete; CI fixtures do not replace it.
+
+References: [Restic S3 setup](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html), [integrity checks](https://restic.readthedocs.io/en/stable/045_working_with_repos.html), [retention](https://restic.readthedocs.io/en/stable/060_forget.html), [MySQL dump options](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html).
+
 ## References
 
 - [Coolify Laravel deployment guide](https://coolify.io/docs/applications/laravel)

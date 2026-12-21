@@ -1,0 +1,54 @@
+# Run from the Coolify host as a dedicated, one-shot operation. No web ports.
+services:
+  backup:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    user: "${BACKUP_UID:?Set the readable upload owner UID}:${BACKUP_GID:?Set the readable upload owner GID}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      HOME: /work
+      RESTIC_REPOSITORY: "${BACKUP_REPOSITORY:?Set an HTTPS S3 repository}"
+      RESTIC_PASSWORD_FILE: /secrets/restic-password
+      AWS_SHARED_CREDENTIALS_FILE: /secrets/aws-credentials
+      AWS_DEFAULT_REGION: "${BACKUP_REGION:?Set the bucket region}"
+      PITMETRIC_BACKUP_HOST: "${BACKUP_HOST:?Set a stable environment identifier}"
+      PITMETRIC_BACKUP_DATABASE: "${BACKUP_DATABASE:?Set MySQL database name}"
+      PITMETRIC_BACKUP_MYSQL_CNF: /secrets/mysql.cnf
+      PITMETRIC_BACKUP_WORK_DIR: /work
+      PITMETRIC_BACKUP_PUBLIC_DIR: /sources/public
+      PITMETRIC_BACKUP_PRIVATE_DIR: /sources/private
+    volumes:
+      - type: bind
+        source: "${BACKUP_PUBLIC_PATH:?Set existing public volume host path}"
+        target: /sources/public
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${BACKUP_PRIVATE_PATH:?Set existing private volume host path}"
+        target: /sources/private
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${BACKUP_SECRET_PATH:?Set private secret directory}"
+        target: /secrets
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${BACKUP_WORK_PATH:?Set private encrypted working directory}"
+        target: /work
+        bind:
+          create_host_path: false
+    networks:
+      - database
+networks:
+  database:
+    external: true
+    name: "${BACKUP_NETWORK:?Set the existing private MySQL network}"

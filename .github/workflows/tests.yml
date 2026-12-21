@@ -128,3 +128,60 @@ jobs:
         run: |
           python -m compileall -q service.py
           python -m unittest discover -s tests -v
+
+  backup-operations:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: backup-ci-only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install backup tooling
+        run: |
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/restic.bz2" https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
+          echo "0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7  $RUNNER_TEMP/restic.bz2" | sha256sum --check
+          bunzip2 -c "$RUNNER_TEMP/restic.bz2" > "$RUNNER_TEMP/restic"
+          chmod 700 "$RUNNER_TEMP/restic"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y mysql-client
+
+      - name: Validate standalone runner image and Compose configuration
+        env:
+          BACKUP_UID: '65534'
+          BACKUP_GID: '65534'
+          BACKUP_REPOSITORY: s3:https://example.invalid/bucket/test
+          BACKUP_REGION: eu-central-1
+          BACKUP_HOST: ci
+          BACKUP_DATABASE: fixture
+          BACKUP_PUBLIC_PATH: /tmp/fixture-public
+          BACKUP_PRIVATE_PATH: /tmp/fixture-private
+          BACKUP_SECRET_PATH: /tmp/fixture-secrets
+          BACKUP_WORK_PATH: /tmp/fixture-work
+          BACKUP_NETWORK: fixture
+        run: |
+          docker compose -f bootstrap/operations/compose.yaml config --quiet
+          docker build --pull -t pitmetric-backup-ci bootstrap/operations
+          docker run --rm pitmetric-backup-ci --help
+
+      - name: Verify backups, failure paths and isolated MySQL restore
+        env:
+          PITMETRIC_TEST_MYSQL: '1'
+        run: |
+          restic version
+          mysqldump --version
+          python3 -B -m unittest discover -s tests/operations -v
