@@ -2,7 +2,7 @@
     <div class="pitmetric-app min-h-full w-full bg-pm-page px-4 py-5 pb-32 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-[1200px] space-y-5">
             <header class="pm-panel space-y-3 p-5 sm:p-7">
-                <a class="text-sm font-bold text-pm-text-secondary" href="{{ route('studio.site.index') }}">← {{ app()->getLocale() === 'it' ? 'Controlli e analisi' : 'Checks and analytics' }}</a>
+                <a class="text-sm font-bold text-pm-text-secondary" href="{{ route('studio.site.index') }}"><flux:icon.arrow-left class="mr-1 inline size-4" />{{ app()->getLocale() === 'it' ? 'Controlli e analisi' : 'Checks and analytics' }}</a>
                 <h1 class="text-3xl font-black text-pm-text">{{ __('backups.title') }}</h1>
                 <p class="text-sm text-pm-text-secondary">{{ __('backups.overview') }}</p>
                 <div class="rounded-xl border border-pm-border bg-pm-subtle p-3 text-sm text-pm-warning" role="note">{{ __('backups.risk') }}</div>
