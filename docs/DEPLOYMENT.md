@@ -377,6 +377,24 @@ Configure an alert destination of your choice in Kuma and test a controlled fail
 
 Open Studio > Checks and analytics > Infrastructure for local read-only checks refreshed at page load: database, cache, storage permissions, scheduler heartbeat (3 minutes), database queue heartbeat (15 minutes), local backup runner catalog (10 minutes) and complete snapshot freshness (26 hours for a daily backup schedule), Sentry configuration and the readiness route. The same checks are included in the saved site diagnostic report. No archive IDs, file paths, DSNs or customer information appear in this summary, and archive actions are still restricted to authorized backup administrators. A configured Sentry DSN and registered readiness route do not confirm external delivery or availability; the backup catalog is not proof of a successful restore.
 
+## Automatic infrastructure alerts (2.14)
+
+Apply the deployment migrations before activation. In Coolify > PitMetric > Scheduled Tasks, add a **separate** task (not a Laravel scheduler or queue job) with frequency `*/5 * * * *`, a 120-second timeout and run as the PHP-FPM application user (`nobody` in the default Nixpacks image) so storage permission checks reflect the web process. Command:
+
+```sh
+cd /app && php artisan pitmetric:infrastructure-check --no-interaction
+```
+
+This task checks the database, cache, storage permissions, scheduler, queue, backup freshness and availability route. Two observations of a problem or recovery, at least 4 minutes and at most 15 minutes apart, confirm a transition. A continued warning/error produces no duplicate incident. The Studio infrastructure section shows active confirmed incidents, the last automated run, the latest 20 transitions and mail transport status. Event history expires after 90 days. The local monitor cannot write incident records when MySQL is unavailable or alert during a host/Coolify outage. Configure a separate external Uptime Kuma monitor for those failures; Sentry configuration is intentionally not an alertable incident.
+
+Email is opt-in: set `PITMETRIC_INFRA_ALERT_EMAIL` to an exact address already in `PITMETRIC_EDITOR_EMAILS`, retain the existing `MAIL_MAILER=resend` or `smtp` setup, and redeploy. Without a valid recipient/transport, incidents are still recorded but no mail is sent. No recipient is sent in email contents or exposed by the UI. Each run submits a bounded digest of up to 20 transitions synchronously from the independent command, not the queue under surveillance. Delivery exceptions are retried up to three total attempts, 15 minutes apart; an interrupted submission is marked uncertain instead of re-sending blindly. Transport acceptance is not evidence of inbox delivery. For a test with no incident state changes, run:
+
+```sh
+cd /app && php artisan pitmetric:infrastructure-check --test-email --no-interaction
+```
+
+Verify receipt in the operator inbox. Keep the recipient empty in staging. No public alert endpoint or automatic recovery/destructive operation is introduced.
+
 ## References
 
 - [Coolify Laravel deployment guide](https://coolify.io/docs/applications/laravel)
