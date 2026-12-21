@@ -19,6 +19,7 @@ use App\Models\TimingLap;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Workspace;
+use App\Services\AccountLoginHistoryService;
 use App\Services\LoginSecurityService;
 use App\Services\RecordSessionService;
 use App\Services\WorkspaceContext;
@@ -774,6 +775,7 @@ class MobileAppController extends Controller
         ]);
 
         $user->recordSuccessfulLogin();
+        app(AccountLoginHistoryService::class)->record($user, $request, mobile: true, deviceName: $deviceName);
         $this->loginSecurityService->notifyIfUnrecognized($user, $request, mobile: true, deviceName: $deviceName);
 
         return response()->json([

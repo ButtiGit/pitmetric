@@ -48,6 +48,55 @@
                 @endif
             </section>
 
+            @if ($canManage)
+                @php
+                    $privileged = $members->filter(fn ($member) => $member->pivot->status === 'active' && in_array($member->pivot->role, \App\Models\WorkspaceMembership::MANAGER_ROLES, true));
+                    $withoutMfa = $privileged->filter(fn ($member) => ! $member->hasEnabledTwoFactorAuthentication());
+                    $securityLabels = [
+                        'team.invitation.created' => $it ? 'Invito creato' : 'Invitation created',
+                        'team.invitation.accepted' => $it ? 'Invito accettato' : 'Invitation accepted',
+                        'team.invitation.revoked' => $it ? 'Invito revocato' : 'Invitation revoked',
+                        'team.membership.updated' => $it ? 'Permessi modificati' : 'Membership updated',
+                    ];
+                @endphp
+                <section class="pm-panel space-y-4 p-5 sm:p-6" aria-labelledby="team-security-heading">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 id="team-security-heading" class="text-lg font-black text-pm-text">{{ $it ? 'Sicurezza del team' : 'Team security' }}</h2>
+                        <a class="pm-ghost-button" href="{{ route('security.edit') }}">{{ $it ? 'Sicurezza account' : 'Account security' }}</a>
+                    </div>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <div class="rounded-xl border border-pm-border bg-pm-subtle p-4"><p class="pm-label">{{ $it ? 'Membri privilegiati attivi' : 'Active privileged members' }}</p><p class="mt-2 text-xl font-black text-pm-text">{{ $privileged->count() }}</p></div>
+                        <div class="rounded-xl border border-pm-border bg-pm-subtle p-4"><p class="pm-label">{{ $it ? 'Senza MFA attiva' : 'Without enabled MFA' }}</p><p class="mt-2 text-xl font-black {{ $withoutMfa->isEmpty() ? 'text-pm-success' : 'text-pm-warning' }}">{{ $withoutMfa->count() }}</p></div>
+                        <div class="rounded-xl border border-pm-border bg-pm-subtle p-4"><p class="pm-label">{{ $it ? 'Inviti validi in attesa' : 'Valid pending invitations' }}</p><p class="mt-2 text-xl font-black text-pm-text">{{ $invitations->count() }}</p></div>
+                    </div>
+                    @if ($withoutMfa->isNotEmpty())
+                        <p class="text-sm text-pm-text-secondary">{{ $it ? 'MFA consigliata per proprietari e manager:' : 'MFA recommended for owners and managers:' }} {{ $withoutMfa->pluck('name')->join(', ') }}</p>
+                    @endif
+                    <div>
+                        <h3 class="font-bold text-pm-text">{{ $it ? 'Attività di sicurezza recenti' : 'Recent security activity' }}</h3>
+                        <div class="mt-3 divide-y divide-pm-border">
+                            @forelse ($securityEvents as $event)
+                                <div class="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-pm-text break-words">{{ $securityLabels[$event->action] ?? $event->action }} · {{ $event->subject_label }}</p>
+                                        <p class="text-xs text-pm-muted">{{ $event->user?->name ?? ($it ? 'Account non disponibile' : 'Account unavailable') }}</p>
+                                        @if ($event->action === 'team.membership.updated')
+                                            <p class="mt-1 text-xs text-pm-muted">{{ $roleLabels[$event->before_values['role'] ?? ''] ?? '—' }} · {{ $statusLabels[$event->before_values['status'] ?? ''] ?? '—' }} → {{ $roleLabels[$event->after_values['role'] ?? ''] ?? '—' }} · {{ $statusLabels[$event->after_values['status'] ?? ''] ?? '—' }}</p>
+                                            @if (($event->after_values['revoked_invitations'] ?? 0) > 0)
+                                                <p class="text-xs text-pm-muted">{{ $it ? 'Inviti revocati automaticamente:' : 'Automatically revoked invitations:' }} {{ $event->after_values['revoked_invitations'] }}</p>
+                                            @endif
+                                        @endif
+                                    </div>
+                                    <time class="shrink-0 text-xs tabular-nums text-pm-muted">{{ $event->created_at?->timezone(config('pitmetric.calendar_timezone'))->format('d/m/Y H:i') }}</time>
+                                </div>
+                            @empty
+                                <p class="py-3 text-sm text-pm-muted">{{ $it ? 'Nessuna attività di sicurezza registrata.' : 'No security activity recorded.' }}</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </section>
+            @endif
+
             <section class="pm-panel overflow-hidden">
                 <div class="border-b border-pm-border p-5 sm:p-6"><h2 class="text-lg font-black text-pm-text">{{ $it ? 'Membri del team' : 'Team members' }}</h2><p class="mt-1 text-sm text-pm-text-secondary">{{ $it ? 'Ruolo e stato si modificano solo quando apri la relativa modale.' : 'Role and status are edited only when you open the matching modal.' }}</p></div>
                 <div class="divide-y divide-pm-border">

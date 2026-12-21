@@ -33,10 +33,12 @@ test('browser two factor challenges only alert after the second factor succeeds'
 
     $this->assertGuest();
     Notification::assertNothingSent();
+    $this->assertDatabaseMissing('account_login_events', ['user_id' => $user->id]);
 
     $this->post(route('two-factor.login.store'), ['code' => $engine->getCurrentOtp($secret)])->assertRedirect();
     $this->assertAuthenticatedAs($user);
     Notification::assertSentToTimes($user, UnrecognizedLoginNotification::class, 1);
+    $this->assertDatabaseHas('account_login_events', ['user_id' => $user->id, 'channel' => 'browser']);
 });
 
 test('mobile security alerts are deduplicated and scoped to the account', function () {

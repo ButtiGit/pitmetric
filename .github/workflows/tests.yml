@@ -34,11 +34,6 @@ jobs:
       - name: Setup Application
         run: composer setup
 
-      - name: Audit locked dependencies
-        run: |
-          composer audit --locked
-          npm audit
-
       - name: Validate standalone game
         run: |
           php -l public/game_sim.php
@@ -52,6 +47,11 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+      - name: Audit locked dependencies
+        run: |
+          composer audit --locked
+          npm audit
 
   browser-e2e:
     needs: ci

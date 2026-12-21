@@ -57,4 +57,18 @@ test('login and a real Livewire profile submission work under enforced CSP', asy
     await page.locator('[data-test="update-profile-button"]').click();
     await update;
     expect(await page.evaluate(() => window.pitmetricCspViolations)).toEqual([]);
+
+    await page.goto('/settings/security');
+    if (page.url().includes('confirm-password')) {
+        await page.locator('input[name="password"]').fill('PitMetric-E2E-2026!');
+        await page.locator('[data-test="confirm-password-button"]').click();
+    }
+    await expect(page.locator('#login-history-heading')).toBeVisible();
+    await expect(page.getByText('Chrome', { exact: false }).last()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(await page.evaluate(() => window.pitmetricCspViolations)).toEqual([]);
+
+    await page.goto('/team');
+    await expect(page.getByRole('heading', { name: /Team security|Sicurezza del team/i })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

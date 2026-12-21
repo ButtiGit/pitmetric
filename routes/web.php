@@ -163,10 +163,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/team', [TeamController::class, 'store'])->name('team.store');
         Route::put('/team', [TeamController::class, 'update'])->name('team.update');
         Route::post('/team/switch/{workspace}', [TeamController::class, 'switch'])->name('team.switch');
-        Route::post('/team/invitations', [TeamController::class, 'invite'])->name('team.invitations.store');
+        Route::post('/team/invitations', [TeamController::class, 'invite'])->middleware('throttle:10,1,team-invite')->name('team.invitations.store');
         Route::delete('/team/invitations/{teamInvitation}', [TeamController::class, 'revokeInvitation'])
+            ->middleware('throttle:30,1,team-invite-revoke')
             ->name('team.invitations.destroy');
-        Route::patch('/team/members/{member}', [TeamController::class, 'updateMember'])->name('team.members.update');
+        Route::patch('/team/members/{member}', [TeamController::class, 'updateMember'])->middleware('throttle:30,1,team-members')->name('team.members.update');
 
         Route::get('/timing', [TimingController::class, 'index'])->name('timing.index');
         Route::get('/telemetry', [TelemetryController::class, 'index'])->name('telemetry.index');

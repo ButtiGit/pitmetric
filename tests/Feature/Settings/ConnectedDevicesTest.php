@@ -163,3 +163,23 @@ test('browser revocation is unavailable when sessions are not stored in the data
         ->delete(route('security.devices.browsers.others'))
         ->assertConflict();
 });
+
+test('disconnecting all mobile devices requires recent confirmation and preserves other accounts', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $first = connectedDeviceToken($user, 'First', 'first-token');
+    $second = connectedDeviceToken($user, 'Second', 'second-token');
+    $foreign = connectedDeviceToken($other, 'Other', 'foreign-token');
+
+    $this->actingAs($user)->delete(route('security.devices.mobile.all'))->assertRedirect(route('password.confirm'));
+    expect($first->fresh()->revoked_at)->toBeNull();
+
+    $this->withSession(['auth.password_confirmed_at' => time()])
+        ->delete(route('security.devices.mobile.all'))->assertRedirect(route('security.edit'));
+
+    expect($first->fresh()->revoked_at)->not->toBeNull()
+        ->and($second->fresh()->revoked_at)->not->toBeNull()
+        ->and($foreign->fresh()->revoked_at)->toBeNull();
+    $this->withToken('first-token')->getJson('/api/mobile/me')->assertUnauthorized();
+    $this->withToken('foreign-token')->getJson('/api/mobile/me')->assertOk();
+});

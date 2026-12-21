@@ -198,6 +198,16 @@ Prioritize migration of remaining inline/evaluated scripts, privileged MFA enfor
 
 Standard: [OWASP ASVS 5.0.0](https://asvs.owasp.org/). Requirement numbers above use version 5.0.0.
 
+## Mobile dependency security and account/team security (roadmap 1.18–1.20)
+
+The locked mobile dependency audit separately checks runtime and the complete dependency graph. The original audit had zero runtime findings and eleven build/development findings (two critical, three high, six moderate). The asset generator was upgraded to Capacitor Assets 4, with scoped transitive overrides for the HTML parser and archive library to reach patched releases without downgrading Capacitor or disabling audits. Both audit checks must remain successful; mobile/PWA builds and Android APK publishing use `npm ci` and the Android pipeline checks the lockfile before installing. Remove the overrides only when upstream dependencies allow safe versions without them. Verify generation of branded Android icons/splash and APK, and run iOS asset generation on a supported Mac before publishing an iOS build.
+
+The account security page summarizes MFA and active sessions, retains the existing confirmed-password controls, and supports disconnecting all mobile tokens without affecting other accounts. Login history stores only successful browser and mobile cloud sign-ins after the authentication flow completes (including MFA where enabled). It records a coarse browser/platform label, not raw network addresses, raw user agents, arbitrary device names, credentials, or tokens. Existing sign-ins are not reconstructed. Each account sees only its own latest 50 events from the preceding 90 days. New sign-ins prune that account; configure the daily Laravel scheduler or periodically run `php artisan pitmetric:prune-login-history` to remove expired rows for inactive accounts as well. If the scheduler is not running, expired rows are hidden but remain until cleanup. Account deletion cascades to its login history.
+
+Team managers and owners can inspect MFA readiness and the latest team security activity. MFA is recommended, not forced on all members by this release. Invitation and membership modifications are rate-limited and serialized within each workspace; demoting or suspending an inviter revokes that inviter's pending invitations in the current team only. The acceptance flow revalidates the issuer's current management authority, so an older valid signed URL cannot bypass loss of access. The security event view is scoped to the currently selected team, excludes raw IP and user agent metadata from new security audit events, and is not exposed to read-only members.
+
+This release introduces the `account_login_events` table. Back up MySQL, deploy, run `php artisan migrate --force --no-interaction`, then rebuild the application caches as described above. Existing public/private upload storage and archived post media are unchanged. The login history panel remains usable during rollout if the migration has not yet been applied.
+
 ## References
 
 - [Coolify Laravel deployment guide](https://coolify.io/docs/applications/laravel)
