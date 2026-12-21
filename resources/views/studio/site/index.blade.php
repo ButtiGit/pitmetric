@@ -13,7 +13,7 @@
                     <a class="pm-ghost-button mt-4 inline-flex" href="{{ route('studio.backups.index') }}">{{ __('backups.title') }}</a>
                 @endcan
                 <nav aria-label="Sezioni controlli e analisi" class="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                    @foreach (['panoramica' => 'Panoramica', 'controlli' => 'Controlli', 'privacy' => 'Sicurezza e privacy', 'traffico' => 'Traffico', 'app' => 'App e PWA', 'gestionale' => 'Utilizzo gestionale', 'storico' => 'Storico report'] as $anchor => $label)
+                    @foreach (['panoramica' => 'Panoramica', 'infrastruttura' => 'Infrastruttura', 'controlli' => 'Controlli', 'privacy' => 'Sicurezza e privacy', 'traffico' => 'Traffico', 'app' => 'App e PWA', 'gestionale' => 'Utilizzo gestionale', 'storico' => 'Storico report'] as $anchor => $label)
                         <a href="#{{ $anchor }}" class="pm-ghost-button justify-center text-center text-xs">{{ $label }}</a>
                     @endforeach
                 </nav>
@@ -53,6 +53,8 @@
                     @endforeach
                 </div>
             </section>
+
+            @include('studio.site.partials.infrastructure')
 
             <section id="controlli" aria-labelledby="checks-title" class="scroll-mt-6 space-y-4">
                 <h2 id="checks-title" class="text-xl font-black text-pm-text">Controlli e problemi da verificare</h2>

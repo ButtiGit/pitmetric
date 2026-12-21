@@ -145,3 +145,19 @@ test('operations diagnostics distinguish missing and processed scheduler and que
     $checks = collect($diagnostics->run())->keyBy('key');
     expect($checks['scheduler']['status'])->toBe('ok')->and($checks['queue']['status'])->toBe('ok');
 });
+
+test('infrastructure is visible to editors with live local status and no backup administration access', function () {
+    config()->set('pitmetric.backup_admin_emails', ['backup@pitmetric.test']);
+    config()->set('sentry.dsn', 'https://private-fixture@example.invalid/1');
+    $editor = User::factory()->create(['email' => 'editor@pitmetric.test']);
+    $this->actingAs($editor)->get(route('studio.site.index'))
+        ->assertOk()
+        ->assertSee("Stato dell'infrastruttura", false)
+        ->assertSee('Cache applicativa')
+        ->assertSee('Backup locali')
+        ->assertSee('Configurazione Sentry')
+        ->assertDontSee('private-fixture')
+        ->assertDontSee('href="'.route('studio.backups.index').'"', false)
+        ->assertViewHas('infrastructure', fn (array $checks): bool => collect($checks)->pluck('key')->contains('backups'));
+    $this->get(route('studio.backups.index'))->assertForbidden();
+});

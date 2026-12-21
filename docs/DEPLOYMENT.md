@@ -373,6 +373,10 @@ Readiness performs a read-only database probe and cache lookup; it sends only a 
 
 Configure an alert destination of your choice in Kuma and test a controlled failed monitor before relying on alerts. Same-host monitoring cannot detect a total host/network failure from outside; a second independent monitoring location is needed for that coverage. Do not publish an internal status page by default. Keep the Kuma volume backed up independently and review image updates regularly.
 
+## Studio infrastructure status (2.13)
+
+Open Studio > Checks and analytics > Infrastructure for local read-only checks refreshed at page load: database, cache, storage permissions, scheduler heartbeat (3 minutes), database queue heartbeat (15 minutes), local backup runner catalog (10 minutes) and complete snapshot freshness (26 hours for a daily backup schedule), Sentry configuration and the readiness route. The same checks are included in the saved site diagnostic report. No archive IDs, file paths, DSNs or customer information appear in this summary, and archive actions are still restricted to authorized backup administrators. A configured Sentry DSN and registered readiness route do not confirm external delivery or availability; the backup catalog is not proof of a successful restore.
+
 ## References
 
 - [Coolify Laravel deployment guide](https://coolify.io/docs/applications/laravel)

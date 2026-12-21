@@ -125,6 +125,40 @@ final class StudioBackupExchange
         return ['ready' => true, 'storage_issue' => null, 'catalog' => $this->read($directory.'/catalog.json'), 'request' => $this->read($directory.'/request.json'), 'result' => $this->read($directory.'/result.json'), 'archives' => $archives];
     }
 
+    /** @return array{string, string} */
+    public function health(): array
+    {
+        $inspection = $this->inspectDirectory();
+        if ($inspection['directory'] === null) {
+            return ['error', __('backups.storage.'.($inspection['issue'] ?? 'missing'))];
+        }
+
+        // Read only the bounded worker catalog; do not enumerate archives or
+        // expose snapshot IDs, paths, requests or backup administration data.
+        $catalog = $this->read($inspection['directory'].'/catalog.json');
+        $updated = $catalog['updated_at'] ?? null;
+        if (! is_int($updated) || $updated > time() + 60 || time() - $updated > 600) {
+            return ['warning', 'Volume accessibile, ma stato del servizio backup assente o non aggiornato negli ultimi 10 minuti.'];
+        }
+
+        $latest = null;
+        $snapshots = $catalog['snapshots'] ?? null;
+        foreach (is_array($snapshots) ? $snapshots : [] as $snapshot) {
+            if (! is_array($snapshot) || ! is_string($snapshot['id'] ?? null) || preg_match('/\A[0-9a-f]{64}\z/', $snapshot['id']) !== 1 || ! is_string($snapshot['time'] ?? null)) {
+                continue;
+            }
+            $timestamp = strtotime($snapshot['time']);
+            if ($timestamp !== false && $timestamp <= time() + 60 && ($latest === null || $timestamp > $latest)) {
+                $latest = $timestamp;
+            }
+        }
+        if ($latest === null || time() - $latest > 26 * 3600) {
+            return ['warning', 'Servizio backup aggiornato, ma nessuno snapshot completo recente (ultime 26 ore).'];
+        }
+
+        return ['ok', 'Volume accessibile, servizio aggiornato e snapshot completo nelle ultime 26 ore. Il ripristino va verificato separatamente.'];
+    }
+
     /** @return array<string, mixed>|null */
     public function archive(string $id): ?array
     {

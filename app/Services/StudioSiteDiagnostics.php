@@ -15,11 +15,7 @@ final class StudioSiteDiagnostics
     public function run(): array
     {
         return [
-            $this->probe('database', 'Database', function (): array {
-                DB::select('SELECT 1');
-
-                return ['ok', 'Connessione al database riuscita.'];
-            }),
+            ...$this->infrastructure(),
             $this->tableCheck('accounts', 'Account e team', ['users', 'workspaces', 'workspace_user']),
             $this->tableCheck('operations', 'Garage e attività', ['vehicles', 'components', 'events', 'championships']),
             $this->tableCheck('publishing', 'Pubblicazioni', ['updates']),
@@ -43,6 +39,29 @@ final class StudioSiteDiagnostics
 
                 return $ready ? ['ok', 'Credenziali Resend e firma webhook configurate (invio non eseguito).'] : ['warning', 'Resend o la firma del webhook non sono configurati completamente.'];
             }),
+            $this->probe('ci', 'Test completi GitHub CI', fn (): array => $this->ciStatus()),
+        ];
+    }
+
+    /**
+     * Live, local read-only checks, without calling external APIs or exposing
+     * secrets, backup archive metadata or customer information.
+     *
+     * @return list<array{key: string, name: string, status: string, detail: string}>
+     */
+    public function infrastructure(): array
+    {
+        return [
+            $this->probe('database', 'Database', function (): array {
+                DB::select('SELECT 1');
+
+                return ['ok', 'Connessione al database riuscita.'];
+            }),
+            $this->probe('cache', 'Cache applicativa', function (): array {
+                Cache::get('pitmetric:operations:scheduler-heartbeat');
+
+                return ['ok', 'Lettura della cache applicativa riuscita.'];
+            }),
             $this->probe('storage', 'Cartelle applicative', function (): array {
                 $ready = is_writable(storage_path('logs')) && is_writable(storage_path('framework/cache'));
 
@@ -65,13 +84,17 @@ final class StudioSiteDiagnostics
                     ? ['ok', 'Il worker ha elaborato un controllo della coda negli ultimi 15 minuti.']
                     : ['warning', 'Nessun controllo recente elaborato dalla coda: verifica il worker.'];
             }),
-            $this->probe('sentry', 'Sentry', function (): array {
+            $this->probe('sentry', 'Configurazione Sentry', function (): array {
                 return filled(config('sentry.dsn'))
                     ? ['ok', 'DSN configurato: verifica la ricezione di un evento di prova su Sentry.']
                     : ['warning', 'Sentry disattivato (DSN assente). I log Laravel restano disponibili.'];
             }),
-            $this->routeCheck('uptime', 'Monitor disponibilità', ['health.ready']),
-            $this->probe('ci', 'Test completi GitHub CI', fn (): array => $this->ciStatus()),
+            $this->probe('backups', 'Backup locali', fn (): array => app(StudioBackupExchange::class)->health()),
+            $this->probe('uptime', 'Endpoint monitoraggio disponibilità', function (): array {
+                return Route::has('health.ready')
+                    ? ['ok', 'Endpoint registrato; verifica il monitor esterno e la ricezione degli avvisi in Uptime Kuma.']
+                    : ['error', 'Endpoint di disponibilità non registrato.'];
+            }),
         ];
     }
 
