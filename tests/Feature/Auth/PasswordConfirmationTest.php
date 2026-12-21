@@ -20,7 +20,6 @@ test('password confirmation throttles repeated invalid credentials', function ()
     }
 
     $this->post(route('password.confirm.store'), ['password' => 'password'])
-        ->assertTooManyRequests();
-
-    $this->assertSessionMissing('auth.password_confirmed_at');
+        ->assertTooManyRequests()
+        ->assertSessionMissing('auth.password_confirmed_at');
 });
