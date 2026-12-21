@@ -258,7 +258,7 @@ class UpdateStudioController extends Controller
             DB::transaction(function () use ($update, $replaceMedia, $archiveSource, $archiveMime): void {
                 $update->save();
 
-                if ($archiveSource !== null && $archiveMime !== null) {
+                if ($archiveSource !== null) {
                     $this->archive->replace($update, $archiveSource, $archiveMime);
                 } elseif ($replaceMedia) {
                     $this->archive->clear($update);

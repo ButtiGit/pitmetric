@@ -115,7 +115,7 @@ class Update extends Model
 
             return route($public ? 'updates.media' : 'studio.updates.media', [
                 'update' => $this,
-                'v' => hash('sha256', $mediaPath.'|'.($this->updated_at?->timestamp ?? 0)),
+                'v' => hash('sha256', $mediaPath.'|'.($this->updated_at->timestamp ?? 0)),
             ]);
         }
 
