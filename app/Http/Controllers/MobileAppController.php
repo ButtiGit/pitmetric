@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -38,6 +39,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 use RuntimeException;
+use Throwable;
 
 class MobileAppController extends Controller
 {
@@ -329,6 +331,8 @@ class MobileAppController extends Controller
         $workspace = $this->workspaceContext->personal($user);
         Gate::forUser($user)->authorize('team-view');
 
+        $token = $this->galleryToken($request);
+
         $items = GalleryAsset::query()
             ->where('user_id', $user->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -336,7 +340,7 @@ class MobileAppController extends Controller
             ->latest('id')
             ->limit(200)
             ->get()
-            ->map(fn (GalleryAsset $asset): array => $this->galleryPayload($asset));
+            ->map(fn (GalleryAsset $asset): array => $this->galleryPayload($asset, $token));
 
         return response()->json(['data' => $items]);
     }
@@ -358,8 +362,8 @@ class MobileAppController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'captured_at' => ['nullable', 'date'],
             'media_type' => ['nullable', 'in:image,video'],
-            'media' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,video/quicktime,video/webm', 'max:102400'],
-            'photo' => ['nullable', 'image', 'max:15360'],
+            'media' => ['nullable', 'file', 'prohibits:photo', 'mimetypes:image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,video/quicktime,video/webm', 'extensions:jpg,jpeg,png,webp,heic,heif,mp4,mov,webm', 'max:51200'],
+            'photo' => ['nullable', 'image', 'prohibits:media', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'extensions:jpg,jpeg,png,webp,gif', 'max:15360'],
         ]);
 
         $asset = GalleryAsset::query()->firstOrNew([
@@ -374,7 +378,13 @@ class MobileAppController extends Controller
             $upload = $request->file('photo');
         }
 
-        $mediaType = $validated['media_type'] ?? ($upload instanceof UploadedFile && str_starts_with((string) $upload->getMimeType(), 'video/') ? 'video' : 'image');
+        $mediaType = $upload instanceof UploadedFile
+            ? (str_starts_with((string) $upload->getMimeType(), 'video/') ? 'video' : 'image')
+            : ($asset->path !== null ? $asset->media_type : ($validated['media_type'] ?? 'image'));
+
+        if (isset($validated['media_type']) && $validated['media_type'] !== $mediaType) {
+            throw ValidationException::withMessages(['media_type' => 'Media type does not match the uploaded file.']);
+        }
 
         $asset->fill([
             'workspace_id' => $workspace->getKey(),
@@ -384,15 +394,14 @@ class MobileAppController extends Controller
             'captured_at' => $validated['captured_at'] ?? now(),
         ]);
 
+        $oldPath = $asset->path;
+        $storedPath = null;
+
         if ($upload instanceof UploadedFile) {
-            $storedPath = $upload->store('gallery/'.$user->getKey().'/'.$mediaType, 'public');
+            $storedPath = $upload->store('gallery/'.$user->getKey().'/'.$mediaType, 'local');
 
             if ($storedPath === false) {
                 throw new RuntimeException('Unable to store gallery media.');
-            }
-
-            if ($asset->path !== null) {
-                Storage::disk('public')->delete($asset->path);
             }
 
             $asset->path = $storedPath;
@@ -401,9 +410,23 @@ class MobileAppController extends Controller
             $asset->size_bytes = $upload->getSize();
         }
 
-        $asset->save();
+        try {
+            $asset->save();
+        } catch (Throwable $exception) {
+            if (is_string($storedPath)) {
+                Storage::disk('local')->delete($storedPath);
+            }
 
-        return response()->json($this->galleryPayload($asset), $asset->wasRecentlyCreated ? 201 : 200);
+            throw $exception;
+        }
+
+        if (is_string($storedPath) && $oldPath !== null && $oldPath !== $storedPath
+            && str_starts_with($oldPath, 'gallery/'.$user->getKey().'/')) {
+            Storage::disk('local')->delete($oldPath);
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        return response()->json($this->galleryPayload($asset, $this->galleryToken($request)), $asset->wasRecentlyCreated ? 201 : 200);
     }
 
     /** @return array<string, mixed> */
@@ -786,7 +809,7 @@ class MobileAppController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function galleryPayload(GalleryAsset $asset): array
+    private function galleryPayload(GalleryAsset $asset, MobileAccessToken $token): array
     {
         return [
             'id' => $asset->getKey(),
@@ -798,8 +821,20 @@ class MobileAppController extends Controller
             'original_name' => $asset->original_name,
             'size_bytes' => $asset->size_bytes,
             'captured_at' => $asset->captured_at?->toIso8601String(),
-            'url' => $asset->path === null ? null : Storage::disk('public')->url($asset->path),
+            'url' => $asset->path === null ? null : URL::temporarySignedRoute('mobile.gallery.media', now()->addMinutes(10), [
+                'asset' => $asset->id,
+                'token' => $token->id,
+                'version' => hash('sha256', $asset->path),
+            ]),
         ];
+    }
+
+    private function galleryToken(Request $request): MobileAccessToken
+    {
+        $token = $request->attributes->get('mobile_access_token');
+        abort_unless($token instanceof MobileAccessToken, 401);
+
+        return $token;
     }
 
     private function mobileUser(Request $request): User

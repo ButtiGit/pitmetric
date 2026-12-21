@@ -23,6 +23,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -183,7 +184,7 @@ class ControlCenterController extends Controller
         $workspace = $workspaceContext->personal($user);
 
         $validated = $request->validate([
-            'document' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp,csv,txt,xls,xlsx,doc,docx'],
+            'document' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp,csv,txt,xls,xlsx,doc,docx', 'extensions:pdf,jpg,jpeg,png,webp,csv,txt,xls,xlsx,doc,docx'],
             'name' => ['nullable', 'string', 'max:180'],
             'attachable' => ['nullable', 'string', 'regex:/^(vehicle|component|event|maintenance_record|session|season_contract):[0-9]+$/'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -230,7 +231,7 @@ class ControlCenterController extends Controller
     public function updateDocument(Request $request, Document $document, WorkspaceContext $workspaceContext): RedirectResponse
     {
         $workspaceContext->personal($this->user($request));
-        Gate::authorize('team-write');
+        Gate::authorize('update', $document);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:180'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -244,14 +245,34 @@ class ControlCenterController extends Controller
         Request $request,
         Document $document,
         WorkspaceContext $workspaceContext,
-    ): StreamedResponse {
+    ): RedirectResponse {
         $user = $this->user($request);
         $workspaceContext->personal($user);
-        Gate::forUser($user)->authorize('team-view');
+        Gate::forUser($user)->authorize('view', $document);
 
-        abort_unless(Storage::disk($document->disk)->exists($document->path), 404);
+        return redirect()->to(URL::temporarySignedRoute('control-center.documents.file', now()->addMinutes(10), [
+            'document' => $document,
+            'account' => $user->id,
+        ]))->withHeaders(['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer']);
+    }
 
-        return Storage::disk($document->disk)->download($document->path, $document->original_name);
+    public function documentFile(Request $request, Document $document, WorkspaceContext $workspaceContext): StreamedResponse
+    {
+        $user = $this->user($request);
+        $workspace = $workspaceContext->personal($user);
+        Gate::forUser($user)->authorize('view', $document);
+
+        abort_unless((string) $user->id === $request->query('account'), 403);
+        abort_unless($document->disk === 'local'
+            && str_starts_with($document->path, 'workspaces/'.$workspace->getKey().'/documents/')
+            && Storage::disk('local')->exists($document->path), 404);
+
+        return Storage::disk('local')->download($document->path, $document->original_name, [
+            'Content-Type' => 'application/octet-stream',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     public function destroyDocument(
@@ -261,10 +282,10 @@ class ControlCenterController extends Controller
     ): RedirectResponse {
         $user = $this->user($request);
         $workspaceContext->personal($user);
-        Gate::forUser($user)->authorize('team-write');
+        Gate::forUser($user)->authorize('delete', $document);
 
-        Storage::disk($document->disk)->delete($document->path);
         $document->delete();
+        Storage::disk($document->disk)->delete($document->path);
 
         return to_route('control-center.index')->with('status', 'Private document removed.');
     }

@@ -133,6 +133,13 @@ it('stores private documents and prevents another workspace from downloading the
     expect($document)->not->toBeNull();
     Storage::disk('local')->assertExists($document->path);
 
+    $url = $this->get(route('control-center.documents.download', $document->id))->assertRedirect()->headers->get('Location');
+    $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/octet-stream')->assertHeader('Cache-Control', 'no-store, private');
+    $this->get(route('control-center.documents.file', $document->id))->assertForbidden();
+    $this->travel(11)->minutes();
+    $this->get($url)->assertForbidden();
+    $this->travelBack();
+
     $otherUser = User::factory()->withDatabaseAccess()->create();
     $this->actingAs($otherUser)
         ->get(route('control-center.documents.download', $document->id))
@@ -201,4 +208,29 @@ it('keeps the control center restricted to workspace owners and managers', funct
         ->get(route('dashboard'))
         ->assertOk()
         ->assertDontSee(route('control-center.index'), false);
+});
+
+it('rejects mismatched document extensions and binds signed downloads to the requesting account', function () {
+    Storage::fake('local');
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $workspace = $owner->workspaces()->firstOrFail();
+    $this->actingAs($owner);
+
+    $this->post(route('control-center.documents.store'), [
+        'document' => UploadedFile::fake()->create('script.php', 10, 'application/pdf'),
+    ])->assertSessionHasErrors('document');
+
+    $this->post(route('control-center.documents.store'), [
+        'document' => UploadedFile::fake()->create('valid.pdf', 10, 'application/pdf'),
+    ])->assertRedirect();
+
+    $document = DB::table('documents')->where('workspace_id', $workspace->id)->sole();
+    $url = $this->get(route('control-center.documents.download', $document->id))->assertRedirect()->headers->get('Location');
+
+    $viewer = User::factory()->withDatabaseAccess()->create();
+    $workspace->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+    $this->actingAs($viewer)->withSession(['pitmetric.current_workspace_id' => $workspace->id]);
+    $this->get($url)->assertForbidden();
+    $viewerUrl = $this->get(route('control-center.documents.download', $document->id))->assertRedirect()->headers->get('Location');
+    $this->get($viewerUrl)->assertOk();
 });

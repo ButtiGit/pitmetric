@@ -18,7 +18,7 @@ cmds = [
     "npm run build",
     "npm --prefix mobile ci --include=dev --no-fund",
     "npm --prefix mobile run build:pwa",
-    "mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache",
+    "mkdir -p storage/app/public storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache",
     "rm -rf public/storage && ln -s ../storage/app/public public/storage",
     "chown -R $(id -u nobody):$(id -g nobody) storage bootstrap/cache",
     "chmod -R u+rwX,g+rwX storage bootstrap/cache"
@@ -108,6 +108,10 @@ http {
             default_type application/manifest+json;
             try_files $uri =404;
         }
+
+        # Old gallery URLs must never bypass the signed Laravel route.
+        location = /storage/gallery { return 404; }
+        location ^~ /storage/gallery/ { return 404; }
 
         location / {
             try_files $uri $uri/ ${NIXPACKS_PHP_FALLBACK_PATH}?$query_string;

@@ -140,7 +140,7 @@ test('read only members can read and print while foreign workspace records and f
     Storage::fake('local');
     $this->post(route('control-center.documents.store'), ['attachable' => 'season_contract:'.$f['contract']->id, 'document' => UploadedFile::fake()->create('signed.pdf', 10, 'application/pdf')])->assertRedirect(route('contracts.show', $f['contract']));
     $document = Document::firstOrFail();
-    $this->get(route('control-center.documents.download', $document))->assertOk();
+    $this->followingRedirects()->get(route('control-center.documents.download', $document))->assertOk();
     $viewer = User::factory()->withDatabaseAccess()->create();
     $this->actingAs($viewer);
     $this->get(route('contracts.show', $f['contract']))->assertNotFound();
