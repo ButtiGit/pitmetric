@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\ComponentTracker;
 use App\Models\MaintenanceSchedule;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 class MaintenanceHealthService
@@ -18,6 +20,13 @@ class MaintenanceHealthService
      */
     public function snapshot(Collection $schedules): array
     {
+        (new EloquentCollection($schedules->all()))->loadMissing('tracker');
+        $trackers = $schedules
+            ->map(fn (MaintenanceSchedule $schedule): ComponentTracker => $schedule->tracker)
+            ->unique('id')
+            ->values();
+        $totals = $this->usageCalculator->snapshot($trackers);
+
         $states = [];
         $summary = [
             'ok' => 0,
@@ -28,16 +37,18 @@ class MaintenanceHealthService
         ];
 
         foreach ($schedules as $schedule) {
-            $used = $this->usageCalculator->sinceLastService($schedule->tracker);
-            $status = $this->usageCalculator->status(
+            $total = $totals[$schedule->component_tracker_id];
+            $used = $total['used'];
+            $status = $this->usageCalculator->statusForUsage(
                 $schedule->tracker,
+                $used,
                 $schedule->interval_value,
                 $schedule->warning_value,
             );
 
             $states[$schedule->getKey()] = [
                 'used' => $used,
-                'lifetime' => $this->usageCalculator->lifetime($schedule->tracker),
+                'lifetime' => $total['lifetime'],
                 'status' => $status,
                 'remaining' => $schedule->interval_value - $used,
             ];

@@ -20,6 +20,7 @@ use App\Models\Vehicle;
 use App\Services\CompleteMaintenanceService;
 use App\Services\ComponentUsageCalculator;
 use App\Services\CreateConfigurationVersionService;
+use App\Services\MaintenanceHealthService;
 use App\Services\VehicleReadinessService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -196,4 +197,75 @@ test('the number of preparation queries does not grow with each kart and tracker
     $multiple = count(DB::getQueryLog());
     DB::disableQueryLog();
     expect($data['cards'])->toHaveCount(6)->and($multiple)->toBeLessThanOrEqual($single + 1);
+});
+
+test('component and maintenance pages aggregate the usage ledger once for one or many trackers', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+    $kart = readinessKart($user, 'Kart 0');
+    $kart['tracker']->update(['service_limit' => 10000, 'warning_threshold' => 2000]);
+    readinessUsage($user, $kart['tracker'], 5000, '2026-10-28 09:00:00');
+    readinessUsage($user, $kart['tracker'], 2000, '2026-10-30 09:00:00');
+    TrackerResetEvent::create(['component_tracker_id' => $kart['tracker']->id, 'reset_at' => '2026-10-30 09:00:00', 'created_by' => $user->id]);
+    readinessUsage($user, $kart['tracker'], 8500, '2026-10-31 09:00:00');
+
+    $readPage = function (string $route, string $key) use ($kart): void {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            $response = $this->get(route($route))->assertOk();
+            $queries = collect(DB::getQueryLog())->filter(fn (array $query): bool => preg_match('/\bfrom\s+["` ]?(?:component_usage_entries|tracker_reset_events)\b/i', $query['query']) === 1);
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        expect($queries)->toHaveCount(1);
+        $response->assertViewHas($key, fn (array $data): bool => $key === 'usage'
+            ? $data[$kart['tracker']->id] === ['lifetime' => 15500, 'since_service' => 8500, 'status' => 'due_soon']
+            : $data[$kart['schedule']->id] === ['used' => 8500, 'lifetime' => 15500, 'status' => 'due_soon', 'remaining' => 1500]);
+    };
+
+    $readPage('components.index', 'usage');
+    $readPage('maintenance.index', 'states');
+
+    for ($i = 1; $i < 10; $i++) {
+        $other = readinessKart($user, 'Kart '.$i);
+        if ($i % 2 === 0) {
+            readinessUsage($user, $other['tracker'], 3000, '2026-10-31 09:00:00');
+        }
+    }
+
+    $readPage('components.index', 'usage');
+    $readPage('maintenance.index', 'states');
+    $this->get(route('components.index'))->assertViewHas('usage', fn (array $usage): bool => count($usage) === 10);
+    $this->get(route('maintenance.index'))->assertViewHas('states', fn (array $states): bool => count($states) === 10);
+});
+
+test('batched maintenance health keeps each schedule limit and includes trackers without usage', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+    $kart = readinessKart($user);
+    $kart['tracker']->update(['warning_threshold' => 2000]);
+    readinessUsage($user, $kart['tracker'], 8500, '2026-10-31 09:00:00');
+    $overdue = MaintenanceSchedule::create(['component_tracker_id' => $kart['tracker']->id, 'name' => 'Short service', 'interval_value' => 8000, 'is_active' => true]);
+    $fallback = MaintenanceSchedule::create(['component_tracker_id' => $kart['tracker']->id, 'name' => 'Fallback warning', 'interval_value' => 10000, 'is_active' => true]);
+    $untracked = MaintenanceSchedule::create(['component_tracker_id' => $kart['tracker']->id, 'name' => 'No interval', 'interval_value' => 0, 'is_active' => true]);
+    $unused = readinessKart($user, 'Unused');
+    $schedules = MaintenanceSchedule::query()->get();
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    try {
+        $health = app(MaintenanceHealthService::class)->snapshot($schedules);
+        $queries = DB::getQueryLog();
+    } finally {
+        DB::disableQueryLog();
+    }
+
+    expect($queries)->toHaveCount(2)
+        ->and($health['states'][$overdue->id])->toBe(['used' => 8500, 'lifetime' => 8500, 'status' => 'overdue', 'remaining' => -500])
+        ->and($health['states'][$fallback->id]['status'])->toBe('due_soon')
+        ->and($health['states'][$untracked->id]['status'])->toBe('untracked')
+        ->and($health['states'][$unused['schedule']->id])->toBe(['used' => 0, 'lifetime' => 0, 'status' => 'ok', 'remaining' => 10000])
+        ->and($health['summary'])->toBe(['ok' => 1, 'due_soon' => 2, 'overdue' => 1, 'untracked' => 1, 'attention' => 3]);
 });
