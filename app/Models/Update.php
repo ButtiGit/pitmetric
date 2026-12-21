@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $content
  * @property string|null $content_it
  * @property string|null $media_type
+ * @property bool $media_archived
  * @property string|null $media_path
  * @property string|null $media_url
  * @property string|null $media_alt
@@ -38,6 +39,7 @@ class Update extends Model
         'content_it',
         'media_type',
         'media_path',
+        'media_archived',
         'media_url',
         'media_alt',
         'media_alt_it',
@@ -49,6 +51,7 @@ class Update extends Model
     {
         return [
             'published_at' => 'datetime',
+            'media_archived' => 'boolean',
         ];
     }
 
@@ -107,10 +110,12 @@ class Update extends Model
         $mediaPath = $this->stringAttribute('media_path');
         $mediaUrl = $this->stringAttribute('media_url');
 
-        if ($mediaPath !== null && $mediaPath !== '' && Storage::disk('public')->exists($mediaPath)) {
-            return route('updates.media', [
+        if ($mediaPath !== null && $mediaPath !== '' && ($this->media_archived || Storage::disk('public')->exists($mediaPath))) {
+            $public = $this->status === 'published' && $this->published_at !== null && $this->published_at->isPast();
+
+            return route($public ? 'updates.media' : 'studio.updates.media', [
                 'update' => $this,
-                'v' => $this->updated_at?->timestamp,
+                'v' => hash('sha256', $mediaPath.'|'.($this->updated_at->timestamp ?? 0)),
             ]);
         }
 

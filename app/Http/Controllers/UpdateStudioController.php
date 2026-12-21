@@ -4,23 +4,28 @@ namespace App\Http\Controllers;
 
 use App\Models\Update;
 use App\Services\NewsletterPublisher;
+use App\Services\UpdateMediaArchive;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class UpdateStudioController extends Controller
 {
     /** @var list<string> */
     private const REQUIRED_COLUMNS = [
         'title', 'title_it', 'slug', 'excerpt', 'excerpt_it', 'content', 'content_it',
-        'media_type', 'media_path', 'media_url', 'media_alt', 'media_alt_it', 'status', 'published_at',
+        'media_type', 'media_path', 'media_archived', 'media_url', 'media_alt', 'media_alt_it', 'status', 'published_at',
     ];
+
+    public function __construct(private readonly UpdateMediaArchive $archive) {}
 
     public function index(): View
     {
@@ -89,8 +94,9 @@ class UpdateStudioController extends Controller
             return redirect()->route('studio.updates.index')->with('studio_setup_error', __('pitmetric.studio.setup_not_ready'));
         }
 
-        $this->removeStoredMedia($update);
+        $mediaPath = $update->media_path;
         $update->delete();
+        $this->removeStoredMedia($mediaPath);
 
         return redirect()->route('studio.updates.index')->with('status', __('pitmetric.studio.deleted'));
     }
@@ -108,7 +114,7 @@ class UpdateStudioController extends Controller
             'translation_excerpt' => ['nullable', 'string', 'max:500'],
             'translation_content' => ['nullable', 'string'],
             'slug' => ['nullable', 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
-            'media' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,mp4,webm,mov', 'max:51200'],
+            'media' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime', 'extensions:jpg,jpeg,png,webp,gif,mp4,webm,mov', 'max:51200'],
             'media_url' => ['nullable', 'url', 'max:2000'],
             'media_type' => ['nullable', 'in:image,video'],
             'remove_media' => ['nullable', 'boolean'],
@@ -204,33 +210,69 @@ class UpdateStudioController extends Controller
             'published_at' => $data['status'] === 'published' ? ($publicationAt ?? $update->published_at ?? now()) : null,
         ]);
 
-        if ($removeMedia) {
-            $this->removeStoredMedia($update);
+        $oldPath = $update->media_path;
+        $newDiskPath = null;
+        $archiveSource = null;
+        $archiveMime = null;
+        $replaceMedia = $removeMedia || $hasNewMedia;
+
+        if ($replaceMedia) {
             $update->setAttribute('media_path', null);
             $update->setAttribute('media_url', null);
             $update->setAttribute('media_type', null);
+            $update->setAttribute('media_archived', false);
         }
 
         if ($uploaded instanceof UploadedFile) {
-            $this->removeStoredMedia($update);
-            $path = $uploaded->store('updates', 'public');
-
-            if ($path === false) {
-                throw ValidationException::withMessages(['media' => __('pitmetric.studio.upload_failed')]);
-            }
-
             $mime = (string) $uploaded->getMimeType();
-            $update->setAttribute('media_path', $path);
-            $update->setAttribute('media_url', null);
-            $update->setAttribute('media_type', str_starts_with($mime, 'video/') ? 'video' : 'image');
+
+            if (in_array($mime, UpdateMediaArchive::IMAGE_MIME_TYPES, true)) {
+                $source = $uploaded->getRealPath();
+
+                if ($source === false) {
+                    throw ValidationException::withMessages(['media' => __('pitmetric.studio.upload_failed')]);
+                }
+
+                $archiveSource = $source;
+                $archiveMime = $mime;
+                $update->setAttribute('media_path', $uploaded->hashName('updates'));
+                $update->setAttribute('media_archived', true);
+                $update->setAttribute('media_type', 'image');
+            } else {
+                $path = $uploaded->store('updates', 'public');
+
+                if ($path === false) {
+                    throw ValidationException::withMessages(['media' => __('pitmetric.studio.upload_failed')]);
+                }
+
+                $newDiskPath = $path;
+                $update->setAttribute('media_path', $path);
+                $update->setAttribute('media_type', 'video');
+            }
         } elseif ($externalMedia !== '') {
-            $this->removeStoredMedia($update);
-            $update->setAttribute('media_path', null);
             $update->setAttribute('media_url', $externalMedia);
             $update->setAttribute('media_type', $externalMediaType);
         }
 
-        $update->save();
+        try {
+            DB::transaction(function () use ($update, $replaceMedia, $archiveSource, $archiveMime): void {
+                $update->save();
+
+                if ($archiveSource !== null) {
+                    $this->archive->replace($update, $archiveSource, $archiveMime);
+                } elseif ($replaceMedia) {
+                    $this->archive->clear($update);
+                }
+            });
+        } catch (Throwable $exception) {
+            $this->removeStoredMedia($newDiskPath);
+
+            throw $exception;
+        }
+
+        if ($replaceMedia && $oldPath !== $update->media_path) {
+            $this->removeStoredMedia($oldPath);
+        }
     }
 
     private function normalizeLegacyComposerInput(Request $request): void
@@ -274,11 +316,9 @@ class UpdateStudioController extends Controller
         return null;
     }
 
-    private function removeStoredMedia(Update $update): void
+    private function removeStoredMedia(?string $mediaPath): void
     {
-        $mediaPath = $update->getAttribute('media_path');
-
-        if (is_string($mediaPath) && $mediaPath !== '') {
+        if ($mediaPath !== null && str_starts_with($mediaPath, 'updates/')) {
             Storage::disk('public')->delete($mediaPath);
         }
     }
@@ -327,7 +367,8 @@ class UpdateStudioController extends Controller
 
     private function schemaReady(): bool
     {
-        return Schema::hasTable('updates') && Schema::hasColumns('updates', self::REQUIRED_COLUMNS);
+        return Schema::hasTable('updates') && Schema::hasColumns('updates', self::REQUIRED_COLUMNS)
+            && Schema::hasTable('update_media_chunks');
     }
 
     private function setupView(): View

@@ -2,6 +2,8 @@
 
 use App\Models\Update;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -168,4 +170,111 @@ it('falls back to valid bundled artwork for the first devlog when its uploaded f
     expect($artwork)->not->toBeFalse()
         ->and(substr((string) $artwork, 0, 4))->toBe('RIFF')
         ->and(substr((string) $artwork, 8, 4))->toBe('WEBP');
+});
+
+it('keeps uploaded post images available after the container filesystem is replaced', function () {
+    Storage::fake('public');
+    $editor = User::factory()->create(['email' => 'editor@example.com']);
+    $image = UploadedFile::fake()->image('persistent.png', 120, 80);
+    $bytes = file_get_contents($image->getRealPath());
+
+    $this->actingAs($editor)->post(route('studio.updates.store'), [
+        'title' => 'Persistent post',
+        'content' => 'A lasting image.',
+        'media' => $image,
+        'status' => 'published',
+    ])->assertRedirect(route('studio.updates.index'));
+
+    $update = Update::query()->sole();
+    expect($update->media_archived)->toBeTrue();
+    Storage::disk('public')->assertMissing($update->media_path);
+    $this->assertDatabaseHas('update_media_chunks', ['update_id' => $update->id, 'position' => 0]);
+
+    Storage::fake('public');
+    $this->get(route('updates.media', $update))->assertOk()->assertHeader('Content-Type', 'image/png');
+    expect($this->get(route('updates.media', $update))->streamedContent())->toBe($bytes);
+
+    $this->put(route('studio.updates.update', $update), [
+        'title' => 'Updated title',
+        'content' => 'A lasting image.',
+        'status' => 'published',
+    ])->assertRedirect(route('studio.updates.index'));
+
+    $update->refresh();
+    expect($this->get(route('updates.media', $update))->streamedContent())->toBe($bytes);
+
+    $this->put(route('studio.updates.update', $update), [
+        'title' => 'Updated title',
+        'content' => 'Now without an image.',
+        'remove_media' => true,
+        'status' => 'published',
+    ])->assertRedirect(route('studio.updates.index'));
+
+    expect($update->fresh()->media_archived)->toBeFalse();
+    $this->assertDatabaseMissing('update_media_chunks', ['update_id' => $update->id]);
+    $this->get(route('updates.media', $update))->assertNotFound();
+});
+
+it('archives legacy post images without deleting their existing file and is safe to rerun', function () {
+    Storage::fake('public');
+    Storage::fake('local');
+    $image = UploadedFile::fake()->image('old.png', 120, 80);
+    $bytes = file_get_contents($image->getRealPath());
+    Storage::disk('public')->put('updates/old.png', $bytes);
+
+    $update = Update::factory()->create([
+        'media_type' => 'image',
+        'media_path' => 'updates/old.png',
+        'media_url' => null,
+        'status' => 'published',
+        'published_at' => now()->subMinute(),
+    ]);
+
+    $this->artisan('pitmetric:secure-uploads')->assertSuccessful();
+    expect($update->fresh()->media_archived)->toBeTrue();
+    Storage::disk('public')->assertExists('updates/old.png');
+    $chunks = DB::table('update_media_chunks')->where('update_id', $update->id)->count();
+
+    $this->artisan('pitmetric:secure-uploads')->assertSuccessful();
+    expect(DB::table('update_media_chunks')->where('update_id', $update->id)->count())->toBe($chunks);
+    Storage::disk('public')->delete('updates/old.png');
+    expect($this->get(route('updates.media', $update))->streamedContent())->toBe($bytes);
+});
+
+it('reports missing historical images without marking them as archived', function () {
+    Storage::fake('public');
+    Storage::fake('local');
+    $update = Update::factory()->create([
+        'media_type' => 'image',
+        'media_path' => 'updates/lost.png',
+        'media_url' => null,
+    ]);
+
+    $this->artisan('pitmetric:secure-uploads')->assertFailed();
+    expect($update->fresh()->media_archived)->toBeFalse();
+    $this->assertDatabaseMissing('update_media_chunks', ['update_id' => $update->id]);
+});
+
+it('keeps archived draft images private and rejects misleading upload extensions', function () {
+    $editor = User::factory()->create(['email' => 'editor@example.com']);
+    $this->actingAs($editor)->post(route('studio.updates.store'), [
+        'title' => 'Draft with image',
+        'media' => UploadedFile::fake()->image('draft.jpg'),
+        'status' => 'draft',
+    ])->assertRedirect(route('studio.updates.index'));
+
+    $update = Update::query()->sole();
+    $this->get(route('updates.media', $update))->assertNotFound();
+    $this->get(route('studio.updates.media', $update))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('studio.updates.media', $update))->assertForbidden();
+
+    $this->actingAs($editor)->put(route('studio.updates.update', $update), [
+        'title' => 'Draft with image',
+        'media' => UploadedFile::fake()->create('script.php', 5, 'image/jpeg'),
+        'status' => 'draft',
+    ])->assertSessionHasErrors('media');
+
+    expect($update->fresh()->media_archived)->toBeTrue();
 });

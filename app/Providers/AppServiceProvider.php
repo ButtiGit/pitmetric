@@ -9,6 +9,7 @@ use App\Models\ComponentInstallation;
 use App\Models\ComponentType;
 use App\Models\Configuration;
 use App\Models\ContractParticipation;
+use App\Models\Document;
 use App\Models\Driver;
 use App\Models\EventEntry;
 use App\Models\EventNote;
@@ -60,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
             ComponentInstallation::class,
             ComponentType::class,
             Configuration::class,
+            Document::class,
             Driver::class,
             EventEntry::class,
             EventNote::class,

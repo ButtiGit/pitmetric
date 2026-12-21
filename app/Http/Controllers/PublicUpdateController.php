@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Update;
+use App\Services\UpdateMediaArchive;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Schema;
@@ -43,9 +44,23 @@ class PublicUpdateController extends Controller
         return view('public.updates.show', compact('update'));
     }
 
-    public function media(Update $update): StreamedResponse
+    public function media(Update $update, UpdateMediaArchive $archive): StreamedResponse
     {
         $this->abortUnlessPublished($update);
+
+        return $this->storedMedia($update, $archive, true);
+    }
+
+    public function preview(Update $update, UpdateMediaArchive $archive): StreamedResponse
+    {
+        return $this->storedMedia($update, $archive, false);
+    }
+
+    private function storedMedia(Update $update, UpdateMediaArchive $archive, bool $public): StreamedResponse
+    {
+        if ($update->media_archived) {
+            return $archive->response($update, $public);
+        }
 
         $mediaPath = $update->getAttribute('media_path');
 
@@ -59,7 +74,10 @@ class PublicUpdateController extends Controller
         return Storage::disk('public')->response(
             $mediaPath,
             null,
-            ['Cache-Control' => 'public, max-age=31536000, immutable'],
+            [
+                'Cache-Control' => $public ? 'public, max-age=31536000, immutable' : 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
         );
     }
 

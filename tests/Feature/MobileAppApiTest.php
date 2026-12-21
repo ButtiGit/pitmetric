@@ -119,6 +119,7 @@ test('cloud enabled accounts can idempotently sync gallery metadata', function (
 
 test('cloud enabled accounts can upload the gallery image with its metadata', function () {
     Storage::fake('public');
+    Storage::fake('local');
 
     $user = User::factory()->withDatabaseAccess()->create(['password' => 'password']);
     $token = $this->postJson('/api/mobile/login', [
@@ -140,11 +141,13 @@ test('cloud enabled accounts can upload the gallery image with its metadata', fu
 
     $asset = GalleryAsset::query()->where('user_id', $user->id)->firstOrFail();
     expect($asset->path)->not->toBeNull();
-    Storage::disk('public')->assertExists($asset->path);
+    Storage::disk('local')->assertExists($asset->path);
+    Storage::disk('public')->assertMissing($asset->path);
 });
 
 test('cloud enabled accounts can upload gallery video', function () {
     Storage::fake('public');
+    Storage::fake('local');
 
     $user = User::factory()->withDatabaseAccess()->create(['password' => 'password']);
     $token = $this->postJson('/api/mobile/login', [
@@ -168,7 +171,8 @@ test('cloud enabled accounts can upload gallery video', function () {
 
     $asset = GalleryAsset::query()->where('user_id', $user->id)->firstOrFail();
     expect($asset->media_type)->toBe('video');
-    Storage::disk('public')->assertExists($asset->path);
+    Storage::disk('local')->assertExists($asset->path);
+    Storage::disk('public')->assertMissing($asset->path);
 });
 
 test('mobile bootstrap creates a personal workspace and exposes offline catalogs', function () {
@@ -435,4 +439,83 @@ test('a paused database account does not advertise mobile write permissions even
 
     $this->postJson('/api/mobile/login', ['email' => $user->email, 'password' => 'password'])
         ->assertOk()->assertJsonPath('session.cloudEnabled', false)->assertJsonPath('session.canWrite', false);
+});
+
+test('mobile gallery links expire and are revoked when membership or the access token is revoked', function () {
+    Storage::fake('public');
+    Storage::fake('local');
+
+    $user = User::factory()->withDatabaseAccess()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $token = $this->postJson('/api/mobile/login', ['email' => $user->email, 'password' => 'password'])
+        ->assertOk()->json('token');
+    $response = $this->withToken($token)->post('/api/mobile/gallery', [
+        'client_id' => fake()->uuid(),
+        'title' => 'Private gallery image',
+        'media' => UploadedFile::fake()->image('secret.jpg'),
+    ])->assertCreated();
+    $url = $response->json('url');
+    $asset = GalleryAsset::query()->sole();
+
+    $this->get(route('mobile.gallery.media', ['asset' => $asset->id]))->assertForbidden();
+    $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    $this->get($url.'&extra=invalid')->assertForbidden();
+
+    $this->travel(11)->minutes();
+    $this->get($url)->assertForbidden();
+    $this->travelBack();
+
+    $url = $this->getJson('/api/mobile/gallery')->assertOk()->json('data.0.url');
+    $workspace->users()->updateExistingPivot($user, ['status' => 'suspended']);
+    $this->get($url)->assertForbidden();
+    $workspace->users()->updateExistingPivot($user, ['status' => 'active']);
+
+    $this->get($url)->assertOk();
+    $this->postJson('/api/mobile/logout')->assertOk();
+    $this->get($url)->assertForbidden();
+});
+
+test('rejects gallery uploads with invalid extensions or mismatched media types', function () {
+    Storage::fake('local');
+    $user = User::factory()->withDatabaseAccess()->create();
+    $token = $this->postJson('/api/mobile/login', ['email' => $user->email, 'password' => 'password'])
+        ->assertOk()->json('token');
+    $payload = ['client_id' => fake()->uuid(), 'title' => 'Invalid upload'];
+
+    $this->withToken($token)->postJson('/api/mobile/gallery', [
+        ...$payload, 'media' => UploadedFile::fake()->create('photo.php', 10, 'image/jpeg'),
+    ])->assertUnprocessable()->assertJsonValidationErrors('media');
+
+    $this->postJson('/api/mobile/gallery', [
+        ...$payload, 'media_type' => 'video', 'media' => UploadedFile::fake()->image('photo.jpg'),
+    ])->assertUnprocessable()->assertJsonValidationErrors('media_type');
+
+    $this->postJson('/api/mobile/gallery', [
+        ...$payload, 'media' => UploadedFile::fake()->image('photo.jpg'),
+        'photo' => UploadedFile::fake()->image('other.jpg'),
+    ])->assertUnprocessable()->assertJsonValidationErrors('media');
+
+    expect(GalleryAsset::query()->count())->toBe(0);
+});
+
+test('moves a legacy gallery file only after verifying the private copy and never reassigns it', function () {
+    Storage::fake('local');
+    Storage::fake('public');
+    $user = User::factory()->withDatabaseAccess()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $path = 'gallery/'.$user->id.'/image/legacy.jpg';
+    $image = UploadedFile::fake()->image('legacy.jpg');
+    $bytes = file_get_contents($image->getRealPath());
+    Storage::disk('public')->put($path, $bytes);
+
+    $asset = GalleryAsset::query()->create([
+        'user_id' => $user->id, 'workspace_id' => $workspace->id, 'client_id' => fake()->uuid(),
+        'title' => 'Legacy photo', 'media_type' => 'image', 'mime_type' => 'image/jpeg', 'path' => $path,
+    ]);
+
+    $this->artisan('pitmetric:secure-uploads')->assertSuccessful();
+    Storage::disk('public')->assertMissing($path);
+    expect(Storage::disk('local')->get($path))->toBe($bytes)
+        ->and($asset->fresh()->workspace_id)->toBe($workspace->id);
+    $this->artisan('pitmetric:secure-uploads')->assertSuccessful();
 });

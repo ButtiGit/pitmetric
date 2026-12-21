@@ -62,25 +62,29 @@ Use the Resend mail transport for beta: password-reset and email-verification me
 
 `PORT`, `NIXPACKS_PHP_ROOT_DIR`, and `NIXPACKS_PHP_FALLBACK_PATH` are defined in `nixpacks.toml`; they are not secrets and do not need duplicate Coolify entries.
 
-## Persistent media for Update Studio
+## Persistent uploaded media
 
-Update Studio can publish text-only posts, remote image/video URLs, or uploaded media files. Uploaded files use Laravel's `public` disk under `/app/storage/app/public`.
+New Update Studio images are archived in the MySQL database in bounded chunks (not in disposable application containers). Public posts serve the archived bytes through their normal media route, while draft previews require editor access. Uploaded videos, legacy media that has not been archived, gallery photos/videos, operational documents and telemetry imports still require persistent filesystem storage.
 
-In Coolify, attach a persistent storage volume to the application and mount it at:
+In Coolify, configure two persistent volumes for the application:
 
-```text
-/app/storage/app/public
-```
+- Due to legacy uploads and published videos: /app/storage/app/public
+- Private gallery, documents and telemetry: /app/storage/app/private
 
-Without that volume, uploaded images and videos can disappear after a redeploy. External media URLs are stored in the database and do not need this volume.
+**Before creating or changing mounts, copy any existing files out of the running container to a safe backup outside that container.** An empty volume may hide existing files; a redeploy can remove them. Restore the saved files to their matching mounts and verify permissions before continuing. Keep independent MySQL and volume backups.
 
-After the first deployment that enables Update Studio, open the Coolify terminal and run:
+After deploying the new code, apply migrations and secure existing uploads from the application terminal:
 
 ```sh
-php artisan storage:link
+php artisan migrate --force --no-interaction
+php artisan pitmetric:secure-uploads
 ```
 
-The command creates `/app/public/storage` pointing to the persistent public disk. Run it again only if the symlink is missing in a new container.
+The command is safe to rerun: it archives readable historical post images without removing the originals, moves gallery files to the private disk only after verifying the copy, and reports missing or unsupported data without pretending it recovered them. Restore any unavailable original files from backup and rerun. Previously lost files cannot be recreated from metadata alone.
+
+The Nginx configuration denies legacy direct gallery URLs. New gallery media links expire after ten minutes and are checked against the live mobile token and membership. Document downloads use a separate signed, short-lived URL bound to the authenticated account and workspace. Do not mount the private disk under the web root.
+
+Run `php artisan storage:link` if the legacy public storage symlink is missing. It is not required for the new archived images.
 
 ## MySQL internal networking
 
@@ -92,13 +96,14 @@ The application currently uses database-backed session and cache stores by defau
 
 1. Create and back up the MySQL resource, then create the Coolify application resource with the settings above.
 2. Add the required variable names in Coolify. Generate `APP_KEY` securely and save it only as a Coolify secret. Add your trusted account email to `PITMETRIC_EDITOR_EMAILS` if you need Update Studio.
-3. Configure the persistent `/app/storage/app/public` volume if you plan to upload media directly from PitMetric.
+3. Configure the persistent `/app/storage/app/public` and `/app/storage/app/private` volumes. Back up and restore existing files before attaching new mounts.
 4. Deploy from `main`. Confirm in the build log that dependency installation and `npm run build` complete, then confirm that Nginx and PHP-FPM start.
 5. After the first container is healthy, open the Coolify terminal for that deployment and run:
 
    ```sh
    php artisan config:clear
    php artisan migrate --force --no-interaction
+   php artisan pitmetric:secure-uploads
    php artisan storage:link
    php artisan optimize:clear --except=cache
    php artisan optimize
