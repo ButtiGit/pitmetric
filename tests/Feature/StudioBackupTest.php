@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\StudioBackupExchange;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -60,4 +61,40 @@ test('uploads are bounded, sequential and queued only after the final byte', fun
     expect(file_get_contents($this->exchange.'/incoming-'.$id.'.tar'))->toBe('abcdef');
     expect(json_decode(file_get_contents($this->exchange.'/request.json'), true)['state'])->toBe('queued');
     $this->get(route('studio.backups.download', $id))->assertNotFound();
+});
+
+test('backup portal distinguishes unsafe permissions and missing storage without queuing a job', function () {
+    $admin = User::factory()->withTwoFactor()->create(['email' => 'backup@pitmetric.test']);
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+    chmod($this->exchange, 0777);
+    $this->get(route('studio.backups.index'))->assertOk()->assertSee(__('backups.storage.permissions'));
+    $this->post(route('studio.backups.store'))->assertServiceUnavailable();
+    expect(file_exists($this->exchange.'/request.json'))->toBeFalse();
+
+    chmod($this->exchange, 0700);
+    $this->get(route('studio.backups.index'))->assertOk()->assertDontSee(__('backups.storage.permissions'));
+    config()->set('pitmetric.backup_exchange', $this->exchange.'/missing');
+    $this->get(route('studio.backups.index'))->assertOk()->assertSee(__('backups.storage.missing'));
+    $this->post(route('studio.backups.store'))->assertServiceUnavailable();
+});
+
+test('backup health checks the runner freshness and age of complete snapshots without disclosing metadata', function () {
+    $backup = app(StudioBackupExchange::class);
+    expect($backup->health()[0])->toBe('warning');
+    $id = str_repeat('a', 64);
+    $catalog = fn (int $updated, string $time): int|false => file_put_contents($this->exchange.'/catalog.json', json_encode([
+        'updated_at' => $updated, 'snapshots' => [['id' => $id, 'time' => $time]],
+    ]));
+
+    $catalog(time() - 601, now()->toIso8601String());
+    expect($backup->health()[0])->toBe('warning');
+    $catalog(time(), now()->subHours(27)->toIso8601String());
+    expect($backup->health()[0])->toBe('warning');
+    $catalog(time(), now()->toIso8601String());
+    expect($backup->health()[0])->toBe('ok')
+        ->and($backup->health()[1])->not->toContain($id)
+        ->and($backup->health()[1])->not->toContain($this->exchange);
+
+    chmod($this->exchange, 0777);
+    expect($backup->health()[0])->toBe('error');
 });

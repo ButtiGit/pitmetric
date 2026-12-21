@@ -5,6 +5,13 @@ return [
     'overview' => 'Copie cifrate del database e di tutti i documenti, foto e video. Il ripristino del database non viene eseguito da questa pagina.',
     'risk' => 'Le copie locali non proteggono dalla perdita del server. Scarica periodicamente un archivio cifrato e conserva la password in un luogo separato.',
     'offline' => 'Il volume dedicato ai backup non è ancora configurato. Completa la configurazione sul server.',
+    'storage' => [
+        'missing' => 'Il volume dedicato ai backup non è montato. Verifica il Directory Mount in Coolify.',
+        'invalid' => 'Il percorso del volume di backup non è valido. Verifica la configurazione sul server.',
+        'unsafe' => 'Il percorso di backup non è sicuro: deve essere una cartella dedicata, senza collegamenti o sovrapposizioni con le cartelle pubbliche o private.',
+        'permissions' => 'I permessi della cartella backup consentono accessi di gruppo o di altri utenti. È necessario restringerli a 0700.',
+        'not_writable' => 'Il volume di backup non è scrivibile dall’utente di PitMetric. Verifica il proprietario e i permessi sul server.',
+    ],
     'waiting' => 'In attesa del primo controllo del servizio di backup.',
     'stale' => 'Il servizio non ha aggiornato lo stato negli ultimi 10 minuti. Controlla il processo programmato sul server.',
     'queued' => 'Richiesta registrata. Il servizio di backup la eseguirà in background.',

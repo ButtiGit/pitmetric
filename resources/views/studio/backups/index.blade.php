@@ -18,7 +18,7 @@
                 <div role="status" class="pm-panel p-4 text-sm text-pm-success">{{ session('status') }}</div>
             @endif
             @if (! $ready)
-                <div class="pm-panel p-5 text-pm-warning">{{ __('backups.offline') }}</div>
+                <div class="pm-panel p-5 text-pm-warning">{{ __('backups.storage.'.($storage_issue ?? 'missing')) }}</div>
             @else
                 @if (! $catalog)
                     <div class="pm-panel p-4 text-sm text-pm-warning">{{ __('backups.waiting') }}</div>
