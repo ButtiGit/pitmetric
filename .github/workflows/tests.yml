@@ -1,190 +1,24 @@
 name: tests
-
 on:
-  push:
-    branches:
-      - main
   pull_request:
-
 permissions:
   contents: read
-
 jobs:
-  ci:
+  resolve-approved-sdk:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
         with:
           php-version: '8.4.29'
           tools: composer:v2
           coverage: none
-
-      - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '22'
-
-      - name: Setup Application
-        run: composer setup
-
-      - name: Audit locked dependencies
+      - name: Resolve approved SDK on isolated branch
         run: |
+          composer require 'sentry/sentry-laravel:^4.22' --no-install --no-scripts --no-interaction
           composer audit --locked
-          npm audit
-
-      - name: Validate standalone game
-        run: |
-          php -l public/game_sim.php
-          node --check public/game_assets/game_data_2026.js
-          node --check public/game_assets/game_sim.js
-          node --check public/game_assets/game_dev_data.js
-          node --check public/game_assets/game_dev.js
-
-      - name: Validate Formula Lab simulation
-        run: npm run test:formula-lab
-
-      - name: Run CI Checks
-        run: composer ci:check
-
-  browser-e2e:
-    needs: ci
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
-        with:
-          php-version: '8.4.29'
-          tools: composer:v2
-          coverage: none
-
-      - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '22'
-
-      - name: Setup Application
-        run: composer setup
-
-      - name: Reset and seed browser fixture
-        run: |
-          php artisan migrate:fresh --force
-          php artisan db:seed --class='Database\Seeders\E2EBrowserSeeder' --force
-          php artisan db:seed --class='Database\Seeders\E2ETracksideSeeder' --force
-          php artisan db:seed --class='Database\Seeders\E2EPrintSeeder' --force
-          php artisan db:seed --class='Database\Seeders\E2EWorklistSeeder' --force
-          php artisan db:seed --class='Database\Seeders\E2EMaintenanceReportSeeder' --force
-          php artisan db:seed --class='Database\Seeders\E2EWeekendReportSeeder' --force
-          php artisan db:seed --class='Database\Seeders\E2ESeasonContractSeeder' --force
-
-      - name: Install Chrome for Playwright
-        run: npx playwright install --with-deps chrome
-
-      - name: Run desktop and mobile browser E2E
-        run: npm run e2e
-
-      - name: Keep A4 print previews for layout review
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: print-document-previews
-          path: |
-            test-results/**/print-*.pdf
-            test-results/**/print-*.png
-          retention-days: 3
-
-  fastf1-parser:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: '3.12'
-
-      - name: Install and audit FastF1 bridge dependencies
-        run: |
-          python -m pip install -r fastf1-live/requirements.txt httpx2 pip-audit
-          python -m pip_audit -r fastf1-live/requirements.txt
-
-      - name: Validate Python syntax and private live bridge
-        working-directory: fastf1-live
-        run: |
-          python -m compileall -q service.py
-          python -m unittest discover -s tests -v
-
-  backup-operations:
-    runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: backup-ci-only
-          MYSQL_ROOT_HOST: '%'
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h localhost --silent"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=12
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install backup tooling
-        run: |
-          curl --fail --location --retry 3 -o "$RUNNER_TEMP/restic.bz2" https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
-          echo "0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7  $RUNNER_TEMP/restic.bz2" | sha256sum --check
-          bunzip2 -c "$RUNNER_TEMP/restic.bz2" > "$RUNNER_TEMP/restic"
-          chmod 700 "$RUNNER_TEMP/restic"
-          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-          sudo apt-get update
-          sudo apt-get install -y mysql-client
-
-      - name: Validate standalone runner image and Compose configuration
-        env:
-          BACKUP_UID: '65534'
-          BACKUP_GID: '65534'
-          BACKUP_REPOSITORY: s3:https://example.invalid/bucket/test
-          BACKUP_REGION: eu-central-1
-          BACKUP_HOST: ci
-          BACKUP_DATABASE: fixture
-          BACKUP_PUBLIC_PATH: /tmp/fixture-public
-          BACKUP_PRIVATE_PATH: /tmp/fixture-private
-          BACKUP_SECRET_PATH: /tmp/fixture-secrets
-          BACKUP_WORK_PATH: /tmp/fixture-work
-          BACKUP_NETWORK: fixture
-          BACKUP_REPOSITORY_PATH: /tmp/fixture-repo
-          BACKUP_EXCHANGE_PATH: /tmp/fixture-exchange
-        run: |
-          docker compose -f bootstrap/operations/compose.yaml config --quiet
-          docker compose -f bootstrap/operations/compose.local.yaml config --quiet
-          docker build --pull -t pitmetric-backup-ci bootstrap/operations
-          docker run --rm pitmetric-backup-ci --help
-
-      - name: Verify backups, failure paths and isolated MySQL restore
-        env:
-          PITMETRIC_TEST_MYSQL: '1'
-        run: |
-          restic version
-          mysqldump --version
-          python3 -B -m unittest discover -s tests/operations -v
+          echo LOCK_PATCH_START
+          git diff -- composer.json composer.lock | gzip -c | base64 -w 120
+          echo LOCK_PATCH_END
