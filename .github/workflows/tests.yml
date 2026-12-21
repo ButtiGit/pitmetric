@@ -10,26 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  # Temporary draft-only job: regenerate the lockfile with Composer, then remove this job.
-  resolve-fortify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
-        with:
-          php-version: '8.4.29'
-          tools: composer:v2
-          coverage: none
-      - name: Resolve approved Fortify security update
-        run: |
-          composer update laravel/fortify --with-dependencies --minimal-changes --no-install --no-scripts --no-interaction --prefer-dist
-          echo PITMETRIC_COMPOSER_LOCK_BEGIN
-          gzip -c composer.lock | base64 -w 120
-          echo PITMETRIC_COMPOSER_LOCK_END
-          composer audit --locked
-
   ci:
     runs-on: ubuntu-latest
 
