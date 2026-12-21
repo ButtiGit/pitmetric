@@ -9,6 +9,7 @@ use App\Models\StudioSiteMetric;
 use App\Services\PrivacyReadiness;
 use App\Services\StudioAppActivations;
 use App\Services\StudioErpTechnical;
+use App\Services\StudioInfrastructureAlerts;
 use App\Services\StudioSiteDiagnostics;
 use App\Services\StudioSiteReleaseDownloads;
 use Illuminate\Contracts\View\View;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Schema;
 
 final class StudioSiteManagementController extends Controller
 {
-    public function index(StudioSiteReleaseDownloads $releases, StudioAppActivations $activations, StudioErpTechnical $erp, PrivacyReadiness $privacy, StudioSiteDiagnostics $diagnostics): View
+    public function index(StudioSiteReleaseDownloads $releases, StudioAppActivations $activations, StudioErpTechnical $erp, PrivacyReadiness $privacy, StudioSiteDiagnostics $diagnostics, StudioInfrastructureAlerts $alerts): View
     {
         $siteReady = $this->isReady();
         $erpReady = Schema::hasTable('studio_erp_check_runs');
@@ -67,8 +68,9 @@ final class StudioSiteManagementController extends Controller
         $privacyOutstanding = $privacy->outstanding();
 
         $infrastructure = $diagnostics->infrastructure();
+        $infrastructureAlerts = $alerts->overview();
 
-        return view('studio.site.index', compact('infrastructure', 'privacyReady', 'privacyRequests', 'privacyOverdue', 'privacyChecks', 'privacyOutstanding', 'totals', 'trend', 'trendMaximum', 'topPages', 'httpErrors', 'runs', 'githubApkDownloads', 'activationReady', 'appActivations', 'siteReady', 'erpReady', 'erpRuns', 'erpTotals', 'modules'));
+        return view('studio.site.index', compact('infrastructureAlerts', 'infrastructure', 'privacyReady', 'privacyRequests', 'privacyOverdue', 'privacyChecks', 'privacyOutstanding', 'totals', 'trend', 'trendMaximum', 'topPages', 'httpErrors', 'runs', 'githubApkDownloads', 'activationReady', 'appActivations', 'siteReady', 'erpReady', 'erpRuns', 'erpTotals', 'modules'));
     }
 
     public function run(Request $request, StudioSiteDiagnostics $diagnostics): RedirectResponse

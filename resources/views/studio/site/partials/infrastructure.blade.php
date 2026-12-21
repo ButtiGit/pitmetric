@@ -22,4 +22,5 @@
             </article>
         @endforeach
     </div>
+    @include('studio.site.partials.infrastructure-alerts')
 </section>
