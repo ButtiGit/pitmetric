@@ -173,8 +173,11 @@ jobs:
           BACKUP_SECRET_PATH: /tmp/fixture-secrets
           BACKUP_WORK_PATH: /tmp/fixture-work
           BACKUP_NETWORK: fixture
+          BACKUP_REPOSITORY_PATH: /tmp/fixture-repo
+          BACKUP_EXCHANGE_PATH: /tmp/fixture-exchange
         run: |
           docker compose -f bootstrap/operations/compose.yaml config --quiet
+          docker compose -f bootstrap/operations/compose.local.yaml config --quiet
           docker build --pull -t pitmetric-backup-ci bootstrap/operations
           docker run --rm pitmetric-backup-ci --help
 

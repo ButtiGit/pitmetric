@@ -212,6 +212,8 @@ This release introduces the `account_login_events` table. Back up MySQL, deploy,
 
 ## Disaster recovery: off-site backups (roadmap 2.1–2.5)
 
+**Local-only installation?** Skip this S3 configuration and follow [Local backups and Studio recovery portal](#local-backups-and-studio-recovery-portal-roadmap-2128) below.
+
 The Data Hub export is portable workspace data, not a full service backup. A separate, one-shot runner in `bootstrap/operations` uses the MySQL 8 client and Restic 0.20.0 for encrypted, deduplicated backups. It does not change the web image, install Composer packages, expose a route, or start a process on deployment. The runner must be configured and scheduled on the Coolify host; until the first verified remote snapshot exists, disaster recovery is **not active**.
 
 ### 1. Prepare the destination and inputs
@@ -286,6 +288,56 @@ A successful daily snapshot includes the entire application MySQL database (incl
 For the first restore drill, use a separate isolated environment, the same deployed Git revision and compatible PHP/MySQL versions. Select an explicit `pitmetric-complete` snapshot ID, restore to a new empty directory with `restic restore <id> --target <isolated-directory> --verify`, locate `/work/database.sql` and `/sources/public` and `/sources/private` inside that directory, import the dump into an empty **staging** schema and restore both volumes there. Never run this procedure against production; do not reuse production email, push/webhook, or external integration endpoints. Restore the original app encryption keys securely to decrypt existing data, revoke recovered sessions/tokens before permitting access, and check workspace isolation, login, records, public media, private downloads and telemetry. Record elapsed time, missing-file checks, sample counts and results. An actual restore from the external bucket is mandatory before marking 2.6 complete; CI fixtures do not replace it.
 
 References: [Restic S3 setup](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html), [integrity checks](https://restic.readthedocs.io/en/stable/045_working_with_repos.html), [retention](https://restic.readthedocs.io/en/stable/060_forget.html), [MySQL dump options](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html).
+
+## Local backups and Studio recovery portal (roadmap 2.1–2.8)
+
+For installations without an external storage provider, use `bootstrap/operations/compose.local.yaml` **instead of** the S3 Compose configuration above. Restic still encrypts and deduplicates all snapshots locally. This is not off-site disaster recovery: disk failure, server loss, destructive administrative access, or ransomware can destroy both the application and its backups. Download encrypted portable copies regularly to a separate device, and keep the Restic password and original application key outside this host. The S3 runner remains optional for a future migration.
+
+### Configure the local backup runner and Studio
+
+1. Follow the earlier instructions for identifying the two persistent upload mounts, private MySQL network, UID/GID and dedicated read-only MySQL backup user. Create `/etc/pitmetric-backup/secrets/mysql.cnf` and `/etc/pitmetric-backup/secrets/restic-password` as described above; AWS credentials are not required. Never modify/recreate existing application upload volumes.
+2. Create three separate persistent host directories: `/var/lib/pitmetric-backup/repository`, `/var/lib/pitmetric-backup/work`, `/var/lib/pitmetric-backup/exchange`. Set them to mode 0700 owned by the numeric upload owner UID/GID. Prefer a separate physical disk if available, or configure a disk quota/monitoring to protect MySQL from disk exhaustion. The world/group must not have access. The temporary SQL dump in `work` is not encrypted at rest by Restic until the snapshot is written; protect that directory.
+3. In `/etc/pitmetric-backup/compose.env`, use the same `BACKUP_UID`, `BACKUP_GID`, `BACKUP_HOST`, `BACKUP_DATABASE`, `BACKUP_PUBLIC_PATH`, `BACKUP_PRIVATE_PATH`, `BACKUP_SECRET_PATH`, and `BACKUP_NETWORK` as above, but use `BACKUP_WORK_PATH=/var/lib/pitmetric-backup/work`, `BACKUP_REPOSITORY_PATH=/var/lib/pitmetric-backup/repository`, `BACKUP_EXCHANGE_PATH=/var/lib/pitmetric-backup/exchange`. No `BACKUP_REGION`, bucket, or AWS credentials are needed. Do not mount the repository or secrets in the web application.
+4. In Coolify > PitMetric > Persistent Storage, add a bind mount from the **exchange directory only** to `/app/storage/backup-exchange`. Set `PITMETRIC_BACKUP_ADMIN_EMAILS` to the explicitly authorized Studio administrator email addresses (also in `PITMETRIC_EDITOR_EMAILS`). Confirm 2FA on those accounts, sign out and back in, then redeploy. The backup page is hidden for other editors and requires recent password confirmation on every route. No credentials enter Laravel. Do not place the exchange inside public storage or the customer private upload disk.
+5. On the host, from the reviewed checkout:
+
+```sh
+export BACKUP_COMPOSE=/absolute/path/to/pitmetric/bootstrap/operations/compose.local.yaml
+# Validate and build; initialize ONLY the first time, in a new empty local repository.
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" config --quiet
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" build backup
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm --entrypoint restic backup --no-cache init
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm backup backup
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm backup check
+docker compose --env-file /etc/pitmetric-backup/compose.env -f "$BACKUP_COMPOSE" run --rm backup portal
+```
+
+6. In the host operator's crontab, add the following using the absolute checkout path (server timezone). These are separate from the web server and use a shared operations lock. The `portal` task processes one queued operator request or refreshes inventory. A collision with a running backup is harmless; the next tick retries.
+
+```cron
+* * * * * /usr/bin/docker compose --env-file /etc/pitmetric-backup/compose.env -f /absolute/path/to/pitmetric/bootstrap/operations/compose.local.yaml run --rm backup portal
+15 2 * * * /usr/bin/docker compose --env-file /etc/pitmetric-backup/compose.env -f /absolute/path/to/pitmetric/bootstrap/operations/compose.local.yaml run --rm backup backup --wait 600
+30 4 * * 0 /usr/bin/docker compose --env-file /etc/pitmetric-backup/compose.env -f /absolute/path/to/pitmetric/bootstrap/operations/compose.local.yaml run --rm backup check --wait 600
+```
+
+Use `retention-plan` and verify the result before setting up the weekly `retention-apply` cron; schedule it outside backup time. Review storage consumption and failures. The inventory updates on the next portal tick. The Studio page (`/studio/backups`) supports creating a local snapshot, choosing a complete snapshot to prepare a portable encrypted `.tar`, downloading it, and uploading it again in 8 MiB chunks for isolated integrity verification. The page shows pending/running/failed and verified copies; refresh to see progress. The server keeps up to four portable archives, each at most 2 GiB, for seven days; these transit archives are separate from the local snapshot retention policy. The host operator can remove a downloaded archive and its metadata when no operation/download is active to free a slot. Expired archives/abandoned transfers are cleaned by the portal runner. Large backups still exist in Restic but require exporting via Restic CLI directly to an external drive; the UI cap intentionally protects pilot-server capacity. Uploaded archives are authenticated using the existing Restic password and matched to the installation and expected snapshot paths, never extracted over application files or imported into the live database. Transfer limit does not raise global PHP upload limits.
+
+### Staging and rollback gates (2.6–2.8)
+
+- Create a dedicated Coolify staging environment, application and MySQL resource on an isolated network with separate persistent public/private mounts. Use `APP_ENV=staging`, `APP_DEBUG=false`, a distinct HTTPS staging hostname and cookie scope. Restrict its access to trusted operators (for example via VPN/access control at the proxy). Never attach production volumes, the production exchange, or production database credentials to staging.
+- Set staging `MAIL_MAILER=log`, keep external Resend, webhook, F1, push and other integration credentials absent; isolate outbound access for the restore exercise. Disable scheduler and workers until credentials and restored tokens have been reviewed. Do not expose a clone containing customer data publicly. For the actual restore drill, safely unpack a trusted portable archive into a new isolated directory, verify `restic check --read-data`, restore its explicit complete snapshot with `restic restore <snapshot-id> --target <new-empty-directory> --verify`, and import `/work/database.sql` into the empty **staging** schema only. Copy `/sources/public` and `/sources/private` into the corresponding staging mounts. Keep recovered app keys securely, revoke recovered tokens/sessions and review user access before use. Record elapsed time, sample row counts, media hashes, authentication and isolation checks; the CI's fixture restore is not a production restore.
+- Before each production release with schema changes, record the deployed commit, take a complete verified snapshot during a write-free window, test the candidate in staging and check compatibility of the rollback version with the resulting schema. Roll back the application to a known-good release only if schema-compatible. Never automatically run destructive migration rollback or SQL restore on production. If restoration is unavoidable, stop all writes and queue workers, preserve the current affected database and volumes for recovery, authorize downtime and verify the restoration procedure in staging, then restore coordinated database and files. Document the incident and verify health, authorization, files and data before reopening.
+
+## Laravel Scheduler and queue worker (2.9–2.10)
+
+The web process stays Nginx/PHP-FPM only. Configure the following under Coolify > PitMetric > Scheduled Tasks (not in the build command). Run as the application runtime user, from `/app`. Choose the application container, enable shell execution and review the first execution output. Coolify's scheduler uses the server timezone and prevents overlapping executions of the same task.
+
+| Task | Frequency | Command | Timeout |
+| --- | --- | --- | --- |
+| Laravel scheduler | `* * * * *` | `cd /app && php artisan schedule:run --no-interaction` | 120 seconds |
+| Database queue drain | `* * * * *` | `cd /app && php artisan queue:work database --queue=default --stop-when-empty --max-time=45 --timeout=30 --tries=3 --no-interaction` | 120 seconds |
+
+Before enabling the queue drain, make sure migrations are current and configure `QUEUE_CONNECTION=database`, `DB_QUEUE_RETRY_AFTER=90` (must exceed worker timeout), and shared `CACHE_STORE=database`. Do not run competing workers for this pilot. This is a bounded polling worker, not a continuously running Supervisor daemon; jobs exceeding the 30-second limit must use an appropriately configured dedicated worker before introducing them. Existing explicitly deferred login alerts retain their connection. The scheduler records a heartbeat every minute and enqueues a unique queue heartbeat every five minutes only for the database connection. In Studio > Checks and analytics run the site checks; scheduler and queue status report actual recent heartbeats, not merely configured environment variables. A missing heartbeat or skipped Coolify task needs investigation. The server-side tasks require manual creation and activation; deploying this code alone does not start them.
 
 ## References
 

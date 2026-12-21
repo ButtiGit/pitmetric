@@ -102,6 +102,9 @@
                 <div class="pm-mobile-more-grid">
                     <a href="{{ route('studio.updates.index') }}" wire:navigate><flux:icon.pencil-square class="size-5" /><span>{{ __('pitmetric.studio.nav') }}</span></a>
                     <a href="{{ route('studio.site.index') }}" wire:navigate><flux:icon.chart-bar-square class="size-5" /><span>{{ $it ? 'Controlli e analisi' : 'Checks and analytics' }}</span></a>
+                    @can('manage-backups')
+                        <a href="{{ route('studio.backups.index') }}" wire:navigate><flux:icon.shield-check class="size-5"/><span>{{ __('backups.title') }}</span></a>
+                    @endcan
                     <a href="{{ route('studio.mail.index') }}" wire:navigate><flux:icon.inbox class="size-5" /><span>Inbox</span></a>
                     <a href="{{ route('studio.outreach.index') }}" wire:navigate><flux:icon.paper-airplane class="size-5" /><span>Outreach</span></a>
                     <a href="{{ route('studio.users.index') }}" wire:navigate><flux:icon.users class="size-5" /><span>{{ __('users.nav') }}</span></a>

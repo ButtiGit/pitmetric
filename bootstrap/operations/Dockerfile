@@ -12,5 +12,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY backup.py /usr/local/bin/pitmetric-backup.py
+COPY backup_portal.py /usr/local/bin/backup_portal.py
 ENTRYPOINT ["python3", "-B", "/usr/local/bin/pitmetric-backup.py"]
 CMD ["backup"]

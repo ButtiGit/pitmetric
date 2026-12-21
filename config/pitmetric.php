@@ -7,6 +7,11 @@ $editorEmails = array_values(array_filter(array_map(
 
 return [
     'update_editor_emails' => $editorEmails,
+    'backup_admin_emails' => array_values(array_filter(array_map(
+        static fn (string $email): string => strtolower(trim($email)),
+        explode(',', (string) env('PITMETRIC_BACKUP_ADMIN_EMAILS', '')),
+    ))),
+    'backup_exchange' => env('PITMETRIC_BACKUP_EXCHANGE', storage_path('backup-exchange')),
     'calendar_timezone' => env('PITMETRIC_CALENDAR_TIMEZONE', 'Europe/Rome'),
     'android_apk_url' => 'https://github.com/ButtiGit/pitmetric/releases/download/android-latest/PitMetric.apk',
 ];

@@ -1,3 +1,4 @@
 *
 !Dockerfile
 !backup.py
+!backup_portal.py

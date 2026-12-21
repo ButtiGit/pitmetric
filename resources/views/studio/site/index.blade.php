@@ -9,6 +9,9 @@
                 <p class="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-pm-muted">Studio / Solo editor</p>
                 <h1 class="mt-3 text-3xl font-black tracking-tight text-pm-text sm:text-4xl">Controlli e analisi<span class="text-[#FF5A36]">.</span></h1>
                 <p class="mt-3 max-w-3xl text-sm leading-6 text-pm-text-secondary">Un solo punto per verificare sito e gestionale, consultare traffico e app e capire come viene utilizzato PitMetric.</p>
+                @can('manage-backups')
+                    <a class="pm-ghost-button mt-4 inline-flex" href="{{ route('studio.backups.index') }}">{{ __('backups.title') }}</a>
+                @endcan
                 <nav aria-label="Sezioni controlli e analisi" class="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                     @foreach (['panoramica' => 'Panoramica', 'controlli' => 'Controlli', 'privacy' => 'Sicurezza e privacy', 'traffico' => 'Traffico', 'app' => 'App e PWA', 'gestionale' => 'Utilizzo gestionale', 'storico' => 'Storico report'] as $anchor => $label)
                         <a href="#{{ $anchor }}" class="pm-ghost-button justify-center text-center text-xs">{{ $label }}</a>

@@ -18,3 +18,5 @@ import './session-weather';
 import './circuit-geolocation';
 import './in-pista';
 import './setup-comparison';
+
+import './backup-upload';

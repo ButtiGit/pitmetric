@@ -90,6 +90,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::define('manage-updates', fn (User $user): bool => $this->isUpdateEditor($user));
+        Gate::define('manage-backups', fn (User $user): bool => $this->isUpdateEditor($user)
+            && in_array(strtolower($user->email), (array) config('pitmetric.backup_admin_emails', []), true)
+            && filled($user->two_factor_secret) && $user->two_factor_confirmed_at !== null);
         Gate::define('calendar-manage', fn (User $user): bool => $user->hasDatabaseAccess() || $this->isUpdateEditor($user));
 
         Event::listen(Login::class, function (Login $event): void {
