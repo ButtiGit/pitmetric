@@ -1,0 +1,63 @@
+# Deploy independently from the web application. Bind mounts MUST already exist.
+services:
+  pitmetric-backup:
+    build:
+      context: .
+      dockerfile: backup.Dockerfile
+    user: "${PITMETRIC_BACKUP_UID:?Set the dedicated runner UID}:${PITMETRIC_BACKUP_GID:?Set the dedicated runner GID}"
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    environment:
+      RESTIC_REPOSITORY: "${RESTIC_REPOSITORY:?Set the HTTPS S3 repository}"
+      RESTIC_PASSWORD_FILE: /run/pitmetric-secrets/restic-password
+      RESTIC_CACHE_DIR: /work/restic-cache
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:?Set the backup service access key}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:?Set the backup service secret key}"
+      AWS_DEFAULT_REGION: "${AWS_DEFAULT_REGION:-us-east-1}"
+      PITMETRIC_BACKUP_HOST: "${PITMETRIC_BACKUP_HOST:?Set a stable backup environment identifier}"
+      PITMETRIC_DATABASE: "${PITMETRIC_DATABASE:?Set the MySQL schema name}"
+      PITMETRIC_MYSQL_CNF: /run/pitmetric-secrets/mysql.cnf
+      PITMETRIC_BACKUP_WORK_DIR: /work
+      PITMETRIC_PUBLIC_DIR: /source/public
+      PITMETRIC_PRIVATE_DIR: /source/private
+      PITMETRIC_BACKUP_KEEP_DAILY: "${PITMETRIC_BACKUP_KEEP_DAILY:-7}"
+      PITMETRIC_BACKUP_KEEP_WEEKLY: "${PITMETRIC_BACKUP_KEEP_WEEKLY:-4}"
+      PITMETRIC_BACKUP_KEEP_MONTHLY: "${PITMETRIC_BACKUP_KEEP_MONTHLY:-6}"
+      PITMETRIC_BACKUP_ENABLE_RETENTION: "${PITMETRIC_BACKUP_ENABLE_RETENTION:-0}"
+    volumes:
+      - type: bind
+        source: "${PITMETRIC_PUBLIC_HOST_DIR:?Set the existing public upload mount source}"
+        target: /source/public
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PITMETRIC_PRIVATE_HOST_DIR:?Set the existing private upload mount source}"
+        target: /source/private
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PITMETRIC_BACKUP_SECRETS_DIR:?Set the private directory of credential files}"
+        target: /run/pitmetric-secrets
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PITMETRIC_BACKUP_WORK_HOST_DIR:?Set the private backup work directory}"
+        target: /work
+        bind:
+          create_host_path: false
+    networks:
+      - pitmetric-private
+
+networks:
+  pitmetric-private:
+    external: true
+    name: "${PITMETRIC_BACKUP_NETWORK:?Set the existing private MySQL network}"

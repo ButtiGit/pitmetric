@@ -210,6 +210,77 @@ Team managers and owners can inspect MFA readiness and the latest team security 
 
 This release introduces the `account_login_events` table. Back up MySQL, deploy, run `php artisan migrate --force --no-interaction`, then rebuild the application caches as described above. Existing public/private upload storage and archived post media are unchanged. The login history panel remains usable during rollout if the migration has not yet been applied.
 
+## Encrypted disaster-recovery backup runner (roadmap 2.1–2.5)
+
+The backup runner is a **separate resource**, not a change to the Laravel web image, filesystem disks, existing persistent mounts, or MySQL deployment. It does not publish ports, run migrations, or mount the Docker socket. It mounts the existing public and private upload directories read-only, makes one transactional MySQL logical dump, and sends the dump, both media trees and an encrypted recovery manifest into a Restic repository. A backup is marked `pitmetric-complete` only after a successful upload, a read-back SHA-256 comparison of the dump and a repository consistency check; a partial/failed snapshot is not promoted. An exclusive work-directory lock prevents overlapping operations by that runner. A full `verify` operation reads and authenticates all repository data.
+
+The logical dump is consistent for transactional InnoDB tables; files and SQL are not a single atomic cross-service snapshot. Avoid schema alterations during dumps and arrange a quiet window or explicitly pause writes for a strictly consistent recovery point. Do not automatically put the live application in maintenance mode. Archived post images stored in MySQL are included in the database dump; old post media, videos, documents, gallery uploads and telemetry files are included via the two media mounts.
+
+### Provision once in Coolify
+
+1. Create a **private off-server S3-compatible bucket** (no public access) and a scoped service credential for its dedicated PitMetric backup prefix. Use HTTPS and a distinct repository/prefix for each environment. Restic encrypts data before upload; S3 server-side encryption is additional defense, not a substitute. Retention deletion requires bucket delete permissions; review versioning/object-lock rules and storage costs separately. Never enable deletion credentials on an unrelated bucket.
+2. On the server running the web and database resources, inspect their existing mounts and the MySQL container's attached private networks. Use the actual host mount sources and the common private network, not guessed names. An administrator can obtain only mount/network metadata without printing secrets:
+
+   ```sh
+   docker inspect --format '{{range .Mounts}}{{println .Destination .Source}}{{end}}' <web-container>
+   docker inspect --format '{{range $name, $network := .NetworkSettings.Networks}}{{println $name}}{{end}}' <mysql-container>
+   ```
+
+   Find the sources mapped to `/app/storage/app/public` and `/app/storage/app/private`. Do not create replacement mounts or expose MySQL to the Internet. If either path is not a persistent mount, resolve that before enabling the runner. The Compose configuration fails rather than implicitly creating a missing source directory.
+3. Create two dedicated directories **outside** the media volumes: a private work directory and a private secrets directory. The dedicated runner UID/GID must own the work directory (0700) and the secret files (0400 or 0600) and be able to read both existing media trees. Use minimum necessary group/ACL access; do not make private media world-readable or recursively change live-volume ownership. Put the work directory on an encrypted filesystem or suitable private temporary volume with capacity for the SQL dump and Restic cache. A normal failure or completion removes the temporary dump; after an abrupt container or host outage, inspect and securely clean abandoned `run-*` directories only when no backup process is running. Keep logs restricted.
+4. Save the independently generated, high-entropy Restic password as `restic-password` in the secrets directory; store a second copy securely off-server. Also escrow the actual Laravel `APP_KEY`, database credentials and required deployment secrets separately in a password vault; this runner deliberately never archives the application environment. Without the matching application key, encrypted application data cannot be recovered.
+5. In the same secrets directory, create `mysql.cnf` (owned by the runner, mode 0600) with a dedicated least-privilege backup account. The following are placeholders, not actual credentials:
+
+   ```ini
+   [client]
+   host=INTERNAL_MYSQL_HOST
+   port=3306
+   user=BACKUP_ACCOUNT
+   password=BACKUP_ACCOUNT_PASSWORD
+   ```
+
+   Grant the account only the permissions needed to dump the selected schema (including SELECT, SHOW VIEW, TRIGGER, EVENT and permissions to read routine definitions where applicable). The runner uses `--single-transaction`, `--no-tablespaces` and disables GTID purging; check the MySQL-version-specific privileges and confirm the dump succeeds. Keep the port private and use verified database TLS where available.
+6. In Coolify, create a **new Docker Compose resource** on the same server, from this repository's `main`, using `app/Console/backup.compose.yml` as its compose file. Do not assign a public domain. The separate Dockerfile installs MySQL client, Python and Restic for the backup service only. Set these resource variables (do not add them to the production Laravel environment or Git):
+
+   | Variable | Value |
+   | --- | --- |
+   | `RESTIC_REPOSITORY` | `s3:https://YOUR-S3-ENDPOINT/YOUR-BUCKET/pitmetric-prod` |
+   | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` | S3 credential and provider region, in Coolify's secret store |
+   | `PITMETRIC_BACKUP_HOST` | Stable identifier, e.g. `pitmetric-prod` |
+   | `PITMETRIC_DATABASE` | Actual PitMetric schema name |
+   | `PITMETRIC_BACKUP_UID`, `PITMETRIC_BACKUP_GID` | Numeric runner identity with access described above |
+   | `PITMETRIC_PUBLIC_HOST_DIR`, `PITMETRIC_PRIVATE_HOST_DIR` | Exact existing mount source paths on the server |
+   | `PITMETRIC_BACKUP_SECRETS_DIR` | Host directory containing the two private secret files |
+   | `PITMETRIC_BACKUP_WORK_HOST_DIR` | Dedicated private host work directory |
+   | `PITMETRIC_BACKUP_NETWORK` | Existing internal network accessible by MySQL |
+   | `PITMETRIC_BACKUP_KEEP_DAILY`, `PITMETRIC_BACKUP_KEEP_WEEKLY`, `PITMETRIC_BACKUP_KEEP_MONTHLY` | Default 7, 4, 6 respectively; adjust to the actual storage budget |
+   | `PITMETRIC_BACKUP_ENABLE_RETENTION` | Leave 0 initially; deletion is opt-in |
+
+   Deploy only this backup resource. Confirm it has no published port, the external network resolves the internal MySQL host and both read-only mount sources match the existing web resource. The default container command remains idle; Coolify schedules the backup commands, so it does not duplicate Laravel Scheduler.
+7. Open the **backup container** terminal. Initialize the repository only once, and only after confirming the dedicated bucket/prefix is new; for existing repositories use `restic snapshots` and the existing password instead. Run:
+
+   ```sh
+   restic init
+   python3 /opt/pitmetric/backup.py backup
+   python3 /opt/pitmetric/backup.py verify
+   python3 /opt/pitmetric/backup.py retention-plan
+   restic snapshots --host pitmetric-prod --tag pitmetric-complete
+   ```
+
+   Check for a complete snapshot, the presence of both media paths, and an off-server S3 upload. Do not accept an empty directory or a missing resource as a valid production backup. Local repositories are only enabled through an explicit test flag, which the Compose resource does not set.
+8. Add a Coolify scheduled task on the **backup resource** targeting its `pitmetric-backup` container for `python3 /opt/pitmetric/backup.py backup`, initially daily (`15 2 * * *`). Set a weekly verification task (`30 3 * * 0`) running `python3 /opt/pitmetric/backup.py verify`. Times use the configured server timezone; adjust to operational quiet hours and never overlap with other heavy jobs. Confirm actual execution history, notifications and failures rather than relying on the existence of schedules. Coolify native database/volume backups can be kept as independent recovery copies; avoid simultaneously scheduling competing heavy operations.
+9. After confirming a recovery drill, review `retention-plan`, explicitly set `PITMETRIC_BACKUP_ENABLE_RETENTION=1` and schedule `python3 /opt/pitmetric/backup.py retention-apply` weekly during a quiet period. The command performs a full data-integrity check before scoped expiration/pruning and always keeps the latest complete recovery point. It targets only complete snapshots for the configured stable host. Do not run with a different tag/host or a shared repository. Pending snapshots are excluded from this policy: investigate failed runs before manually deleting an identified incomplete snapshot. Monitor free space and repository growth.
+
+### Recovery validation
+
+CI creates a disposable MySQL database and test upload trees, generates an encrypted Restic snapshot, restores it into a separate directory, verifies the dump checksum, imports the dump into a distinct empty MySQL schema, checks data and media bytes, and tests wrong-key, missing-path, missing-database and scoped retention failures. CI uses a local encrypted repository with synthetic fixtures; it does not contact production or an actual S3 bucket. The production S3 connection, schedule and actual recovery drill must be verified by the operator.
+
+For an actual drill, choose a complete snapshot by its explicit ID. Restore into a **new private directory** in the backup runner with adequate space (never the live mounts), e.g. `restic restore SNAPSHOT_ID --target /work/drill-UNIQUE --verify`. Locate the encrypted snapshot's restored `manifest.json` and the payload directory. Check `sha256sum -c database.sql.sha256` within the payload directory. Import the SQL into a new isolated MySQL instance/schema, restore the media into isolated staging mounts, and configure the separately escrowed original application key only for that isolated environment. Verify application login, archived posts, private files and team isolation. Do not overwrite any live database or media as part of a drill. Record actual restore time, data loss window and results before enabling retention.
+
+The backup process does not activate itself on a Git push. Existing storage and the web process are unchanged. Deployment of the separate runner, credentials, schedule setup and initial successful off-server restore are operator actions.
+
+References: [Restic repositories and S3](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html), [Restic backup](https://restic.readthedocs.io/en/stable/040_backup.html), [Restic retention](https://restic.readthedocs.io/en/stable/060_forget.html), [MySQL mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html), [Coolify scheduled tasks](https://coolify.io/docs/core/automation/scheduled-tasks/overview).
+
 ## References
 
 - [Coolify Laravel deployment guide](https://coolify.io/docs/applications/laravel)
