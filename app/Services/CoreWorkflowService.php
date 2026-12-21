@@ -19,9 +19,9 @@ class CoreWorkflowService
      *     complete: bool
      * }
      */
-    public function snapshot(bool $eventsReady): array
+    public function snapshot(bool $eventsReady, ?bool $hasVehicle = null, ?bool $hasEvent = null): array
     {
-        $vehicleReady = Vehicle::query()
+        $vehicleReady = $hasVehicle ?? Vehicle::query()
             ->where('status', 'active')
             ->exists();
 
@@ -33,7 +33,7 @@ class CoreWorkflowService
 
         $configurationReady = $componentsReady && $this->hasAlignedConfiguration();
 
-        $eventReady = $configurationReady && $eventsReady && RaceEvent::query()->exists();
+        $eventReady = $configurationReady && $eventsReady && ($hasEvent ?? RaceEvent::query()->exists());
 
         $sessionReady = $configurationReady && Session::query()
             ->where('status', 'finalized')
@@ -89,12 +89,12 @@ class CoreWorkflowService
             ->whereHas('vehicle', fn ($query) => $query->whereNull('vehicles.deleted_at')->where('status', 'active'))
             ->with([
                 'vehicle.componentInstallations' => fn ($query) => $query->whereNull('removed_at'),
-                'versions' => fn ($query) => $query->orderByDesc('version_number')->with('components:id'),
+                'latestVersion.components:id',
             ])
             ->get();
 
         return $configurations->contains(function (Configuration $configuration): bool {
-            $latest = $configuration->versions->first();
+            $latest = $configuration->latestVersion;
 
             if ($latest === null) {
                 return false;

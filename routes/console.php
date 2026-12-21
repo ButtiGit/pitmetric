@@ -21,6 +21,9 @@ Artisan::command('pitmetric:prune-login-history', function () {
 
 Schedule::command('pitmetric:prune-login-history')->daily()->withoutOverlapping();
 
+Schedule::command('pitmetric:generate-operational-alerts')
+    ->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
+
 Schedule::call(function (): void {
     Cache::put('pitmetric:operations:scheduler-heartbeat', now()->timestamp, 180);
 })->name('pitmetric:scheduler-heartbeat')->everyMinute()->onOneServer();

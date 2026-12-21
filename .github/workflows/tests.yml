@@ -245,3 +245,6 @@ jobs:
 
       - name: Verify populated Pulse cards on MySQL
         run: php artisan test --compact tests/Feature/PulseMonitoringTest.php
+
+      - name: Verify dashboard queries and scheduled workspace alerts on MySQL
+        run: php artisan test --compact tests/Feature/DashboardTest.php tests/Feature/OperationalAlertsTest.php
