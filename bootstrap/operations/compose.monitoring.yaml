@@ -1,0 +1,14 @@
+# Standalone local Uptime Kuma. Access via SSH tunnel to port 3001.
+# No Docker socket, app storage, database credentials or public port.
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - uptime-data:/app/data
+volumes:
+  uptime-data:

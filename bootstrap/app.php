@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\OperationalReadinessController;
 use App\Http\Controllers\ResendWebhookController;
 use App\Http\Middleware\AuthenticateMobileToken;
 use App\Http\Middleware\EnsureDatabaseAccess;
@@ -11,6 +12,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Sentry\Laravel\Integration;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -20,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
+            Route::get('/health/ready', OperationalReadinessController::class)->name('health.ready');
             Route::post('/webhooks/resend', ResendWebhookController::class)
                 ->middleware('throttle:120,1')
                 ->name('webhooks.resend');
@@ -35,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        Integration::handles($exceptions);
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'details', 'message', 'code', 'recovery_code', 'two_factor_code']);
         $exceptions->respond(fn (Response $response) => app(SecureResponses::class)->protect(request(), $response));
         $exceptions->shouldRenderJsonWhen(
