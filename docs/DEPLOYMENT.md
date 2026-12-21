@@ -340,6 +340,8 @@ The web process stays Nginx/PHP-FPM only. Configure the following under Coolify 
 
 Before enabling the queue drain, make sure migrations are current and configure `QUEUE_CONNECTION=database`, `DB_QUEUE_RETRY_AFTER=90` (must exceed worker timeout), and shared `CACHE_STORE=database`. Do not run competing workers for this pilot. This is a bounded polling worker, not a continuously running Supervisor daemon; jobs exceeding the 30-second limit must use an appropriately configured dedicated worker before introducing them. Existing explicitly deferred login alerts retain their connection. The scheduler records a heartbeat every minute and enqueues a unique queue heartbeat every five minutes only for the database connection. In Studio > Checks and analytics run the site checks; scheduler and queue status report actual recent heartbeats, not merely configured environment variables. A missing heartbeat or skipped Coolify task needs investigation. The server-side tasks require manual creation and activation; deploying this code alone does not start them.
 
+The same Laravel scheduler generates operational alerts for active workspace members every five minutes. Dashboard and Control Center visits no longer generate alerts. If the scheduler stops, new alerts are delayed until it resumes. To run an immediate check, execute `php artisan pitmetric:generate-operational-alerts --no-interaction` in the application container; repeated runs do not recreate notifications for the same recipient and deadline. No additional scheduled task or worker is needed.
+
 ## Error tracking and availability (2.11–2.12)
 
 ### Sentry (optional, opt-in)

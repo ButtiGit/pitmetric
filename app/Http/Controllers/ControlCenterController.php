@@ -13,14 +13,12 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\AuditTrailService;
 use App\Services\DataHubService;
-use App\Services\OperationalNotificationService;
 use App\Services\ReadinessService;
 use App\Services\WorkspaceContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -46,13 +44,11 @@ class ControlCenterController extends Controller
     public function index(
         Request $request,
         WorkspaceContext $workspaceContext,
-        OperationalNotificationService $notifications,
         ReadinessService $readiness,
     ): View {
         $user = $this->user($request);
         Gate::forUser($user)->authorize('team-manage');
         $workspace = $workspaceContext->personal($user);
-        $notifications->generate($workspace);
 
         $filters = $request->validate([
             'action' => ['nullable', 'string', 'max:40'],
@@ -81,11 +77,10 @@ class ControlCenterController extends Controller
             ->withQueryString();
 
         $workspaceNotifications = $user->notifications()
+            ->where('data->workspace_id', (int) $workspace->getKey())
             ->latest()
             ->limit(100)
-            ->get()
-            ->filter(fn (DatabaseNotification $notification): bool => (int) ($notification->data['workspace_id'] ?? 0) === (int) $workspace->getKey())
-            ->values();
+            ->get();
 
         return view('control-center.index', [
             'workspace' => $workspace,
@@ -311,9 +306,8 @@ class ControlCenterController extends Controller
         $workspace = $workspaceContext->personal($user);
 
         $user->unreadNotifications()
-            ->get()
-            ->filter(fn (DatabaseNotification $notification): bool => (int) ($notification->data['workspace_id'] ?? 0) === (int) $workspace->getKey())
-            ->each(fn (DatabaseNotification $notification) => $notification->markAsRead());
+            ->where('data->workspace_id', (int) $workspace->getKey())
+            ->update(['read_at' => now()]);
 
         return to_route('control-center.index')->with('status', 'Operational alerts marked as read.');
     }

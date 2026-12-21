@@ -13,8 +13,8 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\CoreWorkflowService;
 use App\Services\MaintenanceHealthService;
-use App\Services\OperationalNotificationService;
 use App\Services\WorkspaceContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -26,7 +26,6 @@ class DashboardController extends Controller
         WorkspaceContext $workspaceContext,
         CoreWorkflowService $coreWorkflow,
         MaintenanceHealthService $healthService,
-        OperationalNotificationService $operationalNotifications,
     ): View {
         $user = $request->user();
 
@@ -40,8 +39,7 @@ class DashboardController extends Controller
         $eventsReady = $domainReady && $workspaceContext->isEventsReady();
 
         if ($baseReady) {
-            $workspace = $workspaceContext->personal($user);
-            $operationalNotifications->generate($workspace);
+            $workspaceContext->personal($user);
         }
 
         $vehicleCount = $baseReady ? Vehicle::query()->where('status', 'active')->count() : 0;
@@ -49,7 +47,8 @@ class DashboardController extends Controller
         $configurationCount = $domainReady ? Configuration::query()->where('status', 'active')->count() : 0;
         $sessionCount = $domainReady ? Session::query()->count() : 0;
         $maintenanceCount = $domainReady ? MaintenanceRecord::query()->count() : 0;
-        $workflowSnapshot = $domainReady ? $coreWorkflow->snapshot($eventsReady) : null;
+        $eventCount = $eventsReady ? RaceEvent::query()->count() : 0;
+        $workflowSnapshot = $domainReady ? $coreWorkflow->snapshot($eventsReady, $vehicleCount > 0, $eventCount > 0) : null;
         $maintenanceSummary = [
             'ok' => 0,
             'due_soon' => 0,
@@ -60,11 +59,10 @@ class DashboardController extends Controller
         $monthExpenseCents = 0;
         $lastSession = null;
         $focusEvent = null;
-        $eventCount = 0;
 
         if ($domainReady) {
             $schedules = MaintenanceSchedule::query()
-                ->with(['tracker.component', 'tracker.metric'])
+                ->with('tracker')
                 ->where('is_active', true)
                 ->get();
             $maintenanceSummary = $healthService->snapshot($schedules)['summary'];
@@ -72,27 +70,22 @@ class DashboardController extends Controller
                 ->whereBetween('occurred_at', [now()->startOfMonth(), now()->endOfMonth()])
                 ->sum('amount_cents');
             $lastSession = Session::query()
-                ->with(['vehicle', 'configurationVersion.configuration', 'circuitLayout.circuit', 'usageValues.metric', 'raceEvent'])
+                ->with(['vehicle', 'configurationVersion.configuration', 'circuitLayout.circuit', 'raceEvent'])
                 ->latest('started_at')
                 ->latest('id')
                 ->first();
         }
 
         if ($eventsReady) {
-            $eventCount = RaceEvent::query()->count();
             $focusEvent = RaceEvent::query()
                 ->with(['circuitLayout.circuit'])
                 ->withCount(['entries', 'sessions', 'tasks'])
-                ->where('status', 'active')
+                ->where(fn (Builder $query) => $query->where('status', 'active')
+                    ->orWhere(fn (Builder $planned) => $planned->where('status', 'planned')
+                        ->where('end_date', '>=', today()->toDateString())))
+                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', ['active'])
                 ->orderBy('start_date')
-                ->first();
-
-            $focusEvent ??= RaceEvent::query()
-                ->with(['circuitLayout.circuit'])
-                ->withCount(['entries', 'sessions', 'tasks'])
-                ->where('status', 'planned')
-                ->whereDate('end_date', '>=', today())
-                ->orderBy('start_date')
+                ->orderBy('id')
                 ->first();
         }
 
