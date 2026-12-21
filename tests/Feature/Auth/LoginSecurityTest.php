@@ -2,7 +2,10 @@
 
 use App\Models\User;
 use App\Notifications\UnrecognizedLoginNotification;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Laravel\Fortify\LoginRateLimiter;
 use PragmaRX\Google2FA\Google2FA;
 
 test('a successful browser sign-in from an unknown context alerts the account owner', function () {
@@ -101,4 +104,20 @@ test('security notification contains a review link and no raw device identifiers
     expect($mail->subject)->toBe('Avviso di sicurezza PitMetric: nuovo accesso')
         ->and($mail->actionUrl)->toBe(route('security.edit'))
         ->and($mail->introLines)->toContain('Indirizzo di rete: 192.0.2.10');
+});
+
+test('the application login limiter uses the resolved Fortify account key', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $limiter = RateLimiter::limiter('login');
+    $request = Request::create('/login', 'POST', ['email' => $user->email]);
+    $variant = Request::create('/login', 'POST', ['email' => strtoupper($user->email)]);
+    $another = Request::create('/login', 'POST', ['email' => $other->email]);
+
+    $key = $limiter($request)->key;
+
+    expect($key)->toBe(app(LoginRateLimiter::class)->throttleKeyFor($request))
+        ->and($key)->toBe('user:'.$user->getAuthIdentifier().'|'.$request->ip())
+        ->and($limiter($variant)->key)->toBe($key)
+        ->and($limiter($another)->key)->not->toBe($key);
 });

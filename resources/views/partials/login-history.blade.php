@@ -2,7 +2,7 @@
 
 <section class="mt-8 space-y-4 border-t border-pm-border pt-6" aria-labelledby="login-history-heading">
     <div>
-        <flux:heading id="login-history-heading">{{ __('Login history') }}</flux:heading>
+        <h2 id="login-history-heading" class="font-medium text-pm-text">{{ __('Login history') }}</h2>
         <flux:text>{{ __('Last 50 successful sign-ins in the past 90 days. The history does not store raw IP addresses or device identifiers.') }}</flux:text>
     </div>
 
