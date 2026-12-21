@@ -17,6 +17,12 @@ const test = base.extend({
 
 test('PWA restores records offline and sends the same UUID only on explicit sync or login', async ({ page, context, request, browserName }) => {
   const errors = [];
+  await page.addInitScript(() => {
+    window.pitmetricCspViolations = [];
+    document.addEventListener('securitypolicyviolation', event => {
+      if (event.disposition === 'enforce') window.pitmetricCspViolations.push(event.effectiveDirective);
+    });
+  });
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
     if (message.type() === 'error' && message.text().includes('TypeError')) errors.push(message.text());
@@ -24,7 +30,10 @@ test('PWA restores records offline and sends the same UUID only on explicit sync
   await request.post('/__test/reset');
   const sent = async () => (await request.get('/__test/operations')).json();
 
-  await page.goto('/mobile/');
+  const initial = await page.goto('/mobile/');
+  const policy = initial.headers()['content-security-policy'];
+  expect(policy).toContain("object-src 'none'");
+  expect(policy).toContain('https://api.librewxr.net');
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
@@ -57,8 +66,10 @@ test('PWA restores records offline and sends the same UUID only on explicit sync
   await expect(page.locator('.lap-list-row').getByText('Da inviare', { exact: false })).toBeVisible();
   expect(await sent()).toHaveLength(0);
 
+  expect(await page.evaluate(() => window.pitmetricCspViolations)).toEqual([]);
   const reopened = await page.reload();
   expect(reopened.fromServiceWorker()).toBe(true);
+  expect(reopened.headers()['content-security-policy']).toBe(policy);
   await page.getByRole('tab', { name: 'Timer' }).click();
   await expect(page.getByText('0:51.234', { exact: true }).first()).toBeVisible();
   expect(await sent()).toHaveLength(0);
@@ -76,6 +87,7 @@ test('PWA restores records offline and sends the same UUID only on explicit sync
   await page.getByRole('tab', { name: 'Timer' }).click();
   await expect(page.getByText('0:51.234', { exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
+  expect(await page.evaluate(() => window.pitmetricCspViolations)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
