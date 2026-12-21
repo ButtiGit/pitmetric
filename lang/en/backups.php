@@ -5,6 +5,13 @@ return [
     'overview' => 'Encrypted copies of the database, documents, photos and videos. This page never restores the production database.',
     'risk' => 'Local copies do not protect against server loss. Download an encrypted archive regularly and keep its password separately.',
     'offline' => 'The dedicated backup volume is not configured yet. Complete the server setup.',
+    'storage' => [
+        'missing' => 'The dedicated backup volume is not mounted. Check the Directory Mount in Coolify.',
+        'invalid' => 'The backup volume path is invalid. Check the server configuration.',
+        'unsafe' => 'The backup path is unsafe: use a dedicated directory without symlinks or overlap with public or private application files.',
+        'permissions' => 'The backup directory permits group or other-user access. Restrict its permissions to 0700.',
+        'not_writable' => 'The backup volume is not writable by the PitMetric user. Check ownership and permissions on the server.',
+    ],
     'waiting' => 'Waiting for the backup service to report its first status.',
     'stale' => 'The service has not updated its status in the last 10 minutes. Check the scheduled process on the server.',
     'queued' => 'Request recorded. The backup service will process it in the background.',

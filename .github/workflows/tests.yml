@@ -47,6 +47,9 @@ jobs:
           node --check public/game_assets/game_dev_data.js
           node --check public/game_assets/game_dev.js
 
+      - name: Verify backup exchange startup permission repair
+        run: node --test tests/operations/test_backup_permissions.mjs
+
       - name: Validate Formula Lab simulation
         run: npm run test:formula-lab
 

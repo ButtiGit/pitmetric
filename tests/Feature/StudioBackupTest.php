@@ -61,3 +61,18 @@ test('uploads are bounded, sequential and queued only after the final byte', fun
     expect(json_decode(file_get_contents($this->exchange.'/request.json'), true)['state'])->toBe('queued');
     $this->get(route('studio.backups.download', $id))->assertNotFound();
 });
+
+test('backup portal distinguishes unsafe permissions and missing storage without queuing a job', function () {
+    $admin = User::factory()->withTwoFactor()->create(['email' => 'backup@pitmetric.test']);
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+    chmod($this->exchange, 0777);
+    $this->get(route('studio.backups.index'))->assertOk()->assertSee(__('backups.storage.permissions'));
+    $this->post(route('studio.backups.store'))->assertServiceUnavailable();
+    expect(file_exists($this->exchange.'/request.json'))->toBeFalse();
+
+    chmod($this->exchange, 0700);
+    $this->get(route('studio.backups.index'))->assertOk()->assertDontSee(__('backups.storage.permissions'));
+    config()->set('pitmetric.backup_exchange', $this->exchange.'/missing');
+    $this->get(route('studio.backups.index'))->assertOk()->assertSee(__('backups.storage.missing'));
+    $this->post(route('studio.backups.store'))->assertServiceUnavailable();
+});

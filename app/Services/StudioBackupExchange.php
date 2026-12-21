@@ -13,23 +13,43 @@ final class StudioBackupExchange
 
     public function directory(): ?string
     {
+        return $this->inspectDirectory()['directory'];
+    }
+
+    /** @return array{directory: ?string, issue: ?string} */
+    private function inspectDirectory(): array
+    {
         $configured = config('pitmetric.backup_exchange');
-        if (! is_string($configured) || ! str_starts_with($configured, '/') || is_link($configured) || ! is_dir($configured) || ! is_writable($configured)) {
-            return null;
+        if (! is_string($configured) || ! str_starts_with($configured, '/')) {
+            return ['directory' => null, 'issue' => 'invalid'];
+        }
+
+        clearstatcache(true, $configured);
+        if (is_link($configured)) {
+            return ['directory' => null, 'issue' => 'unsafe'];
+        }
+        if (! is_dir($configured)) {
+            return ['directory' => null, 'issue' => 'missing'];
         }
         $directory = realpath($configured);
         $permissions = fileperms($configured);
-        if ($directory === false || $permissions === false || ($permissions & 0077) !== 0) {
-            return null;
+        if ($directory === false || $permissions === false) {
+            return ['directory' => null, 'issue' => 'invalid'];
         }
         foreach ([public_path(), storage_path('app/public'), storage_path('app/private')] as $source) {
             $source = realpath($source) ?: $source;
             if ($directory === $source || str_starts_with($directory.'/', $source.'/') || str_starts_with($source.'/', $directory.'/')) {
-                return null;
+                return ['directory' => null, 'issue' => 'unsafe'];
             }
         }
+        if (($permissions & 0077) !== 0) {
+            return ['directory' => null, 'issue' => 'permissions'];
+        }
+        if (! is_writable($directory)) {
+            return ['directory' => null, 'issue' => 'not_writable'];
+        }
 
-        return $directory;
+        return ['directory' => $directory, 'issue' => null];
     }
 
     /** @return array<string, mixed>|null */
@@ -86,9 +106,10 @@ final class StudioBackupExchange
     /** @return array<string, mixed> */
     public function overview(): array
     {
-        $directory = $this->directory();
+        $inspection = $this->inspectDirectory();
+        $directory = $inspection['directory'];
         if ($directory === null) {
-            return ['ready' => false, 'catalog' => null, 'request' => null, 'result' => null, 'archives' => []];
+            return ['ready' => false, 'storage_issue' => $inspection['issue'], 'catalog' => null, 'request' => null, 'result' => null, 'archives' => []];
         }
         $archives = [];
         foreach (glob($directory.'/archive-*.json') ?: [] as $path) {
@@ -101,7 +122,7 @@ final class StudioBackupExchange
         }
         usort($archives, fn (array $a, array $b): int => (int) $b['created_at'] <=> (int) $a['created_at']);
 
-        return ['ready' => true, 'catalog' => $this->read($directory.'/catalog.json'), 'request' => $this->read($directory.'/request.json'), 'result' => $this->read($directory.'/result.json'), 'archives' => $archives];
+        return ['ready' => true, 'storage_issue' => null, 'catalog' => $this->read($directory.'/catalog.json'), 'request' => $this->read($directory.'/request.json'), 'result' => $this->read($directory.'/result.json'), 'archives' => $archives];
     }
 
     /** @return array<string, mixed>|null */
