@@ -93,6 +93,11 @@ class AccountSessionService
         abort_if($revoked === 0, 404);
     }
 
+    public function revokeAllMobileSessions(User $user): void
+    {
+        $this->mobileQuery($user)->update(['revoked_at' => now()]);
+    }
+
     private function browserQuery(User $user): Builder
     {
         $connection = config('session.connection');
@@ -122,7 +127,7 @@ class AccountSessionService
         return hash('sha256', $id);
     }
 
-    private function browserLabel(string $userAgent): string
+    public function browserLabel(string $userAgent): string
     {
         $browser = match (true) {
             Str::contains($userAgent, ['Edg/', 'EdgiOS/', 'EdgA/']) => 'Edge',

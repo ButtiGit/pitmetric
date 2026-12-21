@@ -24,6 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware(['password.confirm', 'throttle:10,1'])->prefix('settings/security/devices')->name('security.devices.')->group(function () {
         Route::delete('browsers/others', [AccountSessionController::class, 'destroyOtherBrowsers'])->name('browsers.others');
         Route::delete('browsers/{deviceKey}', [AccountSessionController::class, 'destroyBrowser'])->where('deviceKey', '[a-f0-9]{64}')->name('browsers.destroy');
+        Route::delete('mobile/all', [AccountSessionController::class, 'destroyAllMobile'])->name('mobile.all');
         Route::delete('mobile/{tokenId}', [AccountSessionController::class, 'destroyMobile'])->whereNumber('tokenId')->name('mobile.destroy');
     });
 });

@@ -30,6 +30,13 @@ class AccountSessionController extends Controller
         return to_route('security.edit')->with('device_status', __('Mobile device disconnected.'));
     }
 
+    public function destroyAllMobile(Request $request, AccountSessionService $sessions): RedirectResponse
+    {
+        $sessions->revokeAllMobileSessions($this->authenticatedUser($request));
+
+        return to_route('security.edit')->with('device_status', __('All mobile devices disconnected.'));
+    }
+
     private function authenticatedUser(Request $request): User
     {
         $user = $request->user();

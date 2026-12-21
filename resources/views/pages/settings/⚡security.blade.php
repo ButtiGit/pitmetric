@@ -2,6 +2,7 @@
 
 use App\Concerns\PasswordValidationRules;
 use App\Models\User;
+use App\Services\AccountLoginHistoryService;
 use App\Services\AccountSessionService;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -45,6 +46,16 @@ new #[Title('Security settings')] class extends Component {
         ];
     }
 
+    #[Computed]
+    public function loginHistory(): array
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+        $history = app(AccountLoginHistoryService::class);
+
+        return ['available' => $history->available(), 'events' => $history->recent($user)];
+    }
+
     /**
      * Update the password for the currently authenticated user.
      */
@@ -79,6 +90,23 @@ new #[Title('Security settings')] class extends Component {
     <flux:heading class="sr-only">{{ __('Security settings') }}</flux:heading>
 
     <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
+        @php($securityUser = auth()->user())
+        @php($devices = $this->connectedDevices)
+        <section class="mt-6 grid gap-3 sm:grid-cols-3" aria-label="{{ __('Account security overview') }}">
+            <div class="rounded-xl border border-pm-border bg-pm-surface p-4">
+                <flux:text>{{ __('MFA status') }}</flux:text>
+                <p class="mt-1 font-bold {{ $securityUser->hasEnabledTwoFactorAuthentication() ? 'text-pm-success' : 'text-pm-text' }}">{{ $securityUser->hasEnabledTwoFactorAuthentication() ? __('Enabled') : __('Not enabled') }}</p>
+            </div>
+            <div class="rounded-xl border border-pm-border bg-pm-surface p-4">
+                <flux:text>{{ __('Browser sessions') }}</flux:text>
+                <p class="mt-1 font-bold text-pm-text">{{ $devices['supports_browser'] ? count($devices['browser']) : __('Not available') }}</p>
+            </div>
+            <div class="rounded-xl border border-pm-border bg-pm-surface p-4">
+                <flux:text>{{ __('Mobile devices') }}</flux:text>
+                <p class="mt-1 font-bold text-pm-text">{{ $devices['mobile']->count() }}</p>
+            </div>
+        </section>
+
         <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
             <flux:input
                 wire:model="current_password"
@@ -117,6 +145,7 @@ new #[Title('Security settings')] class extends Component {
 
         @include('partials.two-factor-settings')
         @include('partials.connected-devices')
+        @include('partials.login-history')
     </x-pages::settings.layout>
 
 </section>

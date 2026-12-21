@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'mobile/**'
+      - '.github/workflows/mobile.yml'
       - 'nixpacks.toml'
       - 'app/Http/Controllers/MobileAppController.php'
       - 'app/Http/Middleware/AuthenticateMobileToken.php'
@@ -13,13 +14,32 @@ on:
       - 'database/migrations/*mobile_app_tables.php'
   push:
     branches: [main]
-    paths: ['mobile/**', 'nixpacks.toml']
+    paths: ['mobile/**', 'nixpacks.toml', '.github/workflows/mobile.yml']
 
 permissions:
   contents: read
 
 jobs:
+  audit-mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+      - name: Audit production dependencies
+        run: npm audit --package-lock-only --omit=dev --json
+      - name: Audit all locked dependencies
+        if: always()
+        run: npm audit --package-lock-only --json
+
   build-mobile:
+    needs: audit-mobile
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -29,12 +49,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
+      - run: npm ci
       - run: npm run test:pwa
       - run: npm run build
       - run: npm run build:pwa
 
   pwa-browser:
+    needs: audit-mobile
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +63,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - run: npm --prefix mobile install
+      - run: npm --prefix mobile ci
       - run: npm --prefix mobile run build:pwa
         env:
           VITE_PITMETRIC_API_URL: http://127.0.0.1:4174/api/mobile

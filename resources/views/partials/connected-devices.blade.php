@@ -67,5 +67,12 @@
         @empty
             <flux:text>{{ __('No connected mobile devices.') }}</flux:text>
         @endforelse
+        @if ($devices['mobile']->isNotEmpty())
+            <form method="POST" action="{{ route('security.devices.mobile.all') }}" x-data x-on:submit="if (! window.confirm(@js(__('Disconnect every mobile device?')))) $event.preventDefault()">
+                @csrf
+                @method('DELETE')
+                <flux:button type="submit" variant="danger" class="w-full sm:w-auto">{{ __('Disconnect all mobile devices') }}</flux:button>
+            </form>
+        @endif
     </div>
 </section>

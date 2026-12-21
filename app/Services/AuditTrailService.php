@@ -67,6 +67,7 @@ class AuditTrailService
         ?string $subjectLabel = null,
         ?array $before = null,
         ?array $after = null,
+        bool $includeRequestMetadata = true,
     ): void {
         $this->write(
             $workspaceId,
@@ -76,6 +77,7 @@ class AuditTrailService
             $subjectLabel,
             $before,
             $after,
+            $includeRequestMetadata,
         );
     }
 
@@ -114,6 +116,7 @@ class AuditTrailService
         ?string $subjectLabel,
         ?array $before,
         ?array $after,
+        bool $includeRequestMetadata = true,
     ): void {
         if (! Schema::hasTable('audit_logs')) {
             return;
@@ -128,12 +131,12 @@ class AuditTrailService
             'action' => Str::limit($action, 40, ''),
             'subject_type' => $subjectType,
             'subject_id' => $subjectId,
-            'subject_label' => $subjectLabel,
+            'subject_label' => $subjectLabel === null ? null : Str::limit($subjectLabel, 180, ''),
             'before_values' => $before,
             'after_values' => $after,
             'route' => $request?->route()?->getName(),
-            'ip_address' => $request?->ip(),
-            'user_agent' => Str::limit((string) $request?->userAgent(), 500, ''),
+            'ip_address' => $includeRequestMetadata ? $request?->ip() : null,
+            'user_agent' => $includeRequestMetadata ? Str::limit((string) $request?->userAgent(), 500, '') : null,
         ]);
     }
 

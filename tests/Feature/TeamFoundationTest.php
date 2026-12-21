@@ -245,3 +245,54 @@ test('a revoked invitation cannot activate database access or create a membershi
         ->and($member->fresh()->hasDatabaseAccess())->toBeFalse()
         ->and($member->workspaces()->exists())->toBeFalse();
 });
+
+test('demoting or suspending a manager revokes their pending invitations only in the selected team', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $manager = User::factory()->withDatabaseAccess()->create();
+    $invitee = User::factory()->create();
+    $team = $owner->workspaces()->firstOrFail();
+    $otherTeam = $manager->workspaces()->firstOrFail();
+    $team->users()->attach($manager, ['role' => 'manager', 'status' => 'active', 'joined_at' => now()]);
+    $invite = TeamInvitation::create(['workspace_id' => $team->id, 'invited_by' => $manager->id, 'email' => $invitee->email, 'role' => 'viewer', 'status' => 'pending', 'expires_at' => now()->addDays(7)]);
+    $otherInvite = TeamInvitation::create(['workspace_id' => $otherTeam->id, 'invited_by' => $manager->id, 'email' => $invitee->email, 'role' => 'viewer', 'status' => 'pending', 'expires_at' => now()->addDays(7)]);
+    $url = URL::temporarySignedRoute('team.invitations.accept', $invite->expires_at, ['teamInvitation' => $invite]);
+
+    $this->actingAs($owner)->patch(route('team.members.update', $manager), ['role' => 'viewer', 'status' => 'active'])
+        ->assertRedirect(route('team.index'));
+
+    expect($invite->fresh()->status)->toBe('revoked')->and($otherInvite->fresh()->status)->toBe('pending');
+    $this->assertDatabaseHas('audit_logs', ['workspace_id' => $team->id, 'user_id' => $owner->id, 'action' => 'team.membership.updated', 'subject_id' => $manager->id, 'ip_address' => null]);
+    $this->get(route('team.index'))->assertOk()->assertSee('Team security')->assertSee('Membership updated');
+    $this->actingAs($invitee)->get($url)->assertSessionHasErrors('invitation');
+    expect($invitee->workspaces()->exists())->toBeFalse();
+
+    $this->actingAs($manager)->post(route('team.switch', $team));
+    $this->get(route('team.index'))->assertOk()->assertDontSee('Recent security activity')->assertDontSee('Membership updated');
+});
+
+test('a pending signed invitation is unusable when its issuer no longer has management authority', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $manager = User::factory()->withDatabaseAccess()->create();
+    $invitee = User::factory()->create();
+    $team = $owner->workspaces()->firstOrFail();
+    $team->users()->attach($manager, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+    $invite = TeamInvitation::create(['workspace_id' => $team->id, 'invited_by' => $manager->id, 'email' => $invitee->email, 'role' => 'viewer', 'status' => 'pending', 'expires_at' => now()->addDays(7)]);
+
+    $url = URL::temporarySignedRoute('team.invitations.accept', $invite->expires_at, ['teamInvitation' => $invite]);
+    $this->actingAs($invitee)->get($url)->assertSessionHasErrors('invitation');
+    expect($invitee->workspaces()->exists())->toBeFalse();
+});
+
+test('team security activity and invitation links are not exposed across teams or to viewers', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $other = User::factory()->withDatabaseAccess()->create();
+    $viewer = User::factory()->withDatabaseAccess()->create();
+    $team = $owner->workspaces()->firstOrFail();
+    $team->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+
+    $this->actingAs($owner)->post(route('team.invitations.store'), ['email' => 'secret-invite@example.test', 'role' => 'driver'])->assertRedirect(route('team.index'));
+    $this->get(route('team.index'))->assertOk()->assertSee('Invitation created')->assertSee('secret-invite@example.test');
+    $this->actingAs($other)->get(route('team.index'))->assertOk()->assertDontSee('secret-invite@example.test');
+    $this->actingAs($viewer)->post(route('team.switch', $team));
+    $this->get(route('team.index'))->assertOk()->assertDontSee('secret-invite@example.test')->assertDontSee('Recent security activity');
+});

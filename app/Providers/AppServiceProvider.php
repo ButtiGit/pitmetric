@@ -27,6 +27,7 @@ use App\Models\UsageBatch;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Policies\WorkspaceOwnedPolicy;
+use App\Services\AccountLoginHistoryService;
 use App\Services\LoginSecurityService;
 use App\Services\TrackCaptureContextService;
 use App\Services\WorkspaceContext;
@@ -96,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
                 $event->user->recordSuccessfulLogin();
 
                 if ($event->guard === 'web') {
+                    app(AccountLoginHistoryService::class)->record($event->user, request());
                     app(LoginSecurityService::class)->notifyIfUnrecognized($event->user, request());
                 }
             }

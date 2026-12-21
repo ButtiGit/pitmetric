@@ -30,9 +30,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Audit locked mobile dependencies
+        working-directory: mobile
+        run: npm audit --package-lock-only
+
       - name: Install mobile dependencies
         working-directory: mobile
-        run: npm install
+        run: npm ci
 
       - name: Build Ionic application
         working-directory: mobile
