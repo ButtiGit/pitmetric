@@ -79,6 +79,10 @@ test('a pulse livewire snapshot stops working after administrative access is rev
 
     $this->postJson(app('livewire')->getUpdateUri(), $payload, ['X-Livewire' => 'true'])->assertOk();
 
+    $this->withSession(['auth.password_confirmed_at' => time() - 86400])
+        ->postJson(app('livewire')->getUpdateUri(), $payload, ['X-Livewire' => 'true'])->assertStatus(423);
+
+    $this->withSession(['auth.password_confirmed_at' => time()]);
     config()->set('pitmetric.backup_admin_emails', []);
     $this->postJson(app('livewire')->getUpdateUri(), $payload, ['X-Livewire' => 'true'])->assertForbidden();
 });

@@ -42,8 +42,12 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Pulse\Entry;
+use Laravel\Pulse\Livewire\Card;
+use Laravel\Pulse\Livewire\PeriodSelector;
 use Laravel\Pulse\Pulse;
 use Laravel\Pulse\Value;
+use Livewire\Component as LivewireComponent;
+use Livewire\LivewireManager;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -98,6 +102,26 @@ class AppServiceProvider extends ServiceProvider
             && filled($user->two_factor_secret) && $user->two_factor_confirmed_at !== null);
         $this->app->booted(function (): void {
             Gate::define('viewPulse', fn (User $user): bool => $user->hasVerifiedEmail() && $user->can('manage-backups'));
+
+            // Reauthorize the component itself, even when Livewire has cached
+            // the original route middleware or the snapshot was opened earlier.
+            $authorizePulseComponent = function (LivewireComponent $component): void {
+                if (! $component instanceof Card && ! $component instanceof PeriodSelector) {
+                    return;
+                }
+
+                Gate::authorize('viewPulse');
+
+                $confirmedAt = request()->hasSession() ? request()->session()->get('auth.password_confirmed_at') : null;
+                $now = now()->timestamp;
+
+                abort_unless(is_int($confirmedAt) && $confirmedAt <= $now
+                    && $now - $confirmedAt <= (int) config('auth.password_timeout', 10800), 423, 'Password confirmation required.');
+            };
+
+            $livewire = app(LivewireManager::class);
+            $livewire->listen('mount', $authorizePulseComponent);
+            $livewire->listen('hydrate', $authorizePulseComponent);
 
             app(Pulse::class)->filter(fn (Entry|Value $entry): bool => in_array($entry->type, [
                 'cpu', 'memory', 'system', 'queued', 'processing', 'processed', 'released', 'failed',
