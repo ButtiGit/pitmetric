@@ -37,7 +37,7 @@ final class InfrastructureCheckCommand extends Command
 
                 return self::FAILURE;
             }
-            $now = now()->timestamp;
+            $now = now()->getTimestamp();
             $created = $alerts->record($diagnostics->infrastructure(), $now);
             $alerts->prune($now);
             $delivered = $alerts->deliver($now);
