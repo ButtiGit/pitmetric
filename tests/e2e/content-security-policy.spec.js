@@ -63,7 +63,7 @@ test('login and a real Livewire profile submission work under enforced CSP', asy
         await page.locator('input[name="password"]').fill('PitMetric-E2E-2026!');
         await page.locator('[data-test="confirm-password-button"]').click();
     }
-    await expect(page.locator('#login-history-heading')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Login history|Cronologia accessi/i })).toBeVisible();
     await expect(page.getByText('Chrome', { exact: false }).last()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(await page.evaluate(() => window.pitmetricCspViolations)).toEqual([]);
