@@ -51,8 +51,8 @@ jobs:
       - name: Validate Formula Lab simulation
         run: npm run test:formula-lab
 
-      - name: Verify Pulse refresh error handling
-        run: node --test tests/js/pulse-recovery.test.js
+      - name: Verify browser modules and production asset separation
+        run: node --test tests/js/*.test.js
 
       - name: Run CI Checks
         id: code_checks

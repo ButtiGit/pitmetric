@@ -1,5 +1,5 @@
 <x-crud-modal id="championship-import" :title="__('championship.import')" :trigger="__('championship.import')" size="max-w-4xl">
-    <div data-pm-championship-import>
+    <div data-pm-championship-import data-import-load-error="{{ __('championship.wizard.network_error') }}">
         <script type="application/json" data-import-config>{!! \Illuminate\Support\Js::encode([
             'csrf' => csrf_token(),
             'urls' => ['upload' => route('championships.imports.upload', $championship), 'preview' => route('championships.imports.preview', $championship), 'confirm' => route('championships.imports.confirm', $championship)],
@@ -12,7 +12,7 @@
             <h3 class="font-bold text-pm-text" tabindex="-1">{{ __('championship.wizard.file') }}</h3>
             <label class="grid gap-2"><span class="pm-label">{{ __('championship.wizard.kind') }}</span><select class="pm-input" name="kind">@foreach (['participants','rounds','results','scoring'] as $kind)<option value="{{ $kind }}">{{ __('championship.'.$kind) }}</option>@endforeach</select></label>
             <label class="grid gap-2"><span class="pm-label">{{ __('championship.wizard.file') }}</span><input class="pm-input" type="file" name="file" accept=".xlsx,.csv,.tsv" required></label><p class="text-xs leading-6 text-pm-muted">{{ __('championship.wizard.file_help') }}</p>
-            <button class="pm-race-button" type="submit">{{ __('championship.wizard.upload') }}</button>
+            <button class="pm-race-button" type="submit" disabled>{{ __('championship.wizard.upload') }}</button>
         </form>
         <form data-import-step="1" data-import-map hidden class="space-y-4">
             <h3 class="font-bold text-pm-text" tabindex="-1">{{ __('championship.wizard.mapping') }}</h3>

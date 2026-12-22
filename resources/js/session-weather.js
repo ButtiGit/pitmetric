@@ -1,6 +1,6 @@
 import '../../mobile/src/weather-radar.mjs';
 
-function initializeSessionWeather() {
+export function initializeSessionWeather() {
     for (const button of document.querySelectorAll('[data-pm-weather-gps]')) {
         if (button.dataset.pmWeatherInitialized) continue;
         button.dataset.pmWeatherInitialized = 'true';
@@ -46,7 +46,3 @@ function initializeSessionWeather() {
         });
     }
 }
-
-document.addEventListener('DOMContentLoaded', initializeSessionWeather);
-document.addEventListener('livewire:navigated', initializeSessionWeather);
-if (document.readyState !== 'loading') initializeSessionWeather();

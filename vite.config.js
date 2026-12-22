@@ -11,6 +11,8 @@ export default defineConfig({
                 'resources/js/public.js',
                 'resources/js/pulse-recovery.js',
                 'resources/css/print.css',
+                'resources/css/in-pista.css',
+                'resources/css/weekend-report.css',
             ],
             refresh: true,
             fonts: [

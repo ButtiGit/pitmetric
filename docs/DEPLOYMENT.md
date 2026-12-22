@@ -146,6 +146,19 @@ Application-image rollback does not reverse database changes. Do not run `migrat
 - Keep Coolify's public domain and `APP_URL` aligned. Previously issued absolute signed links remain bound to the hostname used when generated; rebuild the configuration cache and request a new link after changing domains.
 - Start with the limits in `nixpacks.toml`, monitor PHP-FPM memory/CPU use and request latency, and adjust only from observed beta traffic.
 
+### PHP-FPM and OPcache baseline
+
+The pool retains eight maximum children, starts two, and recycles workers after 500 requests. Worker creation is capped at four per spawn cycle. `bootstrap/operations/php-performance.ini` reserves 192 MB of shared OPcache, including a 16 MB interned-string buffer, and allows 20,000 cached script entries; timestamp validation stays enabled and JIT stays disabled. The CLI cache stays disabled. Existing upload limits and the Nixpacks start process are unchanged.
+
+The build validates that both PHP and PHP-FPM load the intended configuration; do not override `PHP_INI_SCAN_DIR` in Coolify without preserving the default extension scan directories and the application directory. In the deployed application terminal, verify the effective FPM configuration without printing the entire PHP environment:
+
+```sh
+php-fpm -i | grep -E '^opcache\.(enable|memory_consumption|interned_strings_buffer|max_accelerated_files|validate_timestamps|revalidate_freq|jit_buffer_size) =>'
+```
+
+This is a conservative starting configuration, not a measured capacity improvement. After deployment, compare normal and peak memory use (including MySQL and Coolify), latency and error rates in Pulse and Sentry before adjusting worker counts. Do not increase the pool simply because requests queue; investigate database and external-service latency first.
+
+
 ## Browser security policy (roadmap 1.15)
 
 The application now enforces a Content-Security-Policy on HTML documents. The localized marketing site loads scripts only from its own origin; inline executable code and dynamic evaluation are not allowed there. Navigation between marketing and authentication pages must use a document navigation, not a Livewire client-side transition, so the destination policy takes effect.

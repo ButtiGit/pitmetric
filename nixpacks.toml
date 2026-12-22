@@ -5,6 +5,8 @@
 PORT = "80"
 NIXPACKS_PHP_ROOT_DIR = "/app/public"
 NIXPACKS_PHP_FALLBACK_PATH = "/index.php"
+# An empty scan-directory entry preserves PHP's compiled-in extension configuration.
+PHP_INI_SCAN_DIR = ":/app/bootstrap/operations"
 
 [phases.setup]
 # Includes PHP 8.4.29: December 17, 2026 security release (including critical CVEs).
@@ -15,6 +17,8 @@ nixpkgsArchive = "437058a7e4d6b232283cfcb3c38f81b7b1f94691"
 cmds = [
     "php -r 'if (PHP_VERSION_ID < 80429 || PHP_VERSION_ID >= 80500) { fwrite(STDERR, \"PHP 8.4.29 or a newer 8.4 security release is required.\\n\"); exit(1); }'",
     "composer check-platform-reqs --no-dev",
+    "php -r 'if (! extension_loaded(\"Zend OPcache\") || (int) ini_get(\"opcache.memory_consumption\") !== 192) { fwrite(STDERR, \"PitMetric OPcache configuration was not loaded.\\n\"); exit(1); }'",
+    "php-fpm -i | grep -E '^opcache.memory_consumption => 192 => 192$' >/dev/null",
     "npm run build",
     "npm --prefix mobile ci --include=dev --no-fund",
     "npm --prefix mobile run build:pwa",
@@ -72,6 +76,8 @@ pm.start_servers = 2
 pm.min_spare_servers = 1
 pm.max_spare_servers = 4
 pm.max_requests = 500
+; Limit simultaneous worker starts on the shared two-core host.
+pm.max_spawn_rate = 4
 clear_env = no
 catch_workers_output = yes
 security.limit_extensions = .php
