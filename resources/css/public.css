@@ -1,9 +1,12 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import './public-site.css';
 @import './home-editorial.css';
 
 @source '../views/layouts/public.blade.php';
 @source '../views/public/**/*.blade.php';
+@source not '../views/public/demo.blade.php';
+@source '../js/public.js';
+@source '../js/public-site.js';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';

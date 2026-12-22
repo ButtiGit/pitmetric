@@ -328,3 +328,11 @@ it('publishes only indexable localized pages in the sitemap', function () {
     expect($response->getContent())->toStartWith('<?xml version="1.0" encoding="UTF-8"?>');
     expect(simplexml_load_string($response->getContent()))->toBeInstanceOf(SimpleXMLElement::class);
 });
+
+it('serves appropriately sized home images and defers the offscreen garage photograph', function () {
+    $this->get(route('localized.home', ['locale' => 'en']))
+        ->assertSuccessful()
+        ->assertSee('srcset="https://images.unsplash.com/photo-1656978766399-1e117a291918', false)
+        ->assertSee('sizes="100vw" loading="eager" fetchpriority="high"', false)
+        ->assertSee('sizes="(min-width: 1024px) 50vw, 100vw" loading="lazy" decoding="async"', false);
+});

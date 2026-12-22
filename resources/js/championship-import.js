@@ -1,4 +1,4 @@
-function initializeChampionshipImports() {
+export function initializeChampionshipImports() {
     for (const root of document.querySelectorAll('[data-pm-championship-import]')) {
         if (root.dataset.bound) continue;
         root.dataset.bound = 'true';
@@ -172,8 +172,6 @@ function initializeChampionshipImports() {
             });
         });
         step(0);
+        uploadForm.querySelector('button[type="submit"]').disabled = false;
     }
 }
-
-document.addEventListener('DOMContentLoaded', initializeChampionshipImports);
-document.addEventListener('livewire:navigated', initializeChampionshipImports);

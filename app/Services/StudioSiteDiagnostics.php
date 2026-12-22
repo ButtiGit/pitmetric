@@ -84,6 +84,7 @@ final class StudioSiteDiagnostics
                     ? ['ok', 'Il worker ha elaborato un controllo della coda negli ultimi 15 minuti.']
                     : ['warning', 'Nessun controllo recente elaborato dalla coda: verifica il worker.'];
             }),
+            $this->probe('queue_pressure', 'Carico coda database', fn (): array => $this->queuePressure()),
             $this->probe('sentry', 'Configurazione Sentry', function (): array {
                 return filled(config('sentry.dsn'))
                     ? ['ok', 'DSN configurato: verifica la ricezione di un evento di prova su Sentry.']
@@ -96,6 +97,63 @@ final class StudioSiteDiagnostics
                     : ['error', 'Endpoint di disponibilità non registrato.'];
             }),
         ];
+    }
+
+    /** @return array{string, string} */
+    private function queuePressure(): array
+    {
+        if (config('queue.default') !== 'database') {
+            return ['warning', 'Metriche della coda database non applicabili alla connessione attiva.'];
+        }
+
+        $connection = config('queue.connections.database.connection');
+        $table = (string) config('queue.connections.database.table', 'jobs');
+        $queue = (string) config('queue.connections.database.queue', 'default');
+        $now = now();
+        $timestamp = (int) $now->timestamp;
+        $expiredBefore = $timestamp - max(1, (int) config('queue.connections.database.retry_after', 90));
+
+        // Match DatabaseQueue's eligibility rules without reading any payloads.
+        $metrics = DB::connection(is_string($connection) ? $connection : null)->table($table)->where('queue', $queue)
+            ->selectRaw(
+                'COUNT(CASE WHEN reserved_at IS NULL AND available_at <= ? THEN 1 END) AS ready_jobs,
+                 COUNT(CASE WHEN reserved_at IS NULL AND available_at > ? THEN 1 END) AS delayed_jobs,
+                 COUNT(CASE WHEN reserved_at > ? THEN 1 END) AS active_jobs,
+                 COUNT(CASE WHEN reserved_at <= ? THEN 1 END) AS expired_jobs,
+                 MIN(CASE WHEN (reserved_at IS NULL AND available_at <= ?) OR reserved_at <= ? THEN available_at END) AS oldest_ready',
+                [$timestamp, $timestamp, $expiredBefore, $expiredBefore, $timestamp, $expiredBefore],
+            )->first();
+
+        $ready = (int) ($metrics->ready_jobs ?? 0);
+        $delayed = (int) ($metrics->delayed_jobs ?? 0);
+        $active = (int) ($metrics->active_jobs ?? 0);
+        $expired = (int) ($metrics->expired_jobs ?? 0);
+        $oldest = $metrics->oldest_ready ?? null;
+        $wait = $oldest === null ? 0 : max(0, $timestamp - (int) $oldest);
+
+        $failed = null;
+        if (in_array(config('queue.failed.driver'), ['database', 'database-uuids'], true)) {
+            $failedDatabase = config('queue.failed.database');
+            $failed = DB::connection(is_string($failedDatabase) ? $failedDatabase : null)
+                ->table((string) config('queue.failed.table', 'failed_jobs'))
+                ->where('connection', 'database')->where('queue', $queue)
+                ->where('failed_at', '>=', $now->copy()->subDay())
+                ->count();
+        }
+
+        $detail = "Pronti: {$ready} · Programmati: {$delayed} · In lavorazione: {$active} · Prenotazioni scadute: {$expired} · Attesa massima: {$wait}s · Falliti 24h: ".($failed ?? 'non disponibile').'.';
+
+        if ($queue !== 'default') {
+            return ['warning', $detail.' Verifica che il worker e il controllo periodico usino la coda configurata.'];
+        }
+
+        // The current worker is scheduled once per minute. A single spike is
+        // not proof that a different queue transport would improve throughput.
+        if ($ready >= 50 || $wait >= 120 || $expired > 0 || ($failed ?? 0) > 0) {
+            return ['warning', $detail.' Controlla worker, errori e durata dei job in Pulse; valuta Redis e Horizon solo se l’arretrato persiste.'];
+        }
+
+        return ['ok', $detail.' Nessun segnale attuale di saturazione; confronta i picchi con Pulse.'];
     }
 
     /**

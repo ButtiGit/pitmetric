@@ -1,4 +1,4 @@
-# Beta web process: Nixpacks supplies Laravel's Nginx and PHP-FPM start command.
+# Beta web process: retain Nixpacks' Nginx and PHP-FPM process composition.
 # Do not add migrations, queue workers, or scheduler processes to this image.
 
 [variables]
@@ -15,6 +15,7 @@ nixpkgsArchive = "437058a7e4d6b232283cfcb3c38f81b7b1f94691"
 cmds = [
     "php -r 'if (PHP_VERSION_ID < 80429 || PHP_VERSION_ID >= 80500) { fwrite(STDERR, \"PHP 8.4.29 or a newer 8.4 security release is required.\\n\"); exit(1); }'",
     "composer check-platform-reqs --no-dev",
+    ". /app/bootstrap/operations/php-performance.sh && php -r 'if (! extension_loaded(\"Zend OPcache\") || (int) ini_get(\"opcache.memory_consumption\") !== 192) { fwrite(STDERR, \"PitMetric OPcache configuration was not loaded.\\n\"); exit(1); }' && composer check-platform-reqs --no-dev && php-fpm -i | grep -E '^opcache.memory_consumption => 192 => 192$' >/dev/null",
     "npm run build",
     "npm --prefix mobile ci --include=dev --no-fund",
     "npm --prefix mobile run build:pwa",
@@ -23,6 +24,11 @@ cmds = [
     "chown -R $(id -u nobody):$(id -g nobody) storage bootstrap/cache",
     "chmod -R u+rwX,g+rwX storage bootstrap/cache"
 ]
+
+[start]
+# Discover Nix's wrapped PHP scan path before appending the application settings.
+# Preserve Nixpacks' prestart (including backup permissions), FPM pool and Nginx.
+cmd = ". /app/bootstrap/operations/php-performance.sh && node /assets/scripts/prestart.mjs /assets/nginx.template.conf /nginx.conf && (php-fpm -y /assets/php-fpm.conf & nginx -c /nginx.conf)"
 
 [staticAssets]
 # The upstream PHP prestart recursively adds group/world write permissions to
@@ -72,6 +78,8 @@ pm.start_servers = 2
 pm.min_spare_servers = 1
 pm.max_spare_servers = 4
 pm.max_requests = 500
+; Limit simultaneous worker starts on the shared two-core host.
+pm.max_spawn_rate = 4
 clear_env = no
 catch_workers_output = yes
 security.limit_extensions = .php
@@ -162,6 +170,12 @@ http {
         # Old gallery URLs must never bypass the signed Laravel route.
         location = /storage/gallery { return 404; }
         location ^~ /storage/gallery/ { return 404; }
+
+        # Only Vite fingerprinted assets may be cached across deployments.
+        location ~ "^/build/assets/[^/]+-[A-Za-z0-9_-]{8,}[.](?:js|css|woff2?|png|jpe?g|webp|avif|svg)$" {
+            expires 1y;
+            try_files $uri =404;
+        }
 
         location / {
             try_files $uri $uri/ ${NIXPACKS_PHP_FALLBACK_PATH}?$query_string;

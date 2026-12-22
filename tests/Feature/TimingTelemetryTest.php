@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\ProcessTelemetryImport;
 use App\Models\Circuit;
 use App\Models\Configuration;
 use App\Models\ConfigurationVersion;
@@ -11,7 +12,9 @@ use App\Models\TimingLap;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 function makeTelemetrySession(User $user): array
@@ -451,4 +454,70 @@ it('keeps manual lap entry read only for viewer team members', function () {
     ])->assertForbidden();
 
     expect(TimingLap::query()->count())->toBe(0);
+});
+
+it('queues telemetry on the database connection and processes it without an authenticated workspace', function () {
+    Storage::fake('local');
+    Queue::fake();
+    config(['queue.default' => 'database']);
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+    [$workspace, , , $session] = makeTelemetrySession($user);
+    $csv = "Time,Speed,Lap,Lap Time\n0,12,1,60\n1,28,1,60\n";
+
+    $this->post(route('telemetry.store'), [
+        'session_id' => $session->id,
+        'source_vendor' => 'generic',
+        'telemetry_file' => UploadedFile::fake()->createWithContent('queued.csv', $csv),
+    ])->assertRedirect(route('telemetry.index'))->assertSessionHasNoErrors();
+
+    $request = DB::table('telemetry_import_requests')->first();
+    expect($request->status)->toBe('queued')
+        ->and(TelemetryImport::query()->count())->toBe(0);
+    $this->get(route('telemetry.index'))->assertSee('queued.csv')->assertSee('data-pm-import-status="queued"', false);
+    $job = Queue::pushed(ProcessTelemetryImport::class)->first();
+    expect($job)->toBeInstanceOf(ProcessTelemetryImport::class);
+    $path = $job::sourcePath($workspace->id, $request->id);
+    Storage::disk('local')->assertExists($path);
+
+    Auth::forgetGuards();
+    expect(auth()->user())->toBeNull();
+    app()->call([$job, 'handle']);
+    $import = TelemetryImport::query()->firstOrFail();
+    expect((int) $import->workspace_id)->toBe($workspace->id)
+        ->and((int) $import->imported_by)->toBe($user->id)
+        ->and($import->sample_count)->toBe(2)
+        ->and(TimingLap::query()->count())->toBe(1)
+        ->and(DB::table('telemetry_import_requests')->where('id', $request->id)->value('status'))->toBe('completed');
+    Storage::disk('local')->assertExists($path);
+
+    app()->call([$job, 'handle']);
+    expect(TelemetryImport::query()->count())->toBe(1)
+        ->and(TelemetrySample::query()->count())->toBe(2);
+    Storage::disk('local')->assertExists($path);
+});
+
+it('does not process a queued upload after the uploader loses write permission', function () {
+    Storage::fake('local');
+    Queue::fake();
+    config(['queue.default' => 'database']);
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+    [$workspace, , , $session] = makeTelemetrySession($user);
+
+    $this->post(route('telemetry.store'), [
+        'session_id' => $session->id,
+        'source_vendor' => 'generic',
+        'telemetry_file' => UploadedFile::fake()->createWithContent('revoked.csv', "Time,Speed,Lap\n0,12,1\n1,28,1\n"),
+    ])->assertSessionHasNoErrors();
+
+    $job = Queue::pushed(ProcessTelemetryImport::class)->first();
+    $request = DB::table('telemetry_import_requests')->first();
+    DB::table('workspace_user')->where('workspace_id', $workspace->id)->where('user_id', $user->id)->update(['status' => 'suspended']);
+    Auth::forgetGuards();
+    app()->call([$job, 'handle']);
+
+    expect(DB::table('telemetry_import_requests')->where('id', $request->id)->value('status'))->toBe('failed')
+        ->and(TelemetryImport::query()->count())->toBe(0);
+    Storage::disk('local')->assertMissing($job::sourcePath($workspace->id, $request->id));
 });

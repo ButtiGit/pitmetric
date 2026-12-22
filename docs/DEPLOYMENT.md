@@ -25,7 +25,7 @@ Internet
       -> private Coolify network -> MySQL 8 resource
 ```
 
-`nixpacks.toml` retains the Nixpacks Laravel start process, which starts only Nginx and PHP-FPM. Its conservative Nginx and PHP-FPM pool limits are intended for a beta application sharing a 2 vCPU / 4 GB server with Coolify and MySQL. There is deliberately no Supervisor configuration, Redis service, queue worker, or scheduler process.
+`nixpacks.toml` wraps the Nixpacks Laravel start process to append PHP settings, while retaining its prestart and starting only Nginx and PHP-FPM. Its conservative Nginx and PHP-FPM pool limits are intended for a beta application sharing a 2 vCPU / 4 GB server with Coolify and MySQL. There is deliberately no Supervisor configuration, Redis service, queue worker, or scheduler process.
 
 ## Coolify application setup
 
@@ -145,6 +145,20 @@ Application-image rollback does not reverse database changes. Do not run `migrat
 - Use only a sender address accepted by the Resend account. A Resend-provided testing sender is suitable only within its documented test restrictions; delivery to general beta users requires a verified sender domain. Do not invent or hardcode a domain in application code.
 - Keep Coolify's public domain and `APP_URL` aligned. Previously issued absolute signed links remain bound to the hostname used when generated; rebuild the configuration cache and request a new link after changing domains.
 - Start with the limits in `nixpacks.toml`, monitor PHP-FPM memory/CPU use and request latency, and adjust only from observed beta traffic.
+
+### PHP-FPM and OPcache baseline
+
+The pool retains eight maximum children, starts two, and recycles workers after 500 requests. Worker creation is capped at four per spawn cycle. `bootstrap/operations/php-performance.ini` reserves 192 MB of shared OPcache, including a 16 MB interned-string buffer, and allows 20,000 cached script entries; timestamp validation stays enabled and JIT stays disabled. The CLI cache stays disabled. Existing upload limits and the prestart, PHP-FPM and Nginx process composition are unchanged.
+
+The startup wrapper discovers the effective scan path from Nix-wrapped PHP before appending the application configuration. The build checks that PHP and PHP-FPM load the intended settings and that Composer platform requirements remain satisfied. Leave the Start Command field in Coolify unset so the repository-defined command runs, and do not override `PHP_INI_SCAN_DIR`. In an independent container terminal, source the same wrapper before inspecting the FPM configuration without printing the entire PHP environment:
+
+```sh
+. /app/bootstrap/operations/php-performance.sh
+php-fpm -i | grep -E '^opcache\.(enable|memory_consumption|interned_strings_buffer|max_accelerated_files|validate_timestamps|revalidate_freq|jit_buffer_size) =>'
+```
+
+This is a conservative starting configuration, not a measured capacity improvement. After deployment, compare normal and peak memory use (including MySQL and Coolify), latency and error rates in Pulse and Sentry before adjusting worker counts. Do not increase the pool simply because requests queue; investigate database and external-service latency first.
+
 
 ## Browser security policy (roadmap 1.15)
 
@@ -338,7 +352,7 @@ The web process stays Nginx/PHP-FPM only. Configure the following under Coolify 
 | Laravel scheduler | `* * * * *` | `cd /app && php artisan schedule:run --no-interaction` | 120 seconds |
 | Database queue drain | `* * * * *` | `cd /app && php artisan queue:work database --queue=default --stop-when-empty --max-time=45 --timeout=30 --tries=3 --no-interaction` | 120 seconds |
 
-Before enabling the queue drain, make sure migrations are current and configure `QUEUE_CONNECTION=database`, `DB_QUEUE_RETRY_AFTER=90` (must exceed worker timeout), and shared `CACHE_STORE=database`. Do not run competing workers for this pilot. This is a bounded polling worker, not a continuously running Supervisor daemon; jobs exceeding the 30-second limit must use an appropriately configured dedicated worker before introducing them. Existing explicitly deferred login alerts retain their connection. The scheduler records a heartbeat every minute and enqueues a unique queue heartbeat every five minutes only for the database connection. In Studio > Checks and analytics run the site checks; scheduler and queue status report actual recent heartbeats, not merely configured environment variables. A missing heartbeat or skipped Coolify task needs investigation. The server-side tasks require manual creation and activation; deploying this code alone does not start them.
+Before enabling the queue drain, make sure migrations are current and configure `QUEUE_CONNECTION=database`, `DB_QUEUE_RETRY_AFTER=90` (must exceed the longest job timeout), and shared `CACHE_STORE=database`. Do not run competing workers for this pilot. This is a bounded polling worker, not a continuously running Supervisor daemon; telemetry imports define a 60-second per-job timeout, so retain the 90-second retry interval and the 120-second Coolify task timeout (the 45-second drain limit is checked between jobs). Large recordings that exceed this limit should be split before retrying. Do not lower DB_QUEUE_RETRY_AFTER to 60 seconds or less. Existing explicitly deferred login alerts retain their connection. The scheduler records a heartbeat every minute and enqueues a unique queue heartbeat every five minutes only for the database connection. In Studio > Checks and analytics run the site checks; scheduler and queue status report actual recent heartbeats, not merely configured environment variables. A missing heartbeat or skipped Coolify task needs investigation. The server-side tasks require manual creation and activation; deploying this code alone does not start them.
 
 The same Laravel scheduler generates operational alerts for active workspace members every five minutes. Dashboard and Control Center visits no longer generate alerts. If the scheduler stops, new alerts are delayed until it resumes. To run an immediate check, execute `php artisan pitmetric:generate-operational-alerts --no-interaction` in the application container; repeated runs do not recreate notifications for the same recipient and deadline. No additional scheduled task or worker is needed.
 

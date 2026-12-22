@@ -1,4 +1,4 @@
-function initializeCircuitGeolocation() {
+export function initializeCircuitGeolocation() {
     for (const button of document.querySelectorAll('[data-pm-circuit-gps]')) {
         if (button.dataset.pmCircuitGpsInitialized) continue;
         button.dataset.pmCircuitGpsInitialized = 'true';
@@ -60,7 +60,3 @@ function initializeCircuitGeolocation() {
         });
     }
 }
-
-document.addEventListener('DOMContentLoaded', initializeCircuitGeolocation);
-document.addEventListener('livewire:navigated', initializeCircuitGeolocation);
-if (document.readyState !== 'loading') initializeCircuitGeolocation();

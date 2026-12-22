@@ -1,4 +1,4 @@
-function initializeInPista() {
+export function initializeInPista() {
     const root = document.querySelector('[data-in-pista]');
 
     if (!root || root.dataset.inPistaInitialized) return;
@@ -318,7 +318,3 @@ function initializeInPista() {
         });
     }
 }
-
-document.addEventListener('DOMContentLoaded', initializeInPista);
-document.addEventListener('livewire:navigated', initializeInPista);
-if (document.readyState !== 'loading') initializeInPista();

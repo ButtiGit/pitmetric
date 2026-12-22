@@ -19,7 +19,7 @@ class TelemetryImportService
         private readonly VboTelemetryImporter $vboImporter,
     ) {}
 
-    public function import(UploadedFile $file, Session $session, ?Driver $driver, User $user, string $vendor): TelemetryImport
+    public function import(UploadedFile $file, Session $session, ?Driver $driver, User $user, string $vendor, ?string $stagedPath = null): TelemetryImport
     {
         $extension = strtolower($file->getClientOriginalExtension());
         $format = $extension === 'vbo' ? 'vbo' : 'csv';
@@ -39,9 +39,10 @@ class TelemetryImportService
 
         try {
             // Serialize imports for this session so concurrent uploads of the same file cannot duplicate laps.
-            Session::query()->whereKey($session->getKey())->lockForUpdate()->firstOrFail();
+            Session::withoutGlobalScope('workspace')->where('workspace_id', $session->workspace_id)->whereKey($session->getKey())->lockForUpdate()->firstOrFail();
 
-            $existing = TelemetryImport::query()
+            $existing = TelemetryImport::withoutGlobalScope('workspace')
+                ->where('workspace_id', $session->workspace_id)
                 ->where('session_id', $session->getKey())
                 ->where('driver_id', $driver?->getKey())
                 ->where('source_format', $format)
@@ -55,7 +56,7 @@ class TelemetryImportService
                 return $existing->load(['session', 'driver', 'vehicle', 'circuitLayout.circuit', 'laps']);
             }
 
-            $storagePath = $file->storeAs(
+            $storagePath = $stagedPath ?? $file->storeAs(
                 'telemetry/'.$session->workspace_id,
                 $file->hashName(),
                 'local',
@@ -65,7 +66,8 @@ class TelemetryImportService
                 throw new RuntimeException('Unable to store the telemetry source file.');
             }
 
-            $telemetryImport = TelemetryImport::query()->create([
+            $telemetryImport = TelemetryImport::query()->forceCreate([
+                'workspace_id' => $session->workspace_id,
                 'session_id' => $session->getKey(),
                 'driver_id' => $driver?->getKey(),
                 'vehicle_id' => $session->vehicle_id,
@@ -99,7 +101,7 @@ class TelemetryImportService
         } catch (Throwable $exception) {
             DB::rollBack();
 
-            if (is_string($storagePath)) {
+            if ($stagedPath === null && is_string($storagePath)) {
                 Storage::disk('local')->delete($storagePath);
             }
 

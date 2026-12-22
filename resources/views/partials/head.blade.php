@@ -11,6 +11,12 @@
 @fonts
 
 @vite('resources/js/app.js')
+@if (request()->routeIs('pit-mode.index'))
+    @vite('resources/css/in-pista.css')
+@endif
+@if (request()->routeIs('insights.events.report'))
+    @vite('resources/css/weekend-report.css')
+@endif
 @if (request()->routeIs('buttidesk.*'))
     <link rel="stylesheet" href="{{ asset('desk-assets/buttidesk.css') }}">
 @endif

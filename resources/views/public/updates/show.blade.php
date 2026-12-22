@@ -89,14 +89,14 @@
             <div class="mx-auto max-w-7xl px-5 lg:px-8">
                 <div class="pm-media-frame overflow-hidden border border-white/10 bg-[#0d1014]">
                     @if ($update->media_type === 'image')
-                        <img src="{{ $update->mediaSource() }}" alt="{{ $articleMediaAlt }}" class="max-h-[78vh] w-full object-contain">
+                        <img src="{{ $update->mediaSource() }}" decoding="async" alt="{{ $articleMediaAlt }}" class="max-h-[78vh] w-full object-contain">
                     @elseif ($update->media_type === 'video' && $update->videoEmbedUrl())
                         <div class="aspect-video">
                             <iframe src="{{ $update->videoEmbedUrl() }}" title="{{ $articleMediaAlt }}" class="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
                         </div>
                     @elseif ($update->media_type === 'video')
                         <video controls playsinline preload="metadata" class="max-h-[78vh] w-full bg-black" aria-label="{{ $articleMediaAlt }}">
-                            <source src="{{ $update->mediaSource() }}">
+                            <source src="{{ $update->mediaSource() }}" decoding="async">
                         </video>
                     @endif
                 </div>
