@@ -75,7 +75,7 @@
 
     <div class="pm-home-editorial">
         <section data-pm-home-hero class="pm-home-editorial-hero relative isolate overflow-hidden border-b border-white/10">
-            <img data-pm-hero-image src="https://images.unsplash.com/photo-1656978766399-1e117a291918?auto=format&fit=crop&fm=jpg&q=88&w=2400" alt="{{ __('pitmetric.home.hero_image_alt') }}" class="absolute inset-0 -z-20 h-full w-full object-cover object-center">
+            <img data-pm-hero-image src="https://images.unsplash.com/photo-1656978766399-1e117a291918?auto=format&fit=crop&q=76&w=1600" srcset="https://images.unsplash.com/photo-1656978766399-1e117a291918?auto=format&fit=crop&q=76&w=640 640w, https://images.unsplash.com/photo-1656978766399-1e117a291918?auto=format&fit=crop&q=76&w=1024 1024w, https://images.unsplash.com/photo-1656978766399-1e117a291918?auto=format&fit=crop&q=76&w=1600 1600w, https://images.unsplash.com/photo-1656978766399-1e117a291918?auto=format&fit=crop&q=76&w=2400 2400w" sizes="100vw" loading="eager" fetchpriority="high" decoding="async" alt="{{ __('pitmetric.home.hero_image_alt') }}" class="absolute inset-0 -z-20 h-full w-full object-cover object-center">
             <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(5,7,10,.46)_0%,rgba(5,7,10,.18)_36%,rgba(5,7,10,.72)_78%,#080a0d_100%)]"></div>
             <div class="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(5,7,10,.56),transparent_30%,transparent_70%,rgba(5,7,10,.38))]"></div>
 
@@ -169,7 +169,7 @@
         <section class="border-y border-white/10 bg-[#0c0f13]">
             <div class="mx-auto grid max-w-7xl lg:grid-cols-12">
                 <figure class="relative min-h-[420px] overflow-hidden border-b border-white/10 lg:col-span-7 lg:min-h-[620px] lg:border-b-0 lg:border-r">
-                    <img src="https://images.unsplash.com/photo-1765202661219-cec5ad98f324?auto=format&fit=crop&fm=jpg&q=88&w=2000" alt="{{ __('pitmetric.home.garage_image_alt') }}" class="absolute inset-0 h-full w-full object-cover">
+                    <img src="https://images.unsplash.com/photo-1765202661219-cec5ad98f324?auto=format&fit=crop&q=76&w=800" srcset="https://images.unsplash.com/photo-1765202661219-cec5ad98f324?auto=format&fit=crop&q=76&w=480 480w, https://images.unsplash.com/photo-1765202661219-cec5ad98f324?auto=format&fit=crop&q=76&w=800 800w, https://images.unsplash.com/photo-1765202661219-cec5ad98f324?auto=format&fit=crop&q=76&w=1200 1200w, https://images.unsplash.com/photo-1765202661219-cec5ad98f324?auto=format&fit=crop&q=76&w=1600 1600w" sizes="(min-width: 1024px) 50vw, 100vw" loading="lazy" decoding="async" alt="{{ __('pitmetric.home.garage_image_alt') }}" class="absolute inset-0 h-full w-full object-cover">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent"></div>
                     <figcaption class="absolute inset-x-5 bottom-5 flex items-end justify-between gap-5 text-[10px] uppercase tracking-[0.14em] text-white/50 sm:inset-x-7 sm:bottom-7">
                         <span>Garage / working history</span>

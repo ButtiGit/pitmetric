@@ -53,7 +53,8 @@ class TelemetryTimingService
             // A matching session, driver, lap number and exact duration identifies the
             // same lap across manual entry and subsequent telemetry exports. Keep the
             // original record (and its correction history) without counting it twice.
-            $alreadyRecorded = TimingLap::query()
+            $alreadyRecorded = TimingLap::withoutGlobalScope('workspace')
+                ->where('workspace_id', $session->workspace_id)
                 ->where('session_id', $session->getKey())
                 ->where('driver_id', $driver?->getKey())
                 ->where('lap_number', $lapNumber)
@@ -65,7 +66,8 @@ class TelemetryTimingService
                 continue;
             }
 
-            TimingLap::query()->create([
+            TimingLap::query()->forceCreate([
+                'workspace_id' => $session->workspace_id,
                 'session_id' => $session->getKey(),
                 'driver_id' => $driver?->getKey(),
                 'vehicle_id' => $session->vehicle_id,

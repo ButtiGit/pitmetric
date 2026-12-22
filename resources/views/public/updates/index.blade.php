@@ -21,7 +21,7 @@
                     <div class="grid lg:grid-cols-[1.08fr_.92fr]">
                         <a href="{{ route('localized.updates.show', ['locale' => app()->getLocale(), 'update' => $featured]) }}" class="relative min-h-[300px] overflow-hidden bg-[#0d1014] lg:min-h-[520px] lg:border-r lg:border-white/10">
                             @if ($featured->mediaSource() && $featured->media_type === 'image')
-                                <img src="{{ $featured->mediaSource() }}" alt="{{ $featured->mediaAltForLocale() }}" class="absolute inset-0 h-full w-full object-cover transition duration-700 hover:scale-[1.018]">
+                                <img src="{{ $featured->mediaSource() }}" decoding="async" alt="{{ $featured->mediaAltForLocale() }}" class="absolute inset-0 h-full w-full object-cover transition duration-700 hover:scale-[1.018]">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/15"></div>
                             @elseif ($featured->media_type === 'video')
                                 <div class="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_center,rgba(225,6,0,.16),transparent_42%),linear-gradient(145deg,#12161d,#090b0f)]">
@@ -79,7 +79,7 @@
 
                             <a href="{{ route('localized.updates.show', ['locale' => app()->getLocale(), 'update' => $update]) }}" class="relative hidden aspect-[4/3] overflow-hidden border border-white/10 bg-[#0d1014] md:block">
                                 @if ($update->mediaSource() && $update->media_type === 'image')
-                                    <img src="{{ $update->mediaSource() }}" alt="{{ $update->mediaAltForLocale() }}" class="h-full w-full object-cover transition duration-500 hover:scale-[1.025]">
+                                    <img src="{{ $update->mediaSource() }}" loading="lazy" decoding="async" alt="{{ $update->mediaAltForLocale() }}" class="h-full w-full object-cover transition duration-500 hover:scale-[1.025]">
                                 @elseif ($update->media_type === 'video')
                                     <div class="absolute inset-0 grid place-items-center pm-speed-grid"><div class="pm-play-mark scale-75" aria-hidden="true"><span></span></div></div>
                                 @else

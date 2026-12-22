@@ -10,6 +10,7 @@ use App\Models\TelemetrySample;
 use App\Models\TimingLap;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\QueuedTelemetryImportService;
 use App\Services\TelemetryImportService;
 use App\Services\WorkspaceContext;
 use Illuminate\Database\Eloquent\Model;
@@ -96,6 +97,11 @@ class TelemetryController extends Controller
         return view('telemetry.index', [
             'filters' => $filters,
             'imports' => $imports,
+            'importRequests' => DB::table('telemetry_import_requests')
+                ->where('workspace_id', $workspace->getKey())
+                ->latest('created_at')
+                ->limit(20)
+                ->get(['id', 'original_filename', 'status', 'telemetry_import_id', 'created_at']),
             'selectedImports' => $selectedImports,
             'series' => $selectedImports->map(fn (TelemetryImport $telemetryImport): array => $this->seriesFor($telemetryImport))->values(),
             'availableChannels' => $selectedImports
@@ -144,6 +150,7 @@ class TelemetryController extends Controller
         Request $request,
         WorkspaceContext $workspaceContext,
         TelemetryImportService $importService,
+        QueuedTelemetryImportService $queuedImportService,
     ): RedirectResponse {
         $user = $request->user();
 
@@ -181,6 +188,18 @@ class TelemetryController extends Controller
         }
 
         try {
+            if (config('queue.default') === 'database') {
+                $queuedImportService->enqueue(
+                    $request->file('telemetry_file'),
+                    $session,
+                    $driver,
+                    $user,
+                    $validated['source_vendor'],
+                );
+
+                return to_route('telemetry.index')->with('status', __('Telemetry file queued for processing.'));
+            }
+
             $telemetryImport = $importService->import(
                 $request->file('telemetry_file'),
                 $session,

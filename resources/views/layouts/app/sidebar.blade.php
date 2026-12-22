@@ -1,3 +1,5 @@
+@props(['title' => null, 'showQuickCapture' => false])
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
@@ -163,7 +165,12 @@
         </flux:header>
 
         {{ $slot }}
-        <x-pitmetric.context-help />
+        <div class="pitmetric-app pm-floating-actions bg-transparent" data-pm-floating-actions>
+            <x-pitmetric.context-help />
+            @if ($showQuickCapture)
+                <x-pitmetric.quick-capture />
+            @endif
+        </div>
         @persist('toast')<flux:toast.group><flux:toast /></flux:toast.group>@endpersist
         @fluxScripts
     </body>

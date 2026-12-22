@@ -31,6 +31,38 @@
             @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
             @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 
+            @if ($importRequests->isNotEmpty())
+                <section class="pm-panel p-4" aria-label="{{ $it ? 'Stato importazioni' : 'Import status' }}" data-pm-telemetry-requests>
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-black text-pm-text">{{ $it ? 'Importazioni recenti' : 'Recent imports' }}</h2>
+                        <a href="{{ request()->fullUrl() }}" class="pm-row-action">{{ $it ? 'Aggiorna stato' : 'Refresh status' }}</a>
+                    </div>
+                    <ul class="divide-y divide-pm-border">
+                        @foreach ($importRequests as $importRequest)
+                            <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-pm-import-status="{{ $importRequest->status }}">
+                                <div class="min-w-0">
+                                    <p class="break-all text-sm font-semibold text-pm-text">{{ $importRequest->original_filename }}</p>
+                                    @if ($importRequest->status === 'failed')
+                                        <p class="text-xs text-pm-danger">{{ $it ? 'Controlla il formato del file e riprova. Se il problema persiste, contatta il supporto.' : 'Check the file format and try again. Contact support if the problem persists.' }}</p>
+                                    @endif
+                                </div>
+                                <div class="flex items-center gap-2 text-xs font-semibold">
+                                    <span class="{{ match ($importRequest->status) { 'completed' => 'text-pm-success', 'failed' => 'text-pm-danger', default => 'text-pm-warning' } }}">{{ match ($importRequest->status) {
+                                        'processing' => $it ? 'In elaborazione' : 'Processing',
+                                        'completed' => $it ? 'Completata' : 'Completed',
+                                        'failed' => $it ? 'Non riuscita' : 'Failed',
+                                        default => $it ? 'In coda' : 'Queued',
+                                    } }}</span>
+                                    @if ($importRequest->telemetry_import_id !== null)
+                                        <a class="pm-row-action" href="{{ route('telemetry.index', ['compare' => [$importRequest->telemetry_import_id]]) }}">{{ $it ? 'Apri' : 'Open' }}</a>
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             @can('team-write')
                 <section id="telemetry-import-panel" class="pm-panel {{ $errors->any() ? '' : 'hidden' }} p-5">
                     <div class="mb-4"><h2 class="font-black text-pm-text">{{ $it ? 'Importa acquisizione' : 'Import acquisition' }}</h2><p class="mt-1 text-sm text-pm-muted">CSV / VBO · max 50 MB. {{ $it ? 'Scegli la sessione: veicolo e circuito vengono ereditati automaticamente.' : 'Choose the session: vehicle and circuit are inherited automatically.' }}</p></div>
