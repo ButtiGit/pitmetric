@@ -89,7 +89,7 @@
 
             <section class="pm-panel hidden overflow-hidden lg:block">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table class="pm-data-table w-full text-left text-sm">
                         <thead class="border-b border-pm-border bg-pm-subtle text-[11px] uppercase tracking-[0.1em] text-pm-muted">
                             <tr>
                                 <th class="px-5 py-3">{{ __('users.user') }}</th>

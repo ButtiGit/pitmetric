@@ -9,6 +9,7 @@ test('a mechanic can recall last used kart settings without automatically saving
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
 
+    await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/login');
     await page.locator('input[name="email"]').fill(EMAIL);
     await page.locator('input[name="password"]').fill(PASSWORD);
@@ -28,7 +29,10 @@ test('a mechanic can recall last used kart settings without automatically saving
     await expect(page).toHaveURL(/\/setups$/);
 
     await page.goto(`/pit?kart=${kartOption}`);
-    await page.getByRole('button', { name: /Avvia sessione/i }).click();
+    const start = page.getByRole('button', { name: /Avvia sessione/i });
+    await expect(start).toHaveCSS('background-color', 'rgb(225, 6, 0)');
+    await expect(start).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await start.click();
     await expect(page.locator('[data-in-pista]')).toContainText('Sessione in corso');
     await expect(page.locator('.in-pista-overview-setup')).toContainText(setupName);
     await expect(page.locator('[data-in-pista-best-lap-detail]')).toHaveText('Nessun tempo valido registrato');
@@ -36,6 +40,11 @@ test('a mechanic can recall last used kart settings without automatically saving
     await page.locator('[data-in-pista-dialog-open="in-pista-adjust"]').click();
     const dialog = page.locator('#in-pista-adjust');
     await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveCSS('background-color', 'rgb(17, 20, 25)');
+    await page.evaluate(() => { window.Flux.appearance = 'light'; });
+    await expect(dialog).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(dialog.locator('input[name="camber_front_deg"]')).toHaveCSS('color', 'rgb(21, 25, 31)');
+    await page.evaluate(() => { window.Flux.appearance = 'dark'; });
     await dialog.locator('input[name="camber_front_deg"]').fill('-1.7');
     await dialog.locator('input[name="caster_front_deg"]').fill('10.5');
     await dialog.getByRole('button', { name: 'Registra regolazioni' }).click();

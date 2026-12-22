@@ -60,7 +60,7 @@
             @else
                 <section class="pm-panel overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table data-pm-responsive-table class="w-full min-w-[1180px] text-left text-sm">
+                        <table data-pm-responsive-table class="pm-data-table w-full min-w-[1180px] text-left text-sm">
                             <thead class="border-b border-pm-border bg-pm-subtle text-[11px] uppercase tracking-[0.1em] text-pm-muted"><tr><th class="px-4 py-3">{{ $it ? 'Componente' : 'Component' }}</th><th class="px-4 py-3">{{ $it ? 'Tipo' : 'Type' }}</th><th class="px-4 py-3">{{ $it ? 'Montato su' : 'Installed on' }}</th><th class="px-4 py-3">{{ $it ? 'Metrica' : 'Metric' }}</th><th class="px-4 py-3">{{ $it ? 'Dall’ultimo service' : 'Since service' }}</th><th class="px-4 py-3">{{ $it ? 'Utilizzo totale' : 'Lifetime' }}</th><th class="px-4 py-3">{{ $it ? 'Acquisto' : 'Purchase' }}</th><th class="px-4 py-3"></th></tr></thead>
                             <tbody class="divide-y divide-pm-border">
                                 @foreach ($components as $part)

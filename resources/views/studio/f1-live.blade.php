@@ -40,7 +40,7 @@
                             <button id="f1-refresh" class="pm-ghost-button text-xs" type="button">Aggiorna ora</button>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full min-w-[780px] text-left text-xs sm:text-sm">
+                            <table class="pm-data-table w-full min-w-[780px] text-left text-xs sm:text-sm">
                                 <thead class="bg-pm-subtle text-xs uppercase text-pm-muted"><tr>
                                     <th class="px-4 py-3">P</th><th class="px-3 py-3">Pilota</th><th class="px-3 py-3">Gap</th>
                                     <th class="px-3 py-3">Ultimo</th><th class="px-3 py-3">Best</th><th class="px-3 py-3">S1/S2/S3</th>

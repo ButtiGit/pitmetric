@@ -31,12 +31,16 @@
 .pitmetric-app .pm-input,
 .pitmetric-app select.pm-input,
 .pitmetric-app textarea.pm-input {
-    min-height: 2.75rem;
+    min-height: var(--pm-control-height, 2.75rem);
+    min-width: 0;
+    max-width: 100%;
     border: 1px solid var(--pm-border, #d7dce2);
-    border-radius: .75rem;
+    border-radius: var(--pm-control-radius, .375rem);
     background-color: var(--pm-surface, #fff);
     color: var(--pm-text, #15191f);
     font: inherit;
+    font-size: var(--pm-control-font, .875rem);
+    padding: .65rem .75rem;
     line-height: 1.35;
     outline: none;
     transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
@@ -63,11 +67,10 @@
     border-color: var(--pm-border, #d7dce2);
     background: var(--pm-disabled-surface, #e4e7eb);
     color: var(--pm-disabled-text, #59626e);
-    opacity: .78;
 }
 
 .pitmetric-app .pm-input[aria-invalid='true'],
-.pitmetric-app .pm-input:invalid:not(:placeholder-shown) {
+.pitmetric-app .pm-input:user-invalid {
     border-color: var(--pm-danger, #9d2e2e);
 }
 
@@ -134,6 +137,17 @@
 .pitmetric-app input[type='checkbox'],
 .pitmetric-app input[type='radio'] {
     accent-color: var(--pm-accent, #e10600);
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.pitmetric-app :is(input[type='checkbox'], input[type='radio']):focus-visible {
+    outline: 2px solid var(--pm-focus);
+    outline-offset: 3px;
+}
+
+.pitmetric-app :is(input[type='checkbox'], input[type='radio']):disabled {
+    cursor: not-allowed;
 }
 
 .pitmetric-app input[type='range'] {

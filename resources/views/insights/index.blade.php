@@ -59,7 +59,7 @@
                         </div>
                     @else
                         <div class="overflow-x-auto">
-                            <table class="min-w-full text-left text-sm">
+                            <table class="pm-data-table min-w-full text-left text-sm">
                                 <thead class="bg-zinc-50 text-xs uppercase tracking-[0.12em] text-zinc-500 dark:bg-white/[0.03] dark:text-zinc-400">
                                     <tr>
                                         <th class="px-5 py-3">{{ $it ? 'Pilota' : 'Driver' }}</th>
@@ -104,7 +104,7 @@
                         </div>
                     @else
                         <div class="overflow-x-auto">
-                            <table class="min-w-full text-left text-sm">
+                            <table class="pm-data-table min-w-full text-left text-sm">
                                 <thead class="bg-zinc-50 text-xs uppercase tracking-[0.12em] text-zinc-500 dark:bg-white/[0.03] dark:text-zinc-400">
                                     <tr>
                                         <th class="px-5 py-3">{{ $it ? 'Mezzo' : 'Vehicle' }}</th>
