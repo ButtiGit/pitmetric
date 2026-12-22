@@ -76,7 +76,7 @@ final class ProcessTelemetryImport implements ShouldBeUnique, ShouldQueue
             ->find($request->session_id);
         $driver = $request->driver_id === null ? null : Driver::withoutGlobalScope('workspace')
             ->where('workspace_id', $this->workspaceId)
-            ->find($request->driver_id);
+            ->find((int) $request->driver_id);
 
         if (! $user instanceof User
             || (! $user->hasDatabaseAccess() && Gate::forUser($user)->denies('manage-updates'))
