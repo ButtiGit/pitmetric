@@ -10,8 +10,10 @@ use App\Services\StudioSiteDiagnostics;
 use App\Services\StudioSiteTraffic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function () {
@@ -154,10 +156,65 @@ test('infrastructure is visible to editors with live local status and no backup 
         ->assertOk()
         ->assertSee("Stato dell'infrastruttura", false)
         ->assertSee('Cache applicativa')
+        ->assertSee('Carico coda database')
         ->assertSee('Backup locali')
         ->assertSee('Configurazione Sentry')
         ->assertDontSee('private-fixture')
         ->assertDontSee('href="'.route('studio.backups.index').'"', false)
         ->assertViewHas('infrastructure', fn (array $checks): bool => collect($checks)->pluck('key')->contains('backups'));
     $this->get(route('studio.backups.index'))->assertForbidden();
+});
+
+test('queue pressure counts only the configured queue and never includes job payloads', function () {
+    config()->set('queue.default', 'database');
+    config()->set('queue.connections.database.queue', 'default');
+    config()->set('queue.connections.database.retry_after', 90);
+    config()->set('queue.failed.driver', 'database-uuids');
+
+    $this->freezeTime();
+    $timestamp = now()->timestamp;
+    $job = ['queue' => 'default', 'payload' => 'private-job-payload', 'attempts' => 0, 'reserved_at' => null, 'available_at' => $timestamp, 'created_at' => $timestamp - 300];
+    DB::table('jobs')->insert([
+        [...$job, 'available_at' => $timestamp - 200],
+        [...$job, 'available_at' => $timestamp + 300],
+        [...$job, 'reserved_at' => $timestamp - 10],
+        [...$job, 'reserved_at' => $timestamp - 90, 'available_at' => $timestamp - 100],
+        [...$job, 'queue' => 'unrelated', 'available_at' => $timestamp - 500],
+    ]);
+
+    $failed = ['uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => 'private-job-payload', 'exception' => 'private-exception', 'failed_at' => now()];
+    DB::table('failed_jobs')->insert([
+        $failed,
+        [...$failed, 'uuid' => (string) Str::uuid(), 'failed_at' => now()->subDays(2)],
+        [...$failed, 'uuid' => (string) Str::uuid(), 'queue' => 'unrelated'],
+    ]);
+
+    $check = collect(app(StudioSiteDiagnostics::class)->infrastructure())->keyBy('key')->get('queue_pressure');
+
+    expect($check['status'])->toBe('warning')
+        ->and($check['detail'])->toContain('Pronti: 1', 'Programmati: 1', 'In lavorazione: 1', 'Prenotazioni scadute: 1', 'Attesa massima: 200s', 'Falliti 24h: 1');
+    expect($check['detail'])->not->toContain('private-job-payload', 'private-exception');
+    expect(DB::table('jobs')->count())->toBe(5);
+});
+
+test('delayed jobs alone are not considered a backlog and another queue driver is not misreported', function () {
+    config()->set('queue.default', 'database');
+    config()->set('queue.connections.database.queue', 'default');
+    DB::table('jobs')->insert([
+        'queue' => 'default',
+        'payload' => 'private-job-payload',
+        'attempts' => 0,
+        'reserved_at' => null,
+        'available_at' => now()->addHour()->timestamp,
+        'created_at' => now()->timestamp,
+    ]);
+    $diagnostics = app(StudioSiteDiagnostics::class);
+    $check = collect($diagnostics->infrastructure())->keyBy('key')->get('queue_pressure');
+    expect($check['status'])->toBe('ok')
+        ->and($check['detail'])->toContain('Pronti: 0', 'Programmati: 1', 'Attesa massima: 0s');
+
+    config()->set('queue.default', 'redis');
+    $check = collect($diagnostics->infrastructure())->keyBy('key')->get('queue_pressure');
+    expect($check['status'])->toBe('warning')
+        ->and($check['detail'])->toContain('non applicabili');
 });

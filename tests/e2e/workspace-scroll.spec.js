@@ -73,7 +73,7 @@ test('workspace keeps navigation stationary and scrolls long content without vis
 });
 
 test('area navigation reserves its initial height and the floating actions never overlap', async ({ page }, testInfo) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     await page.goto('/login');
     await page.locator('input[name="email"]').fill('e2e@pitmetric.test');
     await page.locator('input[name="password"]').fill('PitMetric-E2E-2026!');
@@ -81,10 +81,10 @@ test('area navigation reserves its initial height and the floating actions never
     await expect(page).toHaveURL(/\/dashboard(?:\?|$)/);
 
     const mobile = testInfo.project.name.includes('mobile');
-    const widths = mobile ? [320, 390] : [768, 1024, 1440];
+    const widths = mobile ? [320, 390] : [768, 1024, 1440, 1845];
 
     for (const width of widths) {
-        await page.setViewportSize({ width, height: mobile ? 844 : 1000 });
+        await page.setViewportSize({ width, height: mobile ? 844 : width === 1845 ? 893 : 1000 });
 
         for (const route of ['/garage', '/sessions', '/telemetry', '/expenses']) {
             await page.goto(route);

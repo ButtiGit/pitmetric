@@ -256,3 +256,6 @@ jobs:
 
       - name: Verify dashboard queries and scheduled workspace alerts on MySQL
         run: php artisan test --compact tests/Feature/DashboardTest.php tests/Feature/DashboardWidgetsTest.php tests/Feature/OperationalAlertsTest.php
+
+      - name: Verify database queue pressure metrics on MySQL
+        run: php artisan test --compact tests/Feature/StudioSiteManagementTest.php --filter="queue pressure|delayed jobs alone"

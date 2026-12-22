@@ -1,0 +1,127 @@
+name: performance
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  laboratory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: performance-ci-only
+          MYSQL_DATABASE: pitmetric_performance_ci
+          MYSQL_USER: pitmetric_ci
+          MYSQL_PASSWORD: performance-ci-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8000
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: pitmetric_performance_ci
+      DB_USERNAME: pitmetric_ci
+      DB_PASSWORD: performance-ci-only
+      DB_URL: ''
+      MAIL_MAILER: array
+      SESSION_SECURE_COOKIE: 'false'
+      QUEUE_CONNECTION: sync
+      PULSE_ENABLED: 'false'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.4.29'
+          extensions: pdo_mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Build and seed disposable fixture
+        run: |
+          composer setup
+          php artisan migrate:fresh --force
+          php artisan db:seed --class='Database\Seeders\E2EBrowserSeeder' --force
+          php artisan db:seed --class='Database\Seeders\E2ETracksideSeeder' --force
+
+      - name: Install audited Lighthouse tool and Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pitmetric-lighthouse" --ignore-scripts --save-exact lighthouse@13.7.0
+          npm --prefix "$RUNNER_TEMP/pitmetric-lighthouse" audit
+          npx playwright install --with-deps chrome
+
+      - name: Install verified Grafana k6 release
+        run: |
+          mkdir -p "$RUNNER_TEMP/pitmetric-k6"
+          cd "$RUNNER_TEMP/pitmetric-k6"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz -o k6.tar.gz
+          echo '5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87  k6.tar.gz' | sha256sum --check
+          tar -xzf k6.tar.gz
+          echo "$RUNNER_TEMP/pitmetric-k6/k6-v2.4.0-linux-amd64" >> "$GITHUB_PATH"
+
+      - name: Start local web fixture
+        run: |
+          mkdir -p performance-results
+          php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/pitmetric-performance-server.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/pitmetric-performance-server.pid"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health/ready; then exit 0; fi
+            sleep 1
+          done
+          echo "Fixture readiness check failed"
+          exit 1
+
+      - name: Lighthouse mobile and desktop baseline
+        id: lighthouse
+        run: |
+          lighthouse="$RUNNER_TEMP/pitmetric-lighthouse/node_modules/.bin/lighthouse"
+          for profile in mobile desktop; do
+            flags=()
+            if [ "$profile" = desktop ]; then flags+=(--preset=desktop); fi
+            "$lighthouse" http://127.0.0.1:8000/it "${flags[@]}" --chrome-flags="--headless=new --no-sandbox" --only-categories=performance,accessibility,best-practices,seo --output=json --output=html --output-path="performance-results/lighthouse-$profile" --quiet
+          done
+          node tests/performance/lighthouse-summary.mjs performance-results | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: k6 workspace load smoke test
+        if: ${{ !cancelled() && (steps.lighthouse.outcome == 'success' || steps.lighthouse.outcome == 'failure') }}
+        env:
+          PITMETRIC_PERFORMANCE_FIXTURE: '1'
+        run: k6 run --summary-export=performance-results/k6-summary.json tests/performance/workspace.k6.js
+
+      - name: Keep laboratory reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: performance-laboratory
+          path: performance-results/
+          retention-days: 7
+
+      - name: Stop local fixture
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/pitmetric-performance-server.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/pitmetric-performance-server.pid")" 2>/dev/null || true
+          fi
