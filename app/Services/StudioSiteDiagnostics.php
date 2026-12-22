@@ -110,7 +110,7 @@ final class StudioSiteDiagnostics
         $table = (string) config('queue.connections.database.table', 'jobs');
         $queue = (string) config('queue.connections.database.queue', 'default');
         $now = now();
-        $timestamp = $now->timestamp;
+        $timestamp = (int) $now->timestamp;
         $expiredBefore = $timestamp - max(1, (int) config('queue.connections.database.retry_after', 90));
 
         // Match DatabaseQueue's eligibility rules without reading any payloads.
@@ -124,11 +124,12 @@ final class StudioSiteDiagnostics
                 [$timestamp, $timestamp, $expiredBefore, $expiredBefore, $timestamp, $expiredBefore],
             )->first();
 
-        $ready = (int) ($metrics?->ready_jobs ?? 0);
-        $delayed = (int) ($metrics?->delayed_jobs ?? 0);
-        $active = (int) ($metrics?->active_jobs ?? 0);
-        $expired = (int) ($metrics?->expired_jobs ?? 0);
-        $wait = $metrics?->oldest_ready === null ? 0 : max(0, $timestamp - (int) $metrics->oldest_ready);
+        $ready = (int) ($metrics->ready_jobs ?? 0);
+        $delayed = (int) ($metrics->delayed_jobs ?? 0);
+        $active = (int) ($metrics->active_jobs ?? 0);
+        $expired = (int) ($metrics->expired_jobs ?? 0);
+        $oldest = $metrics->oldest_ready ?? null;
+        $wait = $oldest === null ? 0 : max(0, $timestamp - (int) $oldest);
 
         $failed = null;
         if (in_array(config('queue.failed.driver'), ['database', 'database-uuids'], true)) {
