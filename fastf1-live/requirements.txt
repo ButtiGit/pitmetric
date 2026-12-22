@@ -4,6 +4,3 @@ uvicorn==0.54.0
 # Newer SignalR releases pin a vulnerable msgpack; use the compatible API with a patched serializer.
 signalrcore==0.8.8
 msgpack>=1.2.1,<2
-
-# CVE-2026-137940: fail closed until the upstream security release is available.
-Pillow>=13.1.0,<14
