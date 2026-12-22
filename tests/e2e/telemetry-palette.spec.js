@@ -32,7 +32,7 @@ test('telemetry controls, comparison legend and canvases use the semantic palett
     await expect(page.locator('#telemetry-channel-controls input').first()).toHaveCSS('accent-color', 'rgb(225, 6, 0)');
 
     // Theme changes redraw both canvas types; leave layout and controls intact.
-    await page.evaluate(() => window.Flux.applyAppearance('light'));
+    await page.evaluate(() => { window.Flux.appearance = 'light'; });
     await expect(series.nth(0).locator('.pm-telemetry-series-key')).toHaveCSS('color', 'rgb(185, 5, 0)');
     await expect.poll(() => canvas.evaluate(element => Array.from(element.getContext('2d').getImageData(0, 0, 1, 1).data))).toEqual([245, 246, 248, 255]);
     await expect(page.locator('#telemetry-map')).toBeVisible();
