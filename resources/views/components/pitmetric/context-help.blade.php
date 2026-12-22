@@ -65,7 +65,7 @@
 
 @if ($context !== null)
     <div
-        class="fixed bottom-5 right-5 z-[70]"
+        class="relative"
         data-pitmetric-context-help
         data-pm-guide
         data-pm-context="{{ $context }}"

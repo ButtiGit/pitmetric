@@ -1,4 +1,4 @@
-<x-layouts::app.sidebar :title="$title ?? null">
+<x-layouts::app.sidebar :title="$title ?? null" :show-quick-capture="true">
     <flux:main data-pm-workspace class="pitmetric-app pm-mobile-shell-main min-w-0 overflow-x-clip">
         <x-pitmetric.area-navigation />
         <x-pitmetric.workflow-nav />
@@ -6,7 +6,6 @@
         <x-pitmetric.track-capture-feed />
         <x-pitmetric.mobile-dashboard />
         {{ $slot }}
-        <x-pitmetric.quick-capture />
         <x-pitmetric.mobile-navigation />
     </flux:main>
 </x-layouts::app.sidebar>

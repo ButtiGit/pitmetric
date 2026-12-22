@@ -71,3 +71,68 @@ test('workspace keeps navigation stationary and scrolls long content without vis
         }
     }
 });
+
+test('area navigation reserves its initial height and the floating actions never overlap', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    await page.goto('/login');
+    await page.locator('input[name="email"]').fill('e2e@pitmetric.test');
+    await page.locator('input[name="password"]').fill('PitMetric-E2E-2026!');
+    await page.locator('form').filter({ has: page.locator('input[name="email"]') }).locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/dashboard(?:\?|$)/);
+
+    const mobile = testInfo.project.name.includes('mobile');
+    const widths = mobile ? [320, 390] : [768, 1024, 1440, 1845];
+
+    for (const width of widths) {
+        await page.setViewportSize({ width, height: mobile ? 844 : width === 1845 ? 893 : 1000 });
+
+        for (const route of ['/garage', '/sessions', '/telemetry', '/expenses']) {
+            await page.goto(route);
+            const shell = page.locator('[data-pm-area-nav-shell]');
+            await expect(shell).toBeVisible();
+
+            const placement = await shell.evaluate(element => {
+                const shellRect = element.getBoundingClientRect();
+                const navRect = element.querySelector('[data-pm-area-nav]').getBoundingClientRect();
+                const following = Array.from(element.parentElement.children)
+                    .slice(Array.from(element.parentElement.children).indexOf(element) + 1)
+                    .filter(child => {
+                        const style = getComputedStyle(child);
+                        return !['fixed', 'absolute'].includes(style.position)
+                            && style.display !== 'none'
+                            && child.getBoundingClientRect().height > 0;
+                    });
+                return {
+                    navBottom: navRect.bottom,
+                    shellBottom: shellRect.bottom,
+                    firstContentTop: Math.min(...following.map(child => child.getBoundingClientRect().top)),
+                    count: following.length,
+                };
+            });
+            expect(placement.count).toBeGreaterThan(0);
+            expect(placement.shellBottom - placement.navBottom).toBeGreaterThanOrEqual(10);
+            expect(placement.firstContentTop, `${route} at ${width}px`).toBeGreaterThanOrEqual(placement.shellBottom - 1);
+        }
+
+        const help = page.locator('[data-pm-guide-toggle]');
+        const quick = page.locator('[data-pm-quick-capture] > summary');
+        await expect(help).toBeVisible();
+        const helpBox = await help.boundingBox();
+        if (width <= 672) {
+            await expect(quick).toBeHidden();
+            const bottomBar = await page.locator('[data-pm-mobile-bottom-nav]').boundingBox();
+            expect(helpBox.y + helpBox.height).toBeLessThan(bottomBar.y);
+        } else {
+            await expect(quick).toBeVisible();
+            const quickBox = await quick.boundingBox();
+            expect(helpBox.x + helpBox.width + 4).toBeLessThanOrEqual(quickBox.x);
+            await quick.click();
+            await expect(page.locator('[data-pm-quick-capture]')).toHaveAttribute('open', '');
+            await help.click();
+            await expect(page.locator('[data-pm-quick-capture]')).not.toHaveAttribute('open', '');
+            await expect(page.locator('[data-pm-guide-panel]')).toBeVisible();
+            await quick.click();
+            await expect(page.locator('[data-pm-guide-panel]')).toBeHidden();
+        }
+    }
+});

@@ -38,7 +38,7 @@
 @endphp
 
 @if ($canQuickCapture && ! request()->routeIs('pit-mode.*'))
-    <details class="group fixed bottom-5 right-4 z-50 sm:bottom-6 sm:right-6">
+    <details data-pm-quick-capture class="group relative">
         <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full bg-[#E10600] px-4 py-3 text-sm font-black text-white shadow-2xl shadow-black/40 transition hover:bg-[#f20b05] [&::-webkit-details-marker]:hidden">
             <flux:icon.bolt class="size-5" />
             <span>{{ app()->getLocale() === 'it' ? 'Segna tempo' : 'Quick lap' }}</span>

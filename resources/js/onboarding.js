@@ -82,6 +82,11 @@ const openGuidePanel = (guide) => {
         return;
     }
 
+    const quickCapture = document.querySelector('[data-pm-quick-capture]');
+    if (quickCapture instanceof HTMLDetailsElement) {
+        quickCapture.open = false;
+    }
+
     panel.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
 };
