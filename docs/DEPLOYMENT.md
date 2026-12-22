@@ -25,7 +25,7 @@ Internet
       -> private Coolify network -> MySQL 8 resource
 ```
 
-`nixpacks.toml` retains the Nixpacks Laravel start process, which starts only Nginx and PHP-FPM. Its conservative Nginx and PHP-FPM pool limits are intended for a beta application sharing a 2 vCPU / 4 GB server with Coolify and MySQL. There is deliberately no Supervisor configuration, Redis service, queue worker, or scheduler process.
+`nixpacks.toml` wraps the Nixpacks Laravel start process to append PHP settings, while retaining its prestart and starting only Nginx and PHP-FPM. Its conservative Nginx and PHP-FPM pool limits are intended for a beta application sharing a 2 vCPU / 4 GB server with Coolify and MySQL. There is deliberately no Supervisor configuration, Redis service, queue worker, or scheduler process.
 
 ## Coolify application setup
 
@@ -148,11 +148,12 @@ Application-image rollback does not reverse database changes. Do not run `migrat
 
 ### PHP-FPM and OPcache baseline
 
-The pool retains eight maximum children, starts two, and recycles workers after 500 requests. Worker creation is capped at four per spawn cycle. `bootstrap/operations/php-performance.ini` reserves 192 MB of shared OPcache, including a 16 MB interned-string buffer, and allows 20,000 cached script entries; timestamp validation stays enabled and JIT stays disabled. The CLI cache stays disabled. Existing upload limits and the Nixpacks start process are unchanged.
+The pool retains eight maximum children, starts two, and recycles workers after 500 requests. Worker creation is capped at four per spawn cycle. `bootstrap/operations/php-performance.ini` reserves 192 MB of shared OPcache, including a 16 MB interned-string buffer, and allows 20,000 cached script entries; timestamp validation stays enabled and JIT stays disabled. The CLI cache stays disabled. Existing upload limits and the prestart, PHP-FPM and Nginx process composition are unchanged.
 
-The build validates that both PHP and PHP-FPM load the intended configuration; do not override `PHP_INI_SCAN_DIR` in Coolify without preserving the default extension scan directories and the application directory. In the deployed application terminal, verify the effective FPM configuration without printing the entire PHP environment:
+The startup wrapper discovers the effective scan path from Nix-wrapped PHP before appending the application configuration. The build checks that PHP and PHP-FPM load the intended settings and that Composer platform requirements remain satisfied. Leave the Start Command field in Coolify unset so the repository-defined command runs, and do not override `PHP_INI_SCAN_DIR`. In an independent container terminal, source the same wrapper before inspecting the FPM configuration without printing the entire PHP environment:
 
 ```sh
+. /app/bootstrap/operations/php-performance.sh
 php-fpm -i | grep -E '^opcache\.(enable|memory_consumption|interned_strings_buffer|max_accelerated_files|validate_timestamps|revalidate_freq|jit_buffer_size) =>'
 ```
 
