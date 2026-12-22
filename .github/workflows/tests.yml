@@ -12,6 +12,8 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    outputs:
+      code_checks: ${{ steps.code_checks.outcome }}
 
     steps:
       - name: Checkout code
@@ -32,12 +34,8 @@ jobs:
           node-version: '22'
 
       - name: Setup Application
+        id: setup_app
         run: composer setup
-
-      - name: Audit locked dependencies
-        run: |
-          composer audit --locked
-          npm audit
 
       - name: Validate standalone game
         run: |
@@ -57,10 +55,20 @@ jobs:
         run: node --test tests/js/pulse-recovery.test.js
 
       - name: Run CI Checks
+        id: code_checks
         run: composer ci:check
+
+      # A failing dependency audit still fails this job. Running it after the
+      # code checks lets reviewers diagnose regressions even during a new advisory.
+      - name: Audit locked dependencies
+        if: ${{ always() && !cancelled() && steps.setup_app.outcome == 'success' }}
+        run: |
+          composer audit --locked
+          npm audit
 
   browser-e2e:
     needs: ci
+    if: ${{ always() && !cancelled() && needs.ci.outputs.code_checks == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
