@@ -17,8 +17,18 @@ body.pm-document-scroll > [data-pm-workspace] {
     padding-block-start: var(--pm-workspace-padding-top);
 }
 
-body.pm-document-scroll [data-pm-area-nav] {
-    margin-block-start: var(--pm-area-nav-margin-top);
+body.pm-document-scroll > [data-pm-workspace]:has(> [data-pm-area-nav-shell]) {
+    padding-block-start: 0;
+}
+
+/* The entire sticky strip occupies its real height in the normal flow,
+   including its spacing. Content can only pass behind it once scrolling. */
+body.pm-document-scroll [data-pm-area-nav-shell] {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    padding-block: calc(var(--pm-workspace-padding-top) + var(--pm-area-nav-margin-top)) .75rem;
+    background: var(--pm-page);
 }
 
 body.pm-document-scroll [data-pm-workspace] {
@@ -75,13 +85,6 @@ body.pm-document-scroll [data-pm-workspace] > .pitmetric-app {
         display: none;
     }
 
-    body.pm-document-scroll [data-pm-area-nav] {
-        position: sticky;
-        top: calc(var(--pm-workspace-padding-top) + var(--pm-area-nav-margin-top));
-        z-index: 35;
-        margin-right: max(2rem, 3.5rem);
-        box-shadow: 0 0 0 6px var(--pm-page);
-    }
 }
 
 /* On small screens the native document scroll stays available. Keep the
@@ -103,11 +106,8 @@ body.pm-document-scroll [data-pm-workspace] > .pitmetric-app {
         box-sizing: border-box;
     }
 
-    body.pm-document-scroll [data-pm-area-nav] {
-        position: sticky;
-        top: calc(var(--pm-sticky-header-height) + var(--pm-workspace-padding-top) + var(--pm-area-nav-margin-top));
-        z-index: 35;
-        box-shadow: 0 0 0 4px var(--pm-page);
+    body.pm-document-scroll [data-pm-area-nav-shell] {
+        top: var(--pm-sticky-header-height);
     }
 
     body.pm-document-scroll [data-pm-area-nav] > [data-pm-area-links] {
