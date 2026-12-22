@@ -98,10 +98,18 @@ jobs:
           php artisan db:seed --class='Database\Seeders\E2EBrowserSeeder' --force
           php artisan db:seed --class='Database\Seeders\E2ETracksideSeeder' --force
           php artisan db:seed --class='Database\Seeders\E2EPrintSeeder' --force
+          php artisan db:seed --class='Database\Seeders\E2ETelemetrySeeder' --force
           php artisan db:seed --class='Database\Seeders\E2EWorklistSeeder' --force
           php artisan db:seed --class='Database\Seeders\E2EMaintenanceReportSeeder' --force
           php artisan db:seed --class='Database\Seeders\E2EWeekendReportSeeder' --force
           php artisan db:seed --class='Database\Seeders\E2ESeasonContractSeeder' --force
+
+      - name: Prepare deployment-style runtime cache (without precompiling views)
+        env:
+          APP_ENV: testing
+          PITMETRIC_EDITOR_EMAILS: e2e@pitmetric.test,e2e-f1@pitmetric.test
+          MAIL_MAILER: array
+        run: sh bootstrap/operations/refresh-runtime-cache.sh
 
       - name: Install Chrome for Playwright
         run: npx playwright install --with-deps chrome

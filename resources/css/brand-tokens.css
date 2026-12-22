@@ -1,0 +1,7 @@
+/* Shared brand primitives for the independent workspace, marketing and print bundles. */
+:root {
+    --pm-brand: #E10600;
+    --pm-brand-hover: #F01812;
+    --pm-brand-pressed: #B90500;
+    --pm-brand-on: #ffffff;
+}

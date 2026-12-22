@@ -1,5 +1,5 @@
 <x-layouts::app :title="__('pitmetric.studio.title')">
-    @php($setupCommand = 'php artisan migrate --force --no-interaction && (php artisan storage:link || true) && php artisan optimize:clear --except=cache && php artisan optimize')
+    @php($setupCommand = 'php artisan migrate --force --no-interaction && (php artisan storage:link || true) && sh bootstrap/operations/refresh-runtime-cache.sh')
 
     <div class="pitmetric-app pm-page flex h-full w-full flex-1 flex-col gap-6 rounded-xl">
         <section class="pm-elevated overflow-hidden rounded-3xl">

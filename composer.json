@@ -58,8 +58,7 @@
         "deploy": [
             "@php artisan migrate --force --no-interaction",
             "@php artisan storage:link --force",
-            "@php artisan optimize:clear --except=cache",
-            "@php artisan optimize"
+            "sh bootstrap/operations/refresh-runtime-cache.sh"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",

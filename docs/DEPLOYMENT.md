@@ -105,12 +105,11 @@ The application currently uses database-backed session and cache stores by defau
    php artisan migrate --force --no-interaction
    php artisan pitmetric:secure-uploads
    php artisan storage:link
-   php artisan optimize:clear --except=cache
-   php artisan optimize
+   sh bootstrap/operations/refresh-runtime-cache.sh
    php artisan pitmetric:mail-check
    ```
 
-6. Check that the diagnostic output reports the expected effective values, the `resend` mailer and transport, a present key, the installed Resend SDK, and `CONFIG_CACHED=yes` after `optimize`. It never prints the key itself. Send a real transport check only to an address you control with `php artisan pitmetric:mail-check --send=test@example.com`.
+6. Check that the diagnostic output reports the expected effective values, the `resend` mailer and transport, a present key, the installed Resend SDK, and `CONFIG_CACHED=yes` after the runtime cache refresh. It never prints the key itself. Send a real transport check only to an address you control with `php artisan pitmetric:mail-check --send=test@example.com`.
 7. Verify the `/up` health endpoint, HTTPS redirects, registration, login, password reset, email delivery, the email-verification link flow, and `/studio/updates` with an allowed editor account.
 8. For later releases, run the migration command manually only when that release contains a migration. Take a MySQL backup first.
 
@@ -120,12 +119,11 @@ Do not depend on runtime secrets being available during the Nixpacks build or se
 
 ```sh
 php artisan config:clear
-php artisan optimize:clear --except=cache
-php artisan optimize
+sh bootstrap/operations/refresh-runtime-cache.sh
 php artisan pitmetric:mail-check
 ```
 
-The `--except=cache` option deliberately avoids flushing PitMetric's database-backed application cache. For a config-only refresh, `php artisan config:clear` followed by `php artisan config:cache` is sufficient. If these commands are later automated as Coolify post-deployment commands, check their logs because the deployment can already be marked complete before a post-deployment failure is reported.
+The runtime cache script clears generated framework caches with `--except=cache`, preserving PitMetric's database-backed application cache. It caches configuration, events and routes individually, but leaves Blade/Livewire views to compile on demand because a full `optimize` caused HTTP 500 responses after a beta deployment. When invoked as root, the script restores ownership to the configured FPM user (nobody) only for `bootstrap/cache` and `storage/framework/views`; it never touches upload or backup volumes. Do not run `php artisan optimize` or `view:cache` in the running beta container. Verify login and authenticated routes after the refresh. For a config-only refresh, `php artisan config:clear` followed by `php artisan config:cache` is sufficient. If these commands are later automated as Coolify post-deployment commands, check their logs because the deployment can already be marked complete before a post-deployment failure is reported.
 
 ## Rollback basics
 
