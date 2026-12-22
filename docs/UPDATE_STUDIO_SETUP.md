@@ -10,8 +10,7 @@ After deploying, run in the Coolify application terminal:
 php artisan migrate --force --no-interaction
 php artisan pitmetric:secure-uploads
 php artisan storage:link
-php artisan optimize:clear --except=cache
-php artisan optimize
+sh bootstrap/operations/refresh-runtime-cache.sh
 ```
 
 New post images are archived directly in the database; previously uploaded images are archived if their original file is still available. The secure-uploads command reports missing media and preserves existing post image files. Restore missing originals from backup and rerun it. Published video files still require the public volume, and external media URLs remain database references.

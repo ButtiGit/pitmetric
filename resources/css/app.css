@@ -1,4 +1,5 @@
 @import 'tailwindcss' source(none);
+@import './brand-tokens.css';
 @import '../../vendor/livewire/flux/dist/flux.css';
 
 @source '../views';
@@ -43,6 +44,7 @@
     --color-pm-muted: var(--pm-muted);
     --color-pm-text-on-accent: var(--pm-text-on-accent);
     --color-pm-accent: var(--pm-accent);
+    --color-pm-accent-text: var(--pm-accent-text);
     --color-pm-accent-hover: var(--pm-accent-hover);
     --color-pm-accent-pressed: var(--pm-accent-pressed);
     --color-pm-accent-subtle: var(--pm-accent-subtle);
@@ -89,11 +91,16 @@
         --pm-text: #15191f;
         --pm-text-secondary: #59626e;
         --pm-muted: #727c8a;
-        --pm-text-on-accent: #ffffff;
-        --pm-accent: #E10600;
-        --pm-accent-hover: #F01812;
-        --pm-accent-pressed: #b90500;
+        --pm-text-on-accent: var(--pm-brand-on);
+        --pm-accent: var(--pm-brand);
+        --pm-accent-hover: var(--pm-brand-hover);
+        --pm-accent-pressed: var(--pm-brand-pressed);
         --pm-accent-subtle: #ffe7e6;
+        --pm-accent-text: var(--pm-brand-pressed);
+        --pm-chart-series-1: var(--pm-accent-text);
+        --pm-chart-series-2: #185db5;
+        --pm-chart-series-3: #18764d;
+        --pm-chart-series-4: #7136a8;
         --pm-success: #18764d;
         --pm-success-subtle: #dff5eb;
         --pm-warning: #8a5a08;
@@ -102,7 +109,7 @@
         --pm-danger-subtle: #fde4e4;
         --pm-info: #185db5;
         --pm-info-subtle: #e2efff;
-        --pm-focus: #E10600;
+        --pm-focus: var(--pm-brand);
         --pm-hover: #eceff2;
         --pm-selected: #ffe7e6;
         --pm-disabled-surface: #e4e7eb;
@@ -126,11 +133,16 @@
         --pm-text: #f5f7fa;
         --pm-text-secondary: #a9b1bd;
         --pm-muted: #737d8a;
-        --pm-text-on-accent: #ffffff;
-        --pm-accent: #E10600;
-        --pm-accent-hover: #F01812;
-        --pm-accent-pressed: #b90500;
+        --pm-text-on-accent: var(--pm-brand-on);
+        --pm-accent: var(--pm-brand);
+        --pm-accent-hover: var(--pm-brand-hover);
+        --pm-accent-pressed: var(--pm-brand-pressed);
         --pm-accent-subtle: #341211;
+        --pm-accent-text: #ff7773;
+        --pm-chart-series-1: var(--pm-accent-text);
+        --pm-chart-series-2: #7eb3ff;
+        --pm-chart-series-3: #6ed6a4;
+        --pm-chart-series-4: #ccabff;
         --pm-success: #48b98a;
         --pm-success-subtle: #17372c;
         --pm-warning: #e6b85c;
@@ -180,7 +192,7 @@ select:focus[data-flux-control] {
 
     .pm-race-card:hover {
         transform: translateY(-1px);
-        border-color: color-mix(in srgb, #E10600 30%, var(--pm-border, #272d36));
+        border-color: color-mix(in srgb, var(--pm-brand) 30%, var(--pm-border, #272d36));
         box-shadow: 0 14px 34px rgb(0 0 0 / 0.16);
     }
 
@@ -216,10 +228,10 @@ select:focus[data-flux-control] {
     }
 
     .pm-race-button {
-        border: 1px solid #E10600;
-        background: #E10600;
-        color: #fff;
-        box-shadow: 0 8px 20px rgb(225 6 0 / 0.20);
+        border: 1px solid var(--pm-accent, var(--pm-brand));
+        background: var(--pm-accent, var(--pm-brand));
+        color: var(--pm-text-on-accent, var(--pm-brand-on));
+        box-shadow: 0 8px 20px color-mix(in srgb, var(--pm-brand) 20%, transparent);
     }
 
     .pm-race-button::after {
@@ -228,9 +240,21 @@ select:focus[data-flux-control] {
 
     .pm-race-button:hover {
         transform: translateY(-1px);
-        border-color: #F01812;
-        background: #F01812;
-        box-shadow: 0 10px 24px rgb(225 6 0 / 0.26);
+        border-color: var(--pm-accent-hover, var(--pm-brand-hover));
+        background: var(--pm-accent-hover, var(--pm-brand-hover));
+        box-shadow: 0 10px 24px color-mix(in srgb, var(--pm-brand) 26%, transparent);
+    }
+
+    .pm-race-button:active:not(:disabled) {
+        background: var(--pm-accent-pressed, var(--pm-brand-pressed));
+        border-color: var(--pm-accent-pressed, var(--pm-brand-pressed));
+    }
+
+    .pm-race-button:focus-visible,
+    .pm-ghost-button:focus-visible,
+    .pm-danger-button:focus-visible {
+        outline: 2px solid var(--pm-focus, var(--pm-brand));
+        outline-offset: 3px;
     }
 
     .pm-ghost-button {
@@ -265,12 +289,17 @@ select:focus[data-flux-control] {
         background: var(--pm-danger-subtle, #4a2024);
     }
 
+    [data-pm-telemetry-series="1"] .pm-telemetry-series-key { color: var(--pm-chart-series-1); }
+    [data-pm-telemetry-series="2"] .pm-telemetry-series-key { color: var(--pm-chart-series-2); }
+    [data-pm-telemetry-series="3"] .pm-telemetry-series-key { color: var(--pm-chart-series-3); }
+    [data-pm-telemetry-series="4"] .pm-telemetry-series-key { color: var(--pm-chart-series-4); }
+
     .pm-status-dot {
         display: inline-block;
         width: .45rem;
         height: .45rem;
         border-radius: 999px;
-        background: #E10600;
+        background: var(--pm-accent, var(--pm-brand));
     }
 
     .pm-play-mark {
@@ -304,7 +333,7 @@ select:focus[data-flux-control] {
 
     .pm-speed-grid {
         background-image:
-            linear-gradient(115deg, transparent 0 54%, rgb(225 6 0 / 0.06) 54% 55%, transparent 55% 100%),
+            linear-gradient(115deg, transparent 0 54%, color-mix(in srgb, var(--pm-brand) 6%, transparent) 54% 55%, transparent 55% 100%),
             linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
             linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
         background-size: 110px 110px, 28px 28px, 28px 28px;
