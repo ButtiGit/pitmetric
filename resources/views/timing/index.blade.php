@@ -113,7 +113,7 @@
             <section class="pm-panel overflow-hidden">
                 <div class="border-b border-pm-border px-4 py-3 sm:px-5"><h2 class="font-black text-pm-text">{{ $it ? 'Classifica giri' : 'Lap ranking' }}</h2></div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-[1050px] w-full text-left text-sm">
+                    <table class="pm-data-table min-w-[1050px] w-full text-left text-sm">
                         <thead class="bg-pm-subtle text-[11px] uppercase tracking-[0.08em] text-pm-muted">
                             <tr><th class="px-4 py-3">#</th><th class="px-4 py-3">{{ $it ? 'Tempo' : 'Lap' }}</th><th class="px-4 py-3">{{ $it ? 'Δ best' : 'Δ best' }}</th><th class="px-4 py-3">{{ $it ? 'Pilota' : 'Driver' }}</th><th class="px-4 py-3">{{ $it ? 'Veicolo' : 'Vehicle' }}</th><th class="px-4 py-3">{{ $it ? 'Circuito' : 'Circuit' }}</th><th class="px-4 py-3">{{ $it ? 'Sessione' : 'Session' }}</th><th class="px-4 py-3">{{ $it ? 'Settori' : 'Sectors' }}</th><th class="px-4 py-3">Source</th></tr>
                         </thead>

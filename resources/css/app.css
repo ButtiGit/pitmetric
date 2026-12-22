@@ -81,6 +81,14 @@
     }
 
     .pitmetric-app {
+        /* Shared workspace component scale; independent of the selected theme. */
+        --pm-control-height: 2.75rem;
+        --pm-control-radius: .375rem;
+        --pm-card-radius: .5rem;
+        --pm-dialog-radius: .75rem;
+        --pm-section-gap: 1rem;
+        --pm-control-font: .875rem;
+        --pm-label-font: .8125rem;
         --pm-page: #f5f6f8;
         --pm-nav: #fafafb;
         --pm-surface: #ffffff;
