@@ -2,7 +2,7 @@
 
 @php
     $feedbackVariant = in_array($variant, ['success', 'warning', 'danger', 'info'], true) ? $variant : 'info';
-    $symbols = ['success' => '✓', 'warning' => '!', 'danger' => '!', 'info' => 'i'];
+    $symbols = ['success' => '+', 'warning' => '!', 'danger' => '!', 'info' => 'i'];
 @endphp
 
 <div {{ $attributes->class(['pm-notice', 'pm-notice-'.$feedbackVariant])->merge(['role' => $feedbackVariant === 'danger' ? 'alert' : 'status', 'data-pm-feedback' => $feedbackVariant]) }}>
