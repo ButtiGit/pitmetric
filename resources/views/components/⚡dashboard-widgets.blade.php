@@ -56,12 +56,9 @@ new class extends Component {
 <div class="contents" data-pm-dashboard-widgets>
     @island(name: 'monthly-expense', lazy: true)
         @placeholder
-            <article class="pm-panel min-h-48 min-w-0 p-5 sm:p-6" data-pm-dashboard-widget="monthly-expense" data-pm-dashboard-loading aria-busy="true">
-                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ app()->getLocale() === 'it' ? 'Spesa del mese' : 'This month spend' }}</p>
-                <div class="mt-4 h-9 w-36 max-w-full rounded-lg bg-pm-subtle motion-safe:animate-pulse" aria-hidden="true"></div>
-                <p class="mt-3 text-sm text-pm-text-secondary" role="status">{{ app()->getLocale() === 'it' ? 'Caricamento delle spese…' : 'Loading expenses…' }}</p>
-                <a href="{{ route('expenses.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ app()->getLocale() === 'it' ? 'Analizza i costi' : 'Review costs' }}</a>
-            </article>
+            <x-pitmetric.loading-card :label="app()->getLocale() === 'it' ? 'Spesa del mese' : 'This month spend'" :message="app()->getLocale() === 'it' ? 'Caricamento delle spese…' : 'Loading expenses…'" data-pm-dashboard-widget="monthly-expense" data-pm-dashboard-loading>
+                <a href="{{ route('expenses.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent-text hover:underline">{{ app()->getLocale() === 'it' ? 'Analizza i costi' : 'Review costs' }}</a>
+            </x-pitmetric.loading-card>
         @endplaceholder
         @php
             $it = app()->getLocale() === 'it';
@@ -69,11 +66,11 @@ new class extends Component {
         @endphp
         <article class="pm-panel min-h-48 min-w-0 p-5 sm:p-6" data-pm-dashboard-widget="monthly-expense" data-pm-dashboard-loaded>
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Spesa del mese' : 'This month spend' }}</p>
+                <p class="text-sm font-semibold text-pm-text-secondary">{{ $it ? 'Spesa del mese' : 'This month spend' }}</p>
                 <flux:button size="xs" variant="ghost" type="button" wire:click="$refresh" wire:island="monthly-expense" wire:loading.attr="disabled" data-pm-dashboard-refresh="monthly-expense" aria-label="{{ $it ? 'Aggiorna spesa del mese' : 'Refresh monthly spend' }}">{{ $it ? 'Aggiorna' : 'Refresh' }}</flux:button>
             </div>
             @if ($monthExpenseCents === null)
-                <p class="mt-3 text-sm text-pm-warning" role="status" data-pm-dashboard-error>{{ $it ? 'Spese temporaneamente non disponibili. Riprova.' : 'Expenses temporarily unavailable. Try again.' }}</p>
+                <x-pitmetric.feedback variant="warning" class="mt-3" data-pm-dashboard-error>{{ $it ? 'Spese temporaneamente non disponibili. Riprova.' : 'Expenses temporarily unavailable. Try again.' }}</x-pitmetric.feedback>
             @else
                 <p class="mt-3 break-words text-3xl font-black text-pm-text" data-pm-dashboard-amount>€ {{ number_format($monthExpenseCents / 100, 2, ',', '.') }}</p>
                 <p class="mt-2 text-sm leading-6 text-pm-text-secondary">{{ $it ? 'Include spese manuali e costi collegati automaticamente a componenti, sessioni e manutenzione.' : 'Includes manual costs plus component, session and maintenance costs linked automatically.' }}</p>
@@ -84,13 +81,9 @@ new class extends Component {
 
     @island(name: 'recent-session', lazy: true)
         @placeholder
-            <article class="pm-panel min-h-48 min-w-0 p-5 sm:p-6" data-pm-dashboard-widget="recent-session" data-pm-dashboard-loading aria-busy="true">
-                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ app()->getLocale() === 'it' ? 'Ultima sessione' : 'Last session' }}</p>
-                <div class="mt-4 h-6 w-40 max-w-full rounded-lg bg-pm-subtle motion-safe:animate-pulse" aria-hidden="true"></div>
-                <div class="mt-3 h-4 w-28 max-w-full rounded-lg bg-pm-subtle motion-safe:animate-pulse" aria-hidden="true"></div>
-                <p class="mt-3 text-sm text-pm-text-secondary" role="status">{{ app()->getLocale() === 'it' ? 'Caricamento dell’ultima sessione…' : 'Loading the last session…' }}</p>
-                <a href="{{ route('sessions.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ app()->getLocale() === 'it' ? 'Vai alle sessioni' : 'Open sessions' }}</a>
-            </article>
+            <x-pitmetric.loading-card :label="app()->getLocale() === 'it' ? 'Ultima sessione' : 'Last session'" :message="app()->getLocale() === 'it' ? 'Caricamento dell’ultima sessione…' : 'Loading the last session…'" :detail="true" data-pm-dashboard-widget="recent-session" data-pm-dashboard-loading>
+                <a href="{{ route('sessions.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent-text hover:underline">{{ app()->getLocale() === 'it' ? 'Vai alle sessioni' : 'Open sessions' }}</a>
+            </x-pitmetric.loading-card>
         @endplaceholder
         @php
             $it = app()->getLocale() === 'it';
@@ -99,11 +92,11 @@ new class extends Component {
         @endphp
         <article class="pm-panel min-h-48 min-w-0 p-5 sm:p-6" data-pm-dashboard-widget="recent-session" data-pm-dashboard-loaded>
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Ultima sessione' : 'Last session' }}</p>
+                <p class="text-sm font-semibold text-pm-text-secondary">{{ $it ? 'Ultima sessione' : 'Last session' }}</p>
                 <flux:button size="xs" variant="ghost" type="button" wire:click="$refresh" wire:island="recent-session" wire:loading.attr="disabled" data-pm-dashboard-refresh="recent-session" aria-label="{{ $it ? 'Aggiorna ultima sessione' : 'Refresh last session' }}">{{ $it ? 'Aggiorna' : 'Refresh' }}</flux:button>
             </div>
             @if (! $sessionData['available'] || ($lastSession && (! $lastSession->vehicle || ! $lastSession->configurationVersion?->configuration)))
-                <p class="mt-3 text-sm text-pm-warning" role="status" data-pm-dashboard-error>{{ $it ? 'Ultima sessione temporaneamente non disponibile. Riprova.' : 'Last session temporarily unavailable. Try again.' }}</p>
+                <x-pitmetric.feedback variant="warning" class="mt-3" data-pm-dashboard-error>{{ $it ? 'Ultima sessione temporaneamente non disponibile. Riprova.' : 'Last session temporarily unavailable. Try again.' }}</x-pitmetric.feedback>
                 <a href="{{ route('sessions.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Vai alle sessioni' : 'Open sessions' }}</a>
             @elseif ($lastSession)
                 <h2 class="mt-3 break-words text-lg font-black text-pm-text">{{ $lastSession->vehicle->name }}</h2>

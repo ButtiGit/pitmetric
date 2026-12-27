@@ -207,3 +207,16 @@ test('weekend corrections cannot exclude already scheduled activities', function
     $this->put(route('events.update', $event), [...$data, 'end_date' => '2026-09-18'])->assertSessionHasErrors('start_date');
     expect($event->fresh()->name)->toBe('Corrected weekend')->and($event->fresh()->end_date->toDateString())->toBe('2026-09-20');
 });
+
+test('empty garage points writers to the existing vehicle dialog and hides the action for viewers', function () {
+    $this->get(route('garage.index'))->assertOk()
+        ->assertSee('data-pm-empty-action', false)
+        ->assertSee('aria-controls="create-vehicle"', false);
+
+    $team = $this->operator->workspaces()->firstOrFail();
+    $viewer = User::factory()->withDatabaseAccess()->create();
+    $team->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+
+    $this->actingAs($viewer)->post(route('team.switch', $team))->assertRedirect();
+    $this->get(route('garage.index'))->assertOk()->assertDontSee('data-pm-empty-action', false);
+});

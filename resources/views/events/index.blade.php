@@ -37,8 +37,7 @@
                 </div>
             </div>
 
-            @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
-            @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            <x-pitmetric.form-feedback />
             @if ($layouts->isEmpty())<div class="rounded-xl border border-pm-warning/30 bg-pm-warning-subtle px-4 py-3 text-sm font-semibold text-pm-warning">{{ $it ? 'Prima crea almeno un circuito e un layout.' : 'Create at least one circuit and layout first.' }}</div>@endif
 
             <section class="grid gap-4 xl:grid-cols-[1fr_360px]">
@@ -53,7 +52,7 @@
                             </div>
                         </a>
                     @empty
-                        <x-pitmetric.empty-state :title="$it ? 'Nessun evento' : 'No events'" :description="$it ? 'Crea il primo weekend per trasformare sessioni, setup, lavori e costi in un unico flusso operativo.' : 'Create the first weekend to turn sessions, setups, work and costs into one operational flow.'" />
+                        <x-pitmetric.empty-state :title="$it ? 'Nessun evento' : 'No events'" :description="$it ? 'Crea il primo weekend per trasformare sessioni, setup, lavori e costi in un unico flusso operativo.' : 'Create the first weekend to turn sessions, setups, work and costs into one operational flow.'" action-dialog="create-event" :action-label="$it ? 'Pianifica il primo weekend' : 'Plan your first weekend'" />
                     @endforelse
                 </div>
 

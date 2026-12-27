@@ -34,7 +34,7 @@
     min-height: var(--pm-control-height, 2.75rem);
     min-width: 0;
     max-width: 100%;
-    border: 1px solid var(--pm-border, #d7dce2);
+    border: 1px solid var(--pm-border-strong, #808b99);
     border-radius: var(--pm-control-radius, .375rem);
     background-color: var(--pm-surface, #fff);
     color: var(--pm-text, #15191f);

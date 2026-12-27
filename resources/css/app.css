@@ -88,6 +88,8 @@
         --pm-dialog-radius: .75rem;
         --pm-section-gap: 1rem;
         --pm-control-font: .875rem;
+        /* Accessible red hover for white action labels; brand primitives stay unchanged. */
+        --pm-action-hover: #e80f09;
         --pm-label-font: .8125rem;
         --pm-page: #f5f6f8;
         --pm-nav: #fafafb;
@@ -95,10 +97,10 @@
         --pm-elevated: #ffffff;
         --pm-subtle: #f0f2f4;
         --pm-border: #d7dce2;
-        --pm-border-strong: #aab2bd;
+        --pm-border-strong: #808b99;
         --pm-text: #15191f;
         --pm-text-secondary: #59626e;
-        --pm-muted: #727c8a;
+        --pm-muted: #5e6876;
         --pm-text-on-accent: var(--pm-brand-on);
         --pm-accent: var(--pm-brand);
         --pm-accent-hover: var(--pm-brand-hover);
@@ -137,10 +139,10 @@
         --pm-elevated: #15191f;
         --pm-subtle: #1b2027;
         --pm-border: #272d36;
-        --pm-border-strong: #3b434f;
+        --pm-border-strong: #657181;
         --pm-text: #f5f7fa;
         --pm-text-secondary: #a9b1bd;
-        --pm-muted: #737d8a;
+        --pm-muted: #919ba8;
         --pm-text-on-accent: var(--pm-brand-on);
         --pm-accent: var(--pm-brand);
         --pm-accent-hover: var(--pm-brand-hover);

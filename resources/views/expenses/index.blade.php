@@ -19,9 +19,7 @@
                     </form>@endcan
                 </x-crud-modal>
             </div>
-            @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
-            @if (session('error'))<div class="rounded-xl border border-pm-warning/30 bg-pm-warning-subtle px-4 py-3 text-sm font-semibold text-pm-warning">{{ session('error') }}</div>@endif
-            @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            <x-pitmetric.form-feedback error-variant="warning" />
 
             <section class="grid gap-3 sm:grid-cols-3">
                 <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Questo mese' : 'This month' }}</p><p class="mt-3 text-3xl font-black text-pm-text">€ {{ number_format($monthCents / 100, 2, ',', '.') }}</p></article>

@@ -112,8 +112,7 @@
                 </div>
             </div>
 
-            @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
-            @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            <x-pitmetric.form-feedback />
 
             <section class="grid gap-4 lg:grid-cols-3">
                 <article class="pm-stat-card lg:col-span-1">
@@ -190,7 +189,7 @@
                         @endif
                     </article>
                 @empty
-                    <div class="xl:col-span-2"><x-pitmetric.empty-state :title="$it ? 'Nessun setup tecnico' : 'No technical setups'" :description="$it ? 'Crea il primo profilo di regolazione. Le prossime sessioni lo fotograferanno automaticamente nello storico.' : 'Create the first adjustment profile. Future sessions will automatically capture it in history.'" /></div>
+                    <div class="xl:col-span-2"><x-pitmetric.empty-state :title="$it ? 'Nessun setup tecnico' : 'No technical setups'" :description="$it ? 'Crea il primo profilo di regolazione. Le prossime sessioni lo fotograferanno automaticamente nello storico.' : 'Create the first adjustment profile. Future sessions will automatically capture it in history.'" action-dialog="create-technical-setup" :action-label="$it ? 'Crea il primo setup' : 'Create your first setup'" /></div>
                 @endforelse
             </section>
         </div>

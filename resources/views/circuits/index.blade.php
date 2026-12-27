@@ -17,8 +17,7 @@
                     </form>
                 </x-crud-modal>
             </div>
-            @if (session('status'))<p role="status" class="pm-feedback">{{ session('status') }}</p>@endif
-            @if ($errors->any())<div role="alert" class="pm-feedback text-pm-danger"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            <x-pitmetric.form-feedback />
 
             <div class="space-y-4">
                 @forelse ($circuits->reject(fn ($circuit) => $circuit->trashed()) as $circuit)
