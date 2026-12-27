@@ -20,21 +20,17 @@ test('CRUD forms announce saving, reopen with one error summary and report succe
     await length.evaluate(element => element.removeAttribute('min'));
     await length.fill('0');
 
-    // Delay the request, not the response, to observe the busy UI.
-    let release;
-    const gate = new Promise(resolve => { release = resolve; });
-    await page.route('**/circuits', async route => {
-        if (route.request().method() === 'POST') await gate;
-        await route.continue();
+    // Native requestSubmit fires the genuine submit event synchronously. Capture
+    // the outgoing document before Playwright waits for the full navigation.
+    const submitting = await form.evaluate(element => {
+        element.requestSubmit(element.querySelector('button[type="submit"]'));
+        return {
+            busy: element.getAttribute('aria-busy'),
+            status: element.nextElementSibling?.matches('[data-pm-submit-status]'),
+            indicator: element.querySelector('[data-pm-submitter]') !== null,
+        };
     });
-    const clicking = form.locator('button[type="submit"]').click();
-    try {
-        await expect(form).toHaveAttribute('aria-busy', 'true');
-        await expect(dialog.locator('[data-pm-submit-status]')).toBeVisible();
-    } finally {
-        release();
-    }
-    await clicking;
+    expect(submitting).toEqual({ busy: 'true', status: true, indicator: true });
     await expect(dialog.locator('[data-pm-form-errors]')).toBeVisible();
     await expect(dialog.locator('[data-pm-form-errors]')).toBeFocused();
     await expect(summary).toBeHidden();
