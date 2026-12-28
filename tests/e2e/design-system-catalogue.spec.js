@@ -26,7 +26,8 @@ test('Studio catalogue previews real tokens, components and unified workspace na
     await expect(token('page')).toHaveText('#f5f6f8');
     const contrast = catalogue.locator('[data-pm-sunlight-toggle]');
     await contrast.click();
-    await expect(token('page')).toHaveText('#ffffff');
+    await expect(token('page')).toHaveText(/^#(?:fff|ffffff)$/i);
+    await expect(catalogue.locator('[data-pm-ds-token="--pm-page"] [data-pm-ds-swatch]')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await contrast.click();
     await expect(token('page')).toHaveText('#f5f6f8');
 
