@@ -10,7 +10,7 @@
         };
     @endphp
 
-    <div class="pitmetric-app min-h-full w-full bg-pm-page px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+    <div class="pitmetric-app min-h-full w-full bg-pm-page px-4 py-5 sm:px-6 lg:px-8 lg:py-7" @if ($selectedImports->isNotEmpty()) data-pm-telemetry-charts data-locale="{{ $it ? 'it' : 'en' }}" @endif>
         <div class="mx-auto w-full max-w-[1600px] space-y-5">
             <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                 <div>
@@ -104,7 +104,7 @@
                     @foreach ($selectedImports as $import)
                         @php($best = $import->laps->where('is_valid', true)->min('lap_time_ms'))
                         <article class="pm-panel p-4" data-pm-telemetry-series="{{ $loop->iteration }}">
-                            <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-pm-text-secondary"><span class="size-3 rounded-full bg-current pm-telemetry-series-key" aria-hidden="true"></span><span class="min-w-0 break-all">{{ $import->original_filename }}</span></div>
+                            <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-pm-text-secondary"><span class="pm-telemetry-series-key" aria-hidden="true"></span><span class="min-w-0 break-all">{{ $import->original_filename }}</span></div>
                             <div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="truncate text-sm font-black text-pm-text">{{ $import->driver?->display_name ?? '—' }}</p><p class="truncate text-xs text-pm-muted">{{ $import->vehicle?->name }} · {{ $import->circuitLayout?->circuit?->name ?? '—' }}</p></div><span class="rounded-md border border-pm-border bg-pm-subtle px-2 py-1 font-mono text-[10px] uppercase text-pm-muted">{{ $import->source_vendor }}</span></div>
                             <div class="mt-4 grid grid-cols-2 gap-2"><div><p class="pm-label">Best lap</p><p class="mt-1 font-mono text-lg font-black text-pm-accent-text">{{ $formatMs($best) }}</p></div><div><p class="pm-label">Samples</p><p class="mt-1 font-mono text-lg font-black text-pm-text">{{ number_format($import->sample_count, 0, ',', '.') }}</p></div></div>
 <x-pitmetric.record-delete :action="route('telemetry.destroy', $import)" :label="$it ? 'Elimina acquisizione' : 'Delete acquisition'" :message="$it ? 'Eliminare file, campioni e giri di questa acquisizione? La sessione resta nello storico.' : 'Delete this acquisition, its file, samples and laps? The session stays in history.'" />
@@ -113,12 +113,19 @@
                 </div>
 
                 <section class="pm-panel p-4 sm:p-5">
-                    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div><h2 class="font-black text-pm-text">{{ $it ? 'Canali sincronizzati' : 'Synchronized channels' }}</h2><p class="mt-1 text-xs text-pm-muted">{{ $it ? 'Asse X: distanza quando disponibile, altrimenti tempo. Ogni grafico usa la propria scala.' : 'X axis: distance when available, otherwise time. Each chart uses its own scale.' }}</p></div><div id="telemetry-channel-controls" class="flex max-w-full flex-wrap gap-2"></div></div>
-                    <div id="telemetry-charts" class="mt-5 grid gap-4"></div>
+                    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div><h2 class="font-black text-pm-text">{{ $it ? 'Canali sincronizzati' : 'Synchronized channels' }}</h2><p class="mt-1 text-xs text-pm-muted">{{ $it ? 'Asse X: distanza se disponibile per tutte le acquisizioni, altrimenti tempo. I campioni mancanti interrompono la linea.' : 'Distance is used when available for every recording, otherwise elapsed time. Missing samples break the line.' }}</p></div><div id="telemetry-channel-controls" class="flex max-w-full flex-wrap gap-2"></div></div>
+                    <div id="telemetry-charts" class="mt-5 grid min-w-0 gap-4"><p data-chart-load-state class="text-sm text-pm-text-secondary" data-chart-error="{{ $it ? 'Impossibile caricare i grafici. Ricarica la pagina.' : 'Unable to load charts. Reload the page.' }}">{{ $it ? 'Caricamento grafici…' : 'Loading charts…' }}</p></div>
                 </section>
 
-                <div class="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-                    <section class="pm-panel p-4 sm:p-5"><h2 class="font-black text-pm-text">GPS trace</h2><p class="mt-1 text-xs text-pm-muted">{{ $it ? 'Tracce sovrapposte quando latitudine/longitudine sono presenti.' : 'Overlaid traces when latitude/longitude are present.' }}</p><div class="mt-4 h-[360px] rounded-xl border border-pm-border bg-pm-page p-2"><canvas id="telemetry-map" class="h-full w-full"></canvas></div></section>
+                <div class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+                    <section class="pm-panel min-w-0 p-4 sm:p-5">
+                        <h2 class="font-black text-pm-text">{{ $it ? 'Traccia GPS' : 'GPS trace' }}</h2>
+                        <p id="telemetry-map-caption" class="mt-1 text-xs text-pm-text-secondary">{{ $it ? 'Tracce sovrapposte quando latitudine/longitudine sono presenti.' : 'Overlaid traces when latitude/longitude are present.' }}</p>
+                        <div class="pm-telemetry-plot mt-4">
+                            <canvas id="telemetry-map" class="pm-telemetry-canvas h-[280px] sm:h-[360px]" role="img" aria-label="{{ $it ? 'Tracce GPS delle acquisizioni selezionate' : 'GPS traces of selected recordings' }}" aria-describedby="telemetry-map-caption telemetry-map-series"></canvas>
+                        </div>
+                        <ul id="telemetry-map-series" class="pm-telemetry-legend"></ul>
+                    </section>
                     <section class="pm-panel overflow-hidden"><div class="border-b border-pm-border px-4 py-3"><h2 class="font-black text-pm-text">{{ $it ? 'Giri importati' : 'Imported laps' }}</h2></div><div class="max-h-[420px] overflow-auto"><table class="pm-data-table w-full min-w-[480px] text-sm"><thead class="sticky top-0 bg-pm-subtle text-left text-[10px] uppercase tracking-[0.08em] text-pm-muted"><tr><th class="px-4 py-3">Dataset</th><th class="px-4 py-3">Lap</th><th class="px-4 py-3">Time</th><th class="px-4 py-3">Sectors</th></tr></thead><tbody class="divide-y divide-pm-border">@foreach($selectedImports as $import)@forelse($import->laps->sortBy('lap_number') as $lap)<tr><td class="max-w-[180px] truncate px-4 py-3 text-xs text-pm-muted">{{ $import->driver?->display_name ?? '—' }} / {{ $import->vehicle?->name }}</td><td class="px-4 py-3 font-mono font-bold text-pm-text">{{ $lap->lap_number }}</td><td class="px-4 py-3 font-mono font-black text-pm-accent-text">{{ $formatMs($lap->lap_time_ms) }}</td><td class="px-4 py-3 font-mono text-xs text-pm-muted">@forelse(($lap->sector_times_ms ?? []) as $sector => $ms)S{{ $sector }} {{ $formatMs((int)$ms) }}@if(!$loop->last) · @endif @empty—@endforelse</td></tr>@empty<tr><td colspan="4" class="px-4 py-4 text-xs text-pm-muted">{{ $import->original_filename }}: {{ $it ? 'nessun giro codificato nel file' : 'no encoded laps in file' }}</td></tr>@endforelse @endforeach</tbody></table></div></section>
                 </div>
             @else
@@ -128,118 +135,6 @@
     </div>
 
     @if ($selectedImports->isNotEmpty())
-        <script>
-            (() => {
-                const datasets = @json($series);
-                const channelNames = @json($availableChannels);
-                const chartRoot = document.getElementById('telemetry-charts');
-                const chartTheme = () => {
-                    const styles = getComputedStyle(chartRoot);
-                    const color = name => styles.getPropertyValue(name).trim();
-                    return {
-                        background: color('--pm-page'),
-                        grid: color('--pm-border-strong'),
-                        text: color('--pm-text-secondary'),
-                        series: [1, 2, 3, 4].map(number => color(`--pm-chart-series-${number}`)),
-                    };
-                };
-                const preferred = ['speed_kmh', 'rpm', 'throttle', 'brake', 'lateral_g', 'longitudinal_g'];
-                const selected = new Set(preferred.filter(name => channelNames.includes(name)).slice(0, 4));
-                if (selected.size === 0 && channelNames.length) selected.add(channelNames[0]);
-
-                const valueFor = (point, channel) => channel === 'speed_kmh' ? point.speed_kmh : point.channels?.[channel];
-                const pretty = name => name.replaceAll('_', ' ').replace(/\b\w/g, char => char.toUpperCase());
-
-                function setupCanvas(canvas) {
-                    const rect = canvas.getBoundingClientRect();
-                    const ratio = window.devicePixelRatio || 1;
-                    canvas.width = Math.max(1, Math.floor(rect.width * ratio));
-                    canvas.height = Math.max(1, Math.floor(rect.height * ratio));
-                    const ctx = canvas.getContext('2d');
-                    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-                    return { ctx, width: rect.width, height: rect.height };
-                }
-
-                function drawChart(canvas, channel) {
-                    const theme = chartTheme();
-                    const { ctx, width, height } = setupCanvas(canvas);
-                    const padding = { left: 50, right: 14, top: 14, bottom: 28 };
-                    const usableW = Math.max(1, width - padding.left - padding.right);
-                    const usableH = Math.max(1, height - padding.top - padding.bottom);
-                    const allValues = [];
-                    const allX = [];
-                    const useDistance = datasets.some(series => series.points.some(point => point.distance !== null));
-
-                    datasets.forEach(series => series.points.forEach(point => {
-                        const value = Number(valueFor(point, channel));
-                        const x = useDistance && point.distance !== null ? Number(point.distance) : Number(point.time);
-                        if (Number.isFinite(value) && Number.isFinite(x)) { allValues.push(value); allX.push(x); }
-                    }));
-
-                    ctx.clearRect(0, 0, width, height);
-                    ctx.fillStyle = theme.background; ctx.fillRect(0, 0, width, height);
-                    if (!allValues.length) { ctx.fillStyle = theme.text; ctx.font = '12px sans-serif'; ctx.fillText('No data', padding.left, padding.top + 18); return; }
-                    let minY = Math.min(...allValues), maxY = Math.max(...allValues), minX = Math.min(...allX), maxX = Math.max(...allX);
-                    if (minY === maxY) { minY -= 1; maxY += 1; }
-                    if (minX === maxX) maxX = minX + 1;
-                    const xPos = value => padding.left + ((value - minX) / (maxX - minX)) * usableW;
-                    const yPos = value => padding.top + usableH - ((value - minY) / (maxY - minY)) * usableH;
-
-                    ctx.strokeStyle = theme.grid; ctx.lineWidth = 1;
-                    for (let i = 0; i <= 4; i++) { const y = padding.top + (usableH / 4) * i; ctx.beginPath(); ctx.moveTo(padding.left, y); ctx.lineTo(width - padding.right, y); ctx.stroke(); }
-                    ctx.fillStyle = theme.text; ctx.font = '10px monospace'; ctx.fillText(maxY.toFixed(1), 6, padding.top + 4); ctx.fillText(minY.toFixed(1), 6, padding.top + usableH);
-                    ctx.fillText(useDistance ? `${(maxX / 1000).toFixed(2)} km` : `${(maxX / 1000).toFixed(1)} s`, width - 70, height - 8);
-
-                    datasets.forEach((series, index) => {
-                        ctx.strokeStyle = theme.series[index % theme.series.length]; ctx.lineWidth = 1.7; ctx.beginPath(); let started = false;
-                        series.points.forEach(point => {
-                            const value = Number(valueFor(point, channel));
-                            const x = useDistance && point.distance !== null ? Number(point.distance) : Number(point.time);
-                            if (!Number.isFinite(value) || !Number.isFinite(x)) return;
-                            if (!started) { ctx.moveTo(xPos(x), yPos(value)); started = true; } else ctx.lineTo(xPos(x), yPos(value));
-                        });
-                        ctx.stroke();
-                    });
-                }
-
-                function drawMap() {
-                    const theme = chartTheme();
-                    const canvas = document.getElementById('telemetry-map'); if (!canvas) return;
-                    const { ctx, width, height } = setupCanvas(canvas);
-                    const points = datasets.flatMap(series => series.points.filter(p => p.lat !== null && p.lon !== null));
-                    ctx.fillStyle = theme.background; ctx.fillRect(0, 0, width, height);
-                    if (!points.length) { ctx.fillStyle = theme.text; ctx.font = '12px sans-serif'; ctx.fillText('GPS data not available', 18, 28); return; }
-                    const minLat = Math.min(...points.map(p => Number(p.lat))), maxLat = Math.max(...points.map(p => Number(p.lat))), minLon = Math.min(...points.map(p => Number(p.lon))), maxLon = Math.max(...points.map(p => Number(p.lon)));
-                    const latSpan = Math.max(0.000001, maxLat - minLat), lonSpan = Math.max(0.000001, maxLon - minLon), pad = 20;
-                    datasets.forEach((series, index) => { const gps = series.points.filter(p => p.lat !== null && p.lon !== null); if (!gps.length) return; ctx.strokeStyle = theme.series[index % theme.series.length]; ctx.lineWidth = 2; ctx.beginPath(); gps.forEach((p, i) => { const x = pad + ((Number(p.lon) - minLon) / lonSpan) * (width - pad * 2); const y = height - pad - ((Number(p.lat) - minLat) / latSpan) * (height - pad * 2); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }); ctx.stroke(); });
-                }
-
-                function renderControls() {
-                    const root = document.getElementById('telemetry-channel-controls'); root.innerHTML = '';
-                    channelNames.forEach(channel => { const label = document.createElement('label'); label.className = 'cursor-pointer rounded-lg border border-pm-border bg-pm-subtle px-3 py-2 text-xs font-bold text-pm-text-secondary'; const input = document.createElement('input'); input.type = 'checkbox'; input.className = 'mr-2'; input.checked = selected.has(channel); input.addEventListener('change', () => { input.checked ? selected.add(channel) : selected.delete(channel); renderCharts(); }); label.append(input, document.createTextNode(pretty(channel))); root.appendChild(label); });
-                }
-
-                function renderCharts() {
-                    const root = document.getElementById('telemetry-charts'); root.innerHTML = '';
-                    [...selected].forEach(channel => { const card = document.createElement('div'); card.className = 'rounded-xl border border-pm-border bg-pm-page p-3'; const title = document.createElement('div'); title.className = 'mb-2 text-xs font-black uppercase tracking-[0.08em] text-pm-muted'; title.textContent = pretty(channel); const canvas = document.createElement('canvas'); canvas.className = 'h-[230px] w-full'; card.append(title, canvas); root.appendChild(card); drawChart(canvas, channel); });
-                    if (!selected.size) root.innerHTML = '<div class="rounded-xl border border-pm-border p-6 text-sm text-pm-muted">Select at least one channel.</div>';
-                }
-
-                renderControls(); renderCharts(); drawMap();
-                let timer;
-                const redraw = () => {
-                    clearTimeout(timer);
-                    timer = setTimeout(() => { renderCharts(); drawMap(); }, 120);
-                };
-                const themeObserver = new MutationObserver(redraw);
-                themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-                window.addEventListener('resize', redraw);
-                document.addEventListener('livewire:navigating', () => {
-                    themeObserver.disconnect();
-                    window.removeEventListener('resize', redraw);
-                    clearTimeout(timer);
-                }, { once: true });
-            })();
-        </script>
+        <script type="application/json" id="telemetry-chart-data">{!! \Illuminate\Support\Js::encode(['series' => $series, 'channels' => $availableChannels]) !!}</script>
     @endif
 </x-layouts::app>

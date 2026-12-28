@@ -44,10 +44,10 @@ class E2ETelemetrySeeder extends Seeder
                     $import->samples()->create([
                         'sequence' => $sample,
                         'elapsed_ms' => $sample * 1000,
-                        'distance_meters' => $sample * 10,
+                        'distance_meters' => $index === 0 ? $sample * 10 : null,
                         'latitude' => 45 + $sample * 0.0001,
                         'longitude' => 7 + $sample * 0.0001 + $index * 0.00002,
-                        'speed_kmh' => 40 + $sample * 10 + $index * 4,
+                        'speed_kmh' => $index === 1 && $sample === 1 ? null : 40 + $sample * 10 + $index * 4,
                         'channels' => ['rpm' => 3000 + $sample * 500],
                     ]);
                 }

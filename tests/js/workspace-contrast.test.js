@@ -39,6 +39,9 @@ for (const [theme, palette] of Object.entries({ light, dark })) {
             }
             assert.ok(contrast(palette, 'border-strong', background) >= 3, `control border on ${background}`);
         }
+        for (const slot of [1, 2, 3, 4]) {
+            assert.ok(contrast(palette, `chart-series-${slot}`, 'page') >= 3, `series ${slot} on chart canvas`);
+        }
         for (const state of ['success', 'warning', 'danger', 'info']) {
             assert.ok(contrast(palette, state, `${state}-subtle`) >= 4.5, `${state} notice`);
         }
