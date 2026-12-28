@@ -4,6 +4,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
         @include('partials.head')
+        @include('partials.sunlight-preference')
         <meta name="robots" content="noindex, nofollow">
     </head>
     <body class="pm-document-scroll min-h-screen overflow-x-clip bg-[#0b0d10] text-zinc-100">
@@ -152,15 +153,17 @@
                 </details>
             </flux:sidebar.nav>
 
+            <x-pitmetric.sunlight-toggle shell class="mx-2 mb-2 shrink-0" />
             <x-desktop-user-menu class="hidden shrink-0 border-t border-white/5 pt-3 lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
         <flux:header data-pm-mobile-header class="pm-mobile-header sticky top-0 z-40 border-b border-white/5 bg-[#111317]/95 backdrop-blur-xl lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
-            <a href="{{ route('dashboard') }}" class="ml-1 inline-flex min-w-0 items-center" wire:navigate aria-label="PitMetric">
-                <img src="{{ asset('brand/pitmetric-primary-dark.svg') }}" alt="PitMetric" class="h-7 max-w-[8.5rem] w-auto">
+            <a href="{{ route('dashboard') }}" class="ml-1 inline-flex min-w-0 max-w-[8.5rem] items-center" wire:navigate aria-label="PitMetric">
+                <img src="{{ asset('brand/pitmetric-primary-dark.svg') }}" alt="PitMetric" class="h-7 min-w-0 max-w-full w-auto object-contain">
             </a>
             <flux:spacer />
+            <x-pitmetric.sunlight-toggle compact shell />
             <flux:dropdown position="top" align="end"><flux:profile :initials="auth()->user()->initials()" icon-trailing="chevron-down" /><flux:menu><flux:menu.radio.group><div class="p-0 text-sm font-normal"><div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm"><flux:avatar :name="auth()->user()->name" :initials="auth()->user()->initials()" /><div class="grid min-w-0 flex-1 text-start text-sm leading-tight"><flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading><flux:text class="truncate">{{ auth()->user()->email }}</flux:text></div></div></div></flux:menu.radio.group><flux:menu.separator /><flux:menu.radio.group><flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>{{ __('Settings') }}</flux:menu.item></flux:menu.radio.group><flux:menu.separator /><form method="POST" action="{{ route('logout') }}" class="w-full">@csrf<flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer" data-test="logout-button">{{ __('Log out') }}</flux:menu.item></form></flux:menu></flux:dropdown>
         </flux:header>
 

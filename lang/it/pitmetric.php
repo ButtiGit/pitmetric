@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'appearance' => [
+        'sunlight' => 'Alto contrasto (sole)',
+        'sunlight_description' => 'Aumenta il contrasto di testi, bordi e dati in pista. Per la luce solare diretta, abbinalo al tema chiaro. La preferenza viene salvata su questo browser.',
+    ],
     'nav' => [
         'home' => 'Home',
         'updates' => 'Aggiornamenti',

@@ -195,3 +195,17 @@
     .in-pista-last-fill { grid-template-columns: minmax(0, 1fr); }
     .in-pista-last-fill button { min-height: 44px; }
 }
+
+/* The weather card uses an opaque surface and high-contrast labels outdoors. */
+:root[data-pm-sunlight] .in-pista-weather {
+    background: #102a43;
+    color: #ffffff;
+    border: 2px solid var(--pm-border-strong);
+    box-shadow: none;
+}
+:root[data-pm-sunlight] .in-pista-weather-glow { display: none; }
+:root[data-pm-sunlight] .in-pista-weather-heading span:first-child,
+:root[data-pm-sunlight] .in-pista-weather-main span,
+:root[data-pm-sunlight] .in-pista-weather-details span { color: #ffffff; }
+:root[data-pm-sunlight] .in-pista-weather-details span { border-color: #ffffff; background: #102a43; }
+:root[data-pm-sunlight] .in-pista-weather-button { background: #ffffff; color: #102a43; border-color: #ffffff; }

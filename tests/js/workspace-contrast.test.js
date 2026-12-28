@@ -31,7 +31,10 @@ function contrast(palette, foreground, background) {
     return (values[1] + 0.05) / (values[0] + 0.05);
 }
 
-for (const [theme, palette] of Object.entries({ light, dark })) {
+const sunlightLight = { ...light, ...tokens(css.split('    :root[data-pm-sunlight] .pitmetric-app {')[1].split('\n    }')[0]) };
+const sunlightDark = { ...dark, ...tokens(css.split('    :root.dark[data-pm-sunlight] .pitmetric-app {')[1].split('\n    }')[0]) };
+
+for (const [theme, palette] of Object.entries({ light, dark, sunlightLight, sunlightDark })) {
     test(`${theme} workspace text, status and control colors meet the selected contrast thresholds`, () => {
         for (const background of ['page', 'surface', 'elevated', 'subtle']) {
             for (const foreground of ['text', 'text-secondary', 'muted', 'accent-text']) {
@@ -47,6 +50,18 @@ for (const [theme, palette] of Object.entries({ light, dark })) {
         }
         for (const background of ['accent', 'action-hover', 'accent-pressed']) {
             assert.ok(contrast(palette, 'text-on-accent', background) >= 4.5, `action label on ${background}`);
+        }
+    });
+}
+
+for (const [theme, palette] of Object.entries({ sunlightLight, sunlightDark })) {
+    test(`${theme} strengthens text contrast and visible component boundaries`, () => {
+        for (const background of ['page', 'surface', 'elevated', 'subtle']) {
+            for (const foreground of ['text', 'text-secondary', 'muted', 'accent-text']) {
+                assert.ok(contrast(palette, foreground, background) >= 7, `${foreground} on ${background}`);
+            }
+            assert.ok(contrast(palette, 'border', background) >= 4.5, `border on ${background}`);
+            assert.ok(contrast(palette, 'focus', background) >= 3, `focus on ${background}`);
         }
     });
 }

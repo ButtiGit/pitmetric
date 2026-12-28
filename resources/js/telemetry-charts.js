@@ -222,7 +222,7 @@ export function observeChartLayout(root, redraw) {
     });
     resize.observe(root);
     const theme = new MutationObserver(schedule);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-pm-sunlight'] });
     return () => {
         resize.disconnect();
         theme.disconnect();

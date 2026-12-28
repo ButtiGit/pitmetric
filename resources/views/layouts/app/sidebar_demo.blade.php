@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
         @include('partials.head')
+        @include('partials.sunlight-preference')
         <meta name="robots" content="noindex, follow">
     </head>
     <body class="pm-document-scroll min-h-screen overflow-x-clip bg-[#0b0d10] text-zinc-100">
@@ -93,6 +94,7 @@
                 <flux:sidebar.item icon="globe-alt" :href="route('localized.home', ['locale' => app()->getLocale()])">{{ __('pitmetric.nav.home') }}</flux:sidebar.item>
             </flux:sidebar.nav>
 
+            <x-pitmetric.sunlight-toggle shell class="mx-2 mt-3 shrink-0" />
             <div class="mx-2 mb-3 mt-4 shrink-0 rounded-xl border border-white/8 bg-white/[0.02] p-3">
                 <div class="flex items-center gap-3">
                     <flux:avatar initials="RD" />
@@ -103,8 +105,9 @@
 
         <flux:header data-pm-mobile-header class="pm-mobile-header sticky top-0 z-40 border-b border-white/5 bg-[#111317]/95 backdrop-blur-xl lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
-            <a href="{{ $demoUrl('dashboard') }}" class="ml-1 inline-flex min-w-0 items-center" aria-label="PitMetric"><img src="{{ asset('brand/pitmetric-primary-dark.svg') }}" alt="PitMetric" class="h-7 max-w-[8.5rem] w-auto"></a>
+            <a href="{{ $demoUrl('dashboard') }}" class="ml-1 inline-flex min-w-0 max-w-[8.5rem] items-center" aria-label="PitMetric"><img src="{{ asset('brand/pitmetric-primary-dark.svg') }}" alt="PitMetric" class="h-7 min-w-0 max-w-full w-auto object-contain"></a>
             <flux:spacer />
+            <x-pitmetric.sunlight-toggle compact shell />
             <span class="rounded-full border border-[#E10600]/30 bg-[#E10600]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.1em] text-[#ff625e]">Demo</span>
         </flux:header>
 

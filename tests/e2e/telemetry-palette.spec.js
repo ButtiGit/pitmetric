@@ -42,6 +42,14 @@ test('telemetry controls, comparison legend and canvases use the semantic palett
     await page.evaluate(() => { window.Flux.appearance = 'light'; });
     await expect(series.nth(0).locator('.pm-telemetry-series-key')).toHaveCSS('color', 'rgb(185, 5, 0)');
     await expect.poll(() => canvas.evaluate(element => Array.from(element.getContext('2d').getImageData(0, 0, 1, 1).data))).toEqual([245, 246, 248, 255]);
+    const mobileContrast = page.locator('[data-pm-mobile-header] [data-pm-sunlight-toggle]');
+    const contrast = await mobileContrast.isVisible() ? mobileContrast : page.locator('.pm-mobile-sidebar [data-pm-sunlight-toggle]');
+    await contrast.click();
+    await expect(contrast).toHaveAttribute('aria-pressed', 'true');
+    await expect(series.nth(0).locator('.pm-telemetry-series-key')).toHaveCSS('color', 'rgb(153, 4, 0)');
+    await expect.poll(() => canvas.evaluate(element => Array.from(element.getContext('2d').getImageData(0, 0, 1, 1).data))).toEqual([255, 255, 255, 255]);
+    await contrast.click();
+    await expect.poll(() => canvas.evaluate(element => Array.from(element.getContext('2d').getImageData(0, 0, 1, 1).data))).toEqual([245, 246, 248, 255]);
     await expect(page.locator('#telemetry-map')).toBeVisible();
     await expect(page.locator('#telemetry-map-series li')).toHaveCount(2);
     await page.setViewportSize({ width: 320, height: 844 });
