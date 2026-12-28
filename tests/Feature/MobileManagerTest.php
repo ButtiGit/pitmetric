@@ -45,12 +45,14 @@ it('keeps database-enabled dashboard and garage reachable while the workspace sc
     $workspaceContext->shouldReceive('isCoreReady')->once()->andReturnFalse();
     $workspaceContext->shouldReceive('isContractsReady')->andReturnFalse();
     $workspaceContext->shouldReceive('canManage')->andReturnTrue()->byDefault();
+    $workspaceContext->shouldReceive('canWrite')->andReturnFalse()->byDefault();
     $this->app->instance(WorkspaceContext::class, $workspaceContext);
 
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('Database update required');
+        ->assertSee('Database update required')
+        ->assertDontSee('data-pm-nav-route="pit-mode.index"', false);
 
     $this->get(route('demo.garage'))
         ->assertOk()

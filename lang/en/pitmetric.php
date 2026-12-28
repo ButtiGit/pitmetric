@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'design_system' => [
+        'title' => 'Design system',
+        'description' => 'Catalogue of the real components, tokens and official PitMetric palette. Previews follow the active theme.',
+    ],
     'appearance' => [
         'sunlight' => 'High contrast (sunlight)',
         'sunlight_description' => 'Increase the contrast of text, borders and trackside data. Pair it with Light for direct sunlight. Your preference is saved in this browser.',

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'design_system' => [
+        'title' => 'Design system',
+        'description' => 'Catalogo dei componenti reali, dei token e della palette ufficiale PitMetric. Le anteprime seguono il tema attivo.',
+    ],
     'appearance' => [
         'sunlight' => 'Alto contrasto (sole)',
         'sunlight_description' => 'Aumenta il contrasto di testi, bordi e dati in pista. Per la luce solare diretta, abbinalo al tema chiaro. La preferenza viene salvata su questo browser.',
