@@ -169,6 +169,73 @@
         --pm-checker: rgb(245 247 250 / 0.035);
         --pm-elevation-shadow: 0 14px 32px rgb(0 0 0 / 0.18);
     }
+
+    /* Trackside contrast is an independent preference: retain the selected
+       Flux appearance, but give both palettes solid surfaces and clear edges. */
+    :root[data-pm-sunlight] .pitmetric-app {
+        --pm-page: #ffffff;
+        --pm-nav: #ffffff;
+        --pm-surface: #ffffff;
+        --pm-elevated: #ffffff;
+        --pm-subtle: #f2f2f2;
+        --pm-border: #555555;
+        --pm-border-strong: #161616;
+        --pm-text: #000000;
+        --pm-text-secondary: #242424;
+        --pm-muted: #343434;
+        --pm-accent-subtle: #fff0ef;
+        --pm-accent-text: #990400;
+        --pm-chart-series-1: var(--pm-accent-text);
+        --pm-chart-series-2: #003d8f;
+        --pm-chart-series-3: #005b34;
+        --pm-chart-series-4: #60218f;
+        --pm-success: #005b34;
+        --pm-success-subtle: #e5f7ea;
+        --pm-warning: #694100;
+        --pm-warning-subtle: #fff2cc;
+        --pm-danger: #990400;
+        --pm-danger-subtle: #ffe8e7;
+        --pm-info: #003d8f;
+        --pm-info-subtle: #e5efff;
+        --pm-focus: #990400;
+        --pm-hover: #e5e5e5;
+        --pm-selected: #fff0ef;
+        --pm-disabled-surface: #e4e4e4;
+        --pm-disabled-text: #424242;
+        --pm-elevation-shadow: none;
+    }
+
+    :root.dark[data-pm-sunlight] .pitmetric-app {
+        --pm-page: #000000;
+        --pm-nav: #080808;
+        --pm-surface: #080808;
+        --pm-elevated: #101010;
+        --pm-subtle: #181818;
+        --pm-border: #a3a3a3;
+        --pm-border-strong: #ffffff;
+        --pm-text: #ffffff;
+        --pm-text-secondary: #ededed;
+        --pm-muted: #d7d7d7;
+        --pm-accent-subtle: #290a09;
+        --pm-accent-text: #ffaaa7;
+        --pm-chart-series-1: var(--pm-accent-text);
+        --pm-chart-series-2: #a8d1ff;
+        --pm-chart-series-3: #9af4bc;
+        --pm-chart-series-4: #e2c0ff;
+        --pm-success: #9af4bc;
+        --pm-success-subtle: #09291a;
+        --pm-warning: #ffda84;
+        --pm-warning-subtle: #302400;
+        --pm-danger: #ffaaa7;
+        --pm-danger-subtle: #290a09;
+        --pm-info: #a8d1ff;
+        --pm-info-subtle: #0c2340;
+        --pm-focus: #ffaaa7;
+        --pm-hover: #262626;
+        --pm-selected: #290a09;
+        --pm-disabled-surface: #242424;
+        --pm-disabled-text: #d7d7d7;
+    }
 }
 
 [data-flux-field]:not(ui-radio, ui-checkbox) {

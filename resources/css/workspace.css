@@ -548,3 +548,59 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
         }
     }
 }
+
+/* An independent, keyboard- and touch-accessible trackside appearance toggle. */
+.pm-sunlight-toggle {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--pm-border-strong, #a3a3a3);
+    border-radius: .375rem;
+    background: var(--pm-surface, #111317);
+    color: var(--pm-text, #ffffff);
+    font-size: .875rem;
+    font-weight: 650;
+    line-height: 1.25;
+    cursor: pointer;
+}
+.pm-sunlight-toggle--shell {
+    --pm-surface: #111317;
+    --pm-text: #ffffff;
+    --pm-border-strong: #a3a3a3;
+    --pm-focus: #ffffff;
+}
+.pm-sunlight-toggle--compact { flex: 0 0 44px; padding: 0; position: relative; }
+.pm-sunlight-toggle:focus-visible { outline: 2px solid var(--pm-focus, #ffffff); outline-offset: 3px; }
+.pm-sunlight-toggle[aria-pressed="true"] { background: #e10600; border-color: #e10600; color: #ffffff; }
+.pm-sunlight-check { display: none; }
+.pm-sunlight-toggle[aria-pressed="true"] .pm-sunlight-check { display: block; }
+.pm-sunlight-toggle--compact .pm-sunlight-check {
+    position: absolute;
+    inset-inline-end: 2px;
+    bottom: 2px;
+    width: .75rem;
+    height: .75rem;
+}
+
+:root[data-pm-sunlight] .pitmetric-app :is(.pm-panel, .pm-race-card, .pm-stat-card, .pm-input, .pm-row-action, .pm-ghost-button, dialog[data-pm-crud-dialog]) {
+    border-width: 2px;
+    box-shadow: none;
+}
+:root[data-pm-sunlight] .pitmetric-app :is(.pm-mobile-bottom-nav, .pm-mobile-action-dock) {
+    background: var(--pm-surface);
+    border-color: var(--pm-border);
+    backdrop-filter: none;
+}
+:root[data-pm-sunlight] .pitmetric-app :is(input, textarea)::placeholder { color: var(--pm-muted); opacity: 1; }
+:root[data-pm-sunlight] .pitmetric-app :is(a, button, input, select, textarea):focus-visible {
+    outline: 3px solid var(--pm-focus);
+    outline-offset: 2px;
+}
+:root[data-pm-sunlight] .pitmetric-app :is([data-flux-label], .pm-label) { color: var(--pm-text); font-weight: 700; }
+:root[data-pm-sunlight] .pm-mobile-header { background: #080808; border-color: #a3a3a3; backdrop-filter: none; }
+:root[data-pm-sunlight] .pm-mobile-sidebar { background: #080808; border-color: #a3a3a3; }
+:root[data-pm-sunlight] .pm-mobile-sidebar :is(.text-zinc-400, .text-zinc-500) { color: #ededed; }

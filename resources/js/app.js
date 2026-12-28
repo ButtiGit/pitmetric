@@ -9,6 +9,7 @@ import '../css/workspace.css';
 import './onboarding';
 import './workspace-forms';
 import './mobile-shell';
+import './sunlight';
 
 import './setup-comparison';
 

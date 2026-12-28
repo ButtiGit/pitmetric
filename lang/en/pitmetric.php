@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'appearance' => [
+        'sunlight' => 'High contrast (sunlight)',
+        'sunlight_description' => 'Increase the contrast of text, borders and trackside data. Pair it with Light for direct sunlight. Your preference is saved in this browser.',
+    ],
     'nav' => [
         'home' => 'Home',
         'updates' => 'Updates',
