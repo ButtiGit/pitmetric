@@ -520,7 +520,29 @@
     }
 
     .pm-mobile-nav-item {
-        font-size: .54rem;
+        font-size: .58rem;
+    }
+
+    /* Preserve complete translated labels instead of squeezing them into
+       two narrow columns or shrinking the touch target. */
+    .pm-mobile-more-grid,
+    .pm-mobile-preset-grid,
+    .pm-mobile-cockpit-actions > div {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    :is(.pm-mobile-more-grid a, .pm-mobile-quick-action, .pm-mobile-preset-grid button) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    :is(.pm-mobile-more-grid a, .pm-mobile-quick-action, .pm-mobile-preset-grid button) > svg {
+        flex-shrink: 0;
+    }
+
+    .pm-mobile-sheet-close {
+        width: 2.75rem;
+        height: 2.75rem;
     }
 }
 

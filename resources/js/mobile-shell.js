@@ -291,8 +291,39 @@ const initPitModeLayout = () => {
     });
 };
 
+let dockObserver;
+
+const initMobileDockSpacing = () => {
+    dockObserver?.disconnect();
+
+    const dock = document.querySelector('[data-pm-mobile-action-dock]');
+    const workspace = document.querySelector('[data-pm-workspace]');
+    const floatingActions = document.querySelector('[data-pm-floating-actions]');
+    if (!workspace || !floatingActions) {
+        return;
+    }
+
+    const updateDockSpacing = () => {
+        const height = dock?.getBoundingClientRect().height ?? 0;
+        for (const element of [workspace, floatingActions]) {
+            if (height > 0) {
+                element.style.setProperty('--pm-mobile-dock-height', `${Math.ceil(height)}px`);
+            } else {
+                element.style.removeProperty('--pm-mobile-dock-height');
+            }
+        }
+    };
+
+    updateDockSpacing();
+    if (dock && typeof ResizeObserver !== 'undefined') {
+        dockObserver = new ResizeObserver(updateDockSpacing);
+        dockObserver.observe(dock);
+    }
+};
+
 const initMobileShell = () => {
     initMobileNavigation();
+    initMobileDockSpacing();
     initMobileDashboard();
     initPitModeLayout();
 };

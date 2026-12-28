@@ -453,3 +453,40 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 [data-pm-workspace] section[aria-labelledby^="circuit-"] > div > .pm-record-heading { padding: 1.1rem 1.25rem; }
 
 .pitmetric-app .pm-notice[hidden] { display: none; }
+
+/* Narrow layouts must reflow content, not merely hide the overflowing
+   document. Explicitly scrollable tables, lanes and navigation keep
+   their intrinsic width; normal forms, controls and cards can shrink. */
+@media (max-width: 23rem) {
+    [data-pm-workspace] :is(form, fieldset, label, [data-flux-field], [data-flux-input], [data-flux-radio-group]) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    [data-pm-workspace] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    [data-pm-workspace] :is(.pm-page-toolbar, .pm-record-actions, [data-pm-dialog-body]) :is(button, a) {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    [data-pm-workspace] [data-pm-responsive-table] tbody tr {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-pm-workspace] [data-pm-dialog-header],
+    [data-pm-workspace] [data-pm-dialog-body],
+    [data-pm-workspace] [data-pm-dialog-footer] {
+        padding-inline: .75rem;
+    }
+
+    [data-pm-workspace] :is(.pm-weather-action, .pm-weather-glass-button) {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}

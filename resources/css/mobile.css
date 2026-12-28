@@ -386,6 +386,18 @@
     }
 
     .pm-mobile-action-item {
-        font-size: .6rem;
+        font-size: .66rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .pm-mobile-action-meta {
+        max-width: 40%;
+        overflow-wrap: anywhere;
+    }
+
+    .pm-mobile-action-title {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 }
