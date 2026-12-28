@@ -124,13 +124,13 @@
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <x-crud-modal id="ds-preview-dialog" :title="$it ? 'Anteprima modale' : 'Dialog preview'" :trigger="$it ? 'Apri modale' : 'Open dialog'" :permission="null">
+                <x-crud-modal id="ds-preview-dialog" :title="$it ? 'Anteprima modale' : 'Dialog preview'" :trigger="$it ? 'Apri modale' : 'Open dialog'" permission="manage-updates">
                     <p class="text-sm text-pm-text-secondary">{{ $it ? 'Nessun dato viene salvato: questa è una anteprima del componente reale.' : 'No data is saved: this is a preview of the real component.' }}</p>
                 </x-crud-modal>
-                <x-crud-modal id="ds-secondary-dialog" :title="$it ? 'Azione secondaria' : 'Secondary action'" :trigger="$it ? 'Secondaria' : 'Secondary'" trigger-class="pm-ghost-button" :permission="null">
+                <x-crud-modal id="ds-secondary-dialog" :title="$it ? 'Azione secondaria' : 'Secondary action'" :trigger="$it ? 'Secondaria' : 'Secondary'" trigger-class="pm-ghost-button" permission="manage-updates">
                     <p>{{ $it ? 'Esempio di azione secondaria.' : 'Example secondary action.' }}</p>
                 </x-crud-modal>
-                <x-crud-modal id="ds-danger-dialog" :title="$it ? 'Conferma azione' : 'Confirm action'" :trigger="$it ? 'Elimina (anteprima)' : 'Delete (preview)'" trigger-class="pm-danger-button" :permission="null">
+                <x-crud-modal id="ds-danger-dialog" :title="$it ? 'Conferma azione' : 'Confirm action'" :trigger="$it ? 'Elimina (anteprima)' : 'Delete (preview)'" trigger-class="pm-danger-button" permission="manage-updates">
                     <x-pitmetric.feedback variant="warning">{{ $it ? 'Esempio di conferma: non verrà eliminato alcun record.' : 'Confirmation example: no record will be deleted.' }}</x-pitmetric.feedback>
                 </x-crud-modal>
                 <button type="button" class="pm-race-button" disabled>{{ $it ? 'Disabilitato' : 'Disabled' }}</button>
