@@ -1,4 +1,5 @@
 const pageFeatures = [
+    { selector: '[data-pm-design-system]', load: () => import('./design-system.js'), initialize: 'initializeDesignSystem' },
     { selector: '#pitmetric-demo, [data-demo-count]', load: () => import('./pitmetric-demo.js'), initialize: 'initializeDemo' },
     { selector: '[data-pm-championship-import]', load: () => import('./championship-import.js'), initialize: 'initializeChampionshipImports' },
     { selector: '[data-pm-weather-gps], pm-weather-radar', load: () => import('./session-weather.js'), initialize: 'initializeSessionWeather' },

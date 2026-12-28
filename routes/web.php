@@ -301,6 +301,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::resource('updates', UpdateStudioController::class)->except('show');
             Route::get('updates/{update:slug}/media', [PublicUpdateController::class, 'preview'])->name('updates.media');
             Route::get('site', [StudioSiteManagementController::class, 'index'])->name('site.index');
+            Route::view('design-system', 'studio.design-system')->name('design-system');
             Route::middleware(['can:manage-backups', 'password.confirm'])->prefix('backups')->name('backups.')->group(function (): void {
                 Route::get('/', [StudioBackupController::class, 'index'])->name('index');
                 Route::post('/', [StudioBackupController::class, 'store'])->middleware('throttle:3,1')->name('store');

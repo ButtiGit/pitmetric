@@ -7,7 +7,7 @@ const build = new URL('../../public/build/', import.meta.url);
 test('Vite keeps page-only JavaScript and CSS out of the default workspace bundle', () => {
     const manifest = JSON.parse(readFileSync(new URL('manifest.json', build), 'utf8'));
     const app = manifest['resources/js/app.js'];
-    const pageModules = ['pitmetric-demo', 'championship-import', 'session-weather', 'circuit-geolocation', 'in-pista', 'telemetry-comparison', 'f1-live'];
+    const pageModules = ['pitmetric-demo', 'championship-import', 'session-weather', 'circuit-geolocation', 'in-pista', 'telemetry-comparison', 'f1-live', 'design-system'];
 
     for (const name of pageModules) {
         const feature = `resources/js/${name}.js`;

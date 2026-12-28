@@ -604,3 +604,11 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 :root[data-pm-sunlight] .pm-mobile-header { background: #080808; border-color: #a3a3a3; backdrop-filter: none; }
 :root[data-pm-sunlight] .pm-mobile-sidebar { background: #080808; border-color: #a3a3a3; }
 :root[data-pm-sunlight] .pm-mobile-sidebar :is(.text-zinc-400, .text-zinc-500) { color: #ededed; }
+
+/* Keep the current destination recognizable in both navigation presentations. */
+.pitmetric-app .pm-mobile-more-grid a[aria-current="page"] {
+    border-color: var(--pm-accent);
+    background-color: var(--pm-accent-subtle);
+    color: var(--pm-text);
+    font-weight: 700;
+}
