@@ -299,6 +299,53 @@ select:focus[data-flux-control] {
         background: var(--pm-danger-subtle, #4a2024);
     }
 
+    .pm-telemetry-plot {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--pm-border);
+        border-radius: var(--pm-card-radius);
+        background: var(--pm-page);
+        padding: .5rem;
+    }
+
+    .pm-telemetry-canvas {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .pm-telemetry-canvas[hidden] { display: none; }
+
+    .pm-telemetry-legend {
+        display: grid;
+        gap: .5rem;
+        margin-top: .75rem;
+        font-size: .75rem;
+        line-height: 1.4;
+    }
+
+    .pm-telemetry-series-key {
+        display: inline-block;
+        flex-shrink: 0;
+        align-self: center;
+        width: 1.5rem;
+        height: 3px;
+        background: currentColor;
+    }
+
+    [data-pm-telemetry-series="2"] .pm-telemetry-series-key {
+        background: repeating-linear-gradient(to right, currentColor 0 8px, transparent 8px 12px);
+    }
+
+    [data-pm-telemetry-series="3"] .pm-telemetry-series-key {
+        background: repeating-linear-gradient(to right, currentColor 0 2px, transparent 2px 6px);
+    }
+
+    [data-pm-telemetry-series="4"] .pm-telemetry-series-key {
+        background: repeating-linear-gradient(to right, currentColor 0 8px, transparent 8px 11px, currentColor 11px 13px, transparent 13px 16px);
+    }
+
     [data-pm-telemetry-series="1"] .pm-telemetry-series-key { color: var(--pm-chart-series-1); }
     [data-pm-telemetry-series="2"] .pm-telemetry-series-key { color: var(--pm-chart-series-2); }
     [data-pm-telemetry-series="3"] .pm-telemetry-series-key { color: var(--pm-chart-series-3); }

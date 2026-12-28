@@ -3,6 +3,8 @@ const pageFeatures = [
     { selector: '[data-pm-championship-import]', load: () => import('./championship-import.js'), initialize: 'initializeChampionshipImports' },
     { selector: '[data-pm-weather-gps], pm-weather-radar', load: () => import('./session-weather.js'), initialize: 'initializeSessionWeather' },
     { selector: '[data-pm-circuit-gps]', load: () => import('./circuit-geolocation.js'), initialize: 'initializeCircuitGeolocation' },
+    { selector: '[data-pm-telemetry-charts]', load: () => import('./telemetry-comparison.js'), initialize: 'initializeTelemetryComparison', chart: true },
+    { selector: '[data-f1-dashboard]', load: () => import('./f1-live.js'), initialize: 'initializeF1Live', chart: true },
     { selector: '[data-in-pista]', load: () => import('./in-pista.js'), initialize: 'initializeInPista' },
 ];
 
@@ -21,6 +23,10 @@ export async function loadPageFeatures(root = document, features = pageFeatures)
                         notice.hidden = false;
                     }
                 }
+            }
+            if (feature.chart) {
+                const notice = root.querySelector(feature.selector)?.querySelector('[data-chart-load-state]');
+                if (notice) notice.textContent = notice.dataset.chartError;
             }
             console.error('Unable to initialize PitMetric page feature:', feature.initialize, error);
         }
