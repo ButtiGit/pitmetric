@@ -5,6 +5,20 @@
     }
 
     .pm-mobile-page-with-dock {
-        padding-bottom: calc(13.5rem + env(safe-area-inset-bottom, 0px)) !important;
+        padding-bottom: calc(max(13.5rem, 6rem + var(--pm-mobile-dock-height, 0px)) + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}
+
+/* The help action must sit above the actual dock, even if its translated
+   labels or active-session metadata increase its height. */
+@media (max-width: 639px) {
+    body:has([data-pm-mobile-action-dock]) .pm-floating-actions {
+        bottom: calc(5.85rem + var(--pm-mobile-dock-height, 7rem) + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has([data-pm-mobile-action-dock]) .pm-guide-panel {
+        bottom: calc(9.35rem + var(--pm-mobile-dock-height, 7rem) + env(safe-area-inset-bottom, 0px));
+        max-height: calc(100dvh - 13.5rem - var(--pm-mobile-dock-height, 7rem) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
     }
 }

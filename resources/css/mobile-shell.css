@@ -492,10 +492,6 @@
 }
 
 @media (max-width: 42rem) {
-    .pm-mobile-shell-main {
-        padding-bottom: calc(5.8rem + env(safe-area-inset-bottom, 0px));
-    }
-
     [data-pm-mobile-dashboard] {
         padding-top: 0 !important;
         padding-bottom: 0 !important;
@@ -520,7 +516,29 @@
     }
 
     .pm-mobile-nav-item {
-        font-size: .54rem;
+        font-size: .58rem;
+    }
+
+    /* Preserve complete translated labels instead of squeezing them into
+       two narrow columns or shrinking the touch target. */
+    .pm-mobile-more-grid,
+    .pm-mobile-preset-grid,
+    .pm-mobile-cockpit-actions > div {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    :is(.pm-mobile-more-grid a, .pm-mobile-quick-action, .pm-mobile-preset-grid button) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    :is(.pm-mobile-more-grid a, .pm-mobile-quick-action, .pm-mobile-preset-grid button) > svg {
+        flex-shrink: 0;
+    }
+
+    .pm-mobile-sheet-close {
+        width: 2.75rem;
+        height: 2.75rem;
     }
 }
 
@@ -533,5 +551,24 @@
     .pm-mobile-settings-sheet,
     .pm-mobile-more-sheet {
         transition-duration: .01ms !important;
+    }
+}
+
+/* The phone cockpit replaces the dashboard only at its matching breakpoint.
+   Tablets use the full dashboard rather than rendering both interfaces. */
+@media (42rem < width < 64rem) {
+    [data-pm-mobile-cockpit] {
+        display: none;
+    }
+
+    .pm-mobile-bottom-nav {
+        max-width: 34rem;
+        margin-inline: auto;
+    }
+
+    [data-pm-workspace] .pm-mobile-more-sheet {
+        inset: auto 0 0;
+        max-width: 42rem;
+        margin: auto auto 0;
     }
 }
