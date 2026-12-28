@@ -490,3 +490,61 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
         overflow-wrap: anywhere;
     }
 }
+
+/* Reserve the bottom navigation on phones and tablets, including at the
+   1024px desktop boundary. The last real action must remain reachable. */
+@media (width < 64rem) {
+    body.pm-document-scroll > [data-pm-workspace]:has(> [data-pm-mobile-bottom-nav]) {
+        padding-block-end: calc(6rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    html:has(body.pm-document-scroll [data-pm-mobile-bottom-nav]) {
+        scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* The sidebar consumes part of a laptop viewport. Dashboard breakpoints
+   therefore follow available content width, not the physical screen. Keep
+   the existing viewport-based utilities as a fallback on older browsers. */
+@media (width > 42rem) {
+    [data-pm-mobile-dashboard] {
+        container: pm-dashboard / inline-size;
+    }
+
+    @container pm-dashboard (width < 46rem) {
+        [data-pm-dashboard-next] > div {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        [data-pm-dashboard-next] [data-pm-primary-action] {
+            align-self: flex-start;
+        }
+    }
+
+    @container pm-dashboard (width < 52rem) {
+        [data-pm-dashboard-stats],
+        [data-pm-dashboard-links] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        [data-pm-dashboard-operational] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        [data-pm-dashboard-operational] [data-pm-dashboard-widget="recent-session"] {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @container pm-dashboard (width >= 52rem) {
+        [data-pm-dashboard-stats],
+        [data-pm-dashboard-links] {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        [data-pm-dashboard-operational] {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+}

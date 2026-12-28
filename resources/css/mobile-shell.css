@@ -492,10 +492,6 @@
 }
 
 @media (max-width: 42rem) {
-    .pm-mobile-shell-main {
-        padding-bottom: calc(5.8rem + env(safe-area-inset-bottom, 0px));
-    }
-
     [data-pm-mobile-dashboard] {
         padding-top: 0 !important;
         padding-bottom: 0 !important;
@@ -555,5 +551,24 @@
     .pm-mobile-settings-sheet,
     .pm-mobile-more-sheet {
         transition-duration: .01ms !important;
+    }
+}
+
+/* The phone cockpit replaces the dashboard only at its matching breakpoint.
+   Tablets use the full dashboard rather than rendering both interfaces. */
+@media (42rem < width < 64rem) {
+    [data-pm-mobile-cockpit] {
+        display: none;
+    }
+
+    .pm-mobile-bottom-nav {
+        max-width: 34rem;
+        margin-inline: auto;
+    }
+
+    [data-pm-workspace] .pm-mobile-more-sheet {
+        inset: auto 0 0;
+        max-width: 42rem;
+        margin: auto auto 0;
     }
 }

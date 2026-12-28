@@ -146,7 +146,7 @@
             @endif
 
             @if ($databaseAccessEnabled && $domainReady)
-                <section class="grid gap-4 xl:grid-cols-3">
+                <section class="grid gap-4 xl:grid-cols-3" data-pm-dashboard-operational>
                     <article class="pm-panel p-5 sm:p-6">
                         <div class="flex items-start justify-between gap-3">
                             <div><p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Salute manutenzione' : 'Maintenance health' }}</p><h2 class="mt-2 text-lg font-black text-pm-text">{{ $maintenanceSummary['attention'] > 0 ? ($it ? 'Richiede attenzione' : 'Needs attention') : ($it ? 'Operativo' : 'Operational') }}</h2></div>
@@ -205,7 +205,7 @@
 
             <section aria-label="{{ $it ? 'Aree di lavoro' : 'Work areas' }}" data-pm-dashboard-areas>
                 <h2 class="mb-3 text-lg font-bold text-pm-text">{{ $it ? 'Aree di lavoro' : 'Work areas' }}</h2>
-                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4" data-pm-dashboard-links>
                     @foreach ([
                         [$it ? 'Pista e gare' : 'Track & races', $it ? 'Organizza il prossimo weekend' : 'Plan the next weekend', [
                             ['events.index', $it ? 'Weekend gara' : 'Race weekends'], ['sessions.index', $it ? 'Sessioni' : 'Sessions'], ['circuits.index', $it ? 'Circuiti' : 'Circuits'],
