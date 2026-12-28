@@ -2,7 +2,8 @@
 
 return [
     'cancel' => 'Annulla',
-    'check_fields' => 'Controlla i campi indicati. I dati inseriti sono stati conservati.',
+    'check_fields' => 'Controlla i campi indicati. Verifica gli allegati prima di riprovare.',
+    'validation_failed' => 'Controlla i seguenti campi e riprova.',
     'navigation' => 'Il tuo lavoro in pista',
     'core_flow' => 'Flusso operativo principale',
     'core_flow_description' => 'Dal mezzo alla manutenzione: ogni fase diventa verde solo quando il flusso sottostante è davvero pronto.',

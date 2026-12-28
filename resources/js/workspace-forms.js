@@ -66,13 +66,21 @@ function initializeWorkspaceForms() {
                     error.className = 'text-xs text-pm-danger';
                     error.textContent = messages.join(' ');
                     field.setAttribute('aria-invalid', 'true');
-                    field.setAttribute('aria-describedby', error.id);
-                    field.closest('label')?.append(error);
+                    const descriptions = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+                    field.setAttribute('aria-describedby', [...new Set([...descriptions, error.id])].join(' '));
+                    const label = field.closest('label');
+                    if (label) label.append(error);
+                    else field.after(error);
                 }
                 field.dispatchEvent(new Event('input', { bubbles: true }));
                 field.dispatchEvent(new Event('change', { bubbles: true }));
             }
             dialog.showModal();
+            const pageErrors = document.querySelectorAll('[data-pm-page-errors]');
+            for (const summary of pageErrors) summary.hidden = true;
+            dialog.addEventListener('close', () => {
+                for (const summary of pageErrors) summary.hidden = false;
+            }, { once: true });
             dialog.querySelector('[data-pm-form-errors]')?.focus();
         }
         for (const form of forms) {
@@ -97,11 +105,25 @@ document.addEventListener('submit', event => {
     }
     form.dataset.pmSubmitting = 'true';
     form.setAttribute('aria-busy', 'true');
+    if (form.closest('dialog[data-pm-crud-dialog]')) {
+        const submitter = event.submitter;
+        if (submitter?.matches('.pm-race-button, .pm-ghost-button, .pm-danger-button, .pm-row-action')) {
+            submitter.setAttribute('data-pm-submitter', '');
+        }
+        // Keep the live status outside the busy form, so assistive technology announces it.
+        const status = document.createElement('span');
+        status.dataset.pmSubmitStatus = '';
+        status.setAttribute('role', 'status');
+        status.textContent = document.documentElement.lang === 'it' ? 'Salvataggio in corso…' : 'Saving…';
+        form.after(status);
+    }
 });
 window.addEventListener('pageshow', () => {
     for (const form of document.querySelectorAll('[data-pm-submitting]')) {
         delete form.dataset.pmSubmitting;
         form.removeAttribute('aria-busy');
+        form.querySelector('[data-pm-submitter]')?.removeAttribute('data-pm-submitter');
+        if (form.nextElementSibling?.matches('[data-pm-submit-status]')) form.nextElementSibling.remove();
     }
 });
 document.addEventListener('DOMContentLoaded', initializeWorkspaceForms);

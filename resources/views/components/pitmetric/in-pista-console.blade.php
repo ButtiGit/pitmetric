@@ -44,11 +44,8 @@
 <section class="in-pista" data-in-pista>
     <header class="in-pista-head">
         <div>
-            <p class="in-pista-eyebrow"><span class="in-pista-live-dot"></span> TRACKSIDE / PN RENT PILOT</p>
-            <h1>In pista<span class="in-pista-head-period">.</span></h1>
-            <p>Un kart. Una sessione. Tutto quello che serve, senza cambiare pagina.</p>
+            <h1>In pista</h1>
         </div>
-        <span class="in-pista-head-mark">PIT<span>01</span></span>
     </header>
 
     <div class="in-pista-context">

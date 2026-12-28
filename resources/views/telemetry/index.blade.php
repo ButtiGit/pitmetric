@@ -28,8 +28,7 @@
                 </div>
             </div>
 
-            @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
-            @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            <x-pitmetric.form-feedback />
 
             @if ($importRequests->isNotEmpty())
                 <section class="pm-panel p-4" aria-label="{{ $it ? 'Stato importazioni' : 'Import status' }}" data-pm-telemetry-requests>

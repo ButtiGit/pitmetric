@@ -1,6 +1,8 @@
 @props([
     'title',
     'description',
+    'actionDialog' => null,
+    'actionLabel' => null,
 ])
 
 <section
@@ -19,9 +21,14 @@
         <p class="mt-2 break-words text-sm leading-6 text-pm-text-secondary">{{ $description }}</p>
     </div>
 
-    @isset($actions)
+    @if (isset($actions) || ($actionDialog && $actionLabel && auth()->user()?->can('team-write')))
         <div class="mt-5 flex w-full flex-col justify-center gap-2 sm:w-auto sm:flex-row sm:flex-wrap" data-pitmetric-empty-state-actions>
-            {{ $actions }}
+            @isset($actions)
+                {{ $actions }}
+            @endisset
+            @if ($actionDialog && $actionLabel && auth()->user()?->can('team-write'))
+                <button type="button" class="pm-race-button" data-pm-empty-action aria-haspopup="dialog" aria-controls="{{ $actionDialog }}" onclick="document.getElementById(this.getAttribute('aria-controls'))?.showModal()">{{ $actionLabel }}</button>
+            @endif
         </div>
-    @endisset
+    @endif
 </section>

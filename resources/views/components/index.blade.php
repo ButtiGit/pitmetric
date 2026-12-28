@@ -51,12 +51,10 @@
                 </div>
             </div>
 
-            @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
-            @if (session('error'))<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle px-4 py-3 text-sm font-semibold text-pm-danger">{{ session('error') }}</div>@endif
-            @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            <x-pitmetric.form-feedback />
 
             @if ($components->isEmpty())
-                <x-pitmetric.empty-state :title="$it ? 'Nessun componente' : 'No components'" :description="$it ? 'Crea il primo componente per iniziare a costruire configurazioni reali.' : 'Create the first component to start building real configurations.'" />
+                <x-pitmetric.empty-state :title="$it ? 'Nessun componente' : 'No components'" :description="$it ? 'Crea il primo componente per iniziare a costruire configurazioni reali.' : 'Create the first component to start building real configurations.'" action-dialog="create-component" :action-label="$it ? 'Crea il primo componente' : 'Create your first component'" />
             @else
                 <section class="pm-panel overflow-hidden">
                     <div class="overflow-x-auto">

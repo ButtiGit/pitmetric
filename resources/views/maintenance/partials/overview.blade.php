@@ -35,13 +35,7 @@
     </div>
 </div>
 
-@if (session('status'))
-    <div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>
-@endif
-
-@if ($errors->any())
-    <div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-@endif
+<x-pitmetric.form-feedback />
 
 <section class="pm-mobile-stat-strip grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="{{ $it ? 'Riepilogo manutenzione' : 'Maintenance summary' }}">
     <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Lavori aperti' : 'Open jobs' }}</p><p class="mt-3 text-3xl font-black text-pm-text">{{ $workSummary['open'] }}</p><p class="mt-1 text-xs text-pm-muted">{{ $workSummary['in_progress'] }} {{ $it ? 'in lavorazione' : 'in progress' }}</p></article>

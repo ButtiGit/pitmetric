@@ -10,7 +10,6 @@
     <div class="pitmetric-app bg-pm-page min-h-full">
         <div class="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
             <x-pitmetric.page-header
-                :eyebrow="$it ? 'PITMETRIC INTELLIGENCE' : 'PITMETRIC INTELLIGENCE'"
                 :title="$it ? 'Intelligence e report' : 'Intelligence & Reports'"
                 :description="$it
                     ? 'Trasforma sessioni, chilometri, tempo pista e costi in indicatori operativi confrontabili.'

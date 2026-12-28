@@ -99,8 +99,7 @@
             <section class="pm-panel p-5 sm:p-8" data-pm-dashboard-next>
                 <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                     <div class="min-w-0">
-                        <div class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-accent sm:text-xs sm:tracking-[0.14em]"><span class="pm-status-dot"></span>{{ $it ? 'Prossima azione operativa' : 'Next operational action' }}</div>
-                        <h1 class="mt-3 text-2xl font-black tracking-[-0.035em] text-pm-text sm:mt-4 sm:text-4xl" data-pm-page-header>{{ $nextLabel }}</h1>
+                        <h1 class="text-2xl font-semibold tracking-tight text-pm-text sm:text-3xl" data-pm-page-header>{{ $nextLabel }}</h1>
                         <p class="mt-3 max-w-3xl text-sm leading-6 text-pm-text-secondary sm:text-base sm:leading-7">
                             {{ $databaseAccessEnabled ? ($domainReady ? $nextCopy : ($it ? 'Il tuo account usa il database persistente PitMetric. Completa il deploy prima di continuare.' : 'Your account uses the persistent PitMetric database. Complete the deployment before continuing.')) : $nextCopy }}
                         </p>

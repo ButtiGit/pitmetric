@@ -182,11 +182,72 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 [data-pm-workspace] .pm-record-heading > * { min-width: 0; }
 [data-pm-workspace] .pm-record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 0; }
 [data-pm-workspace] .pm-record-actions > * { max-width: 100%; }
-[data-pm-workspace] .pm-row-action { display: inline-flex; align-items: center; justify-content: center; min-height: var(--pm-control-height); max-width: 100%; padding: .5rem .75rem; border: 1px solid var(--pm-border); border-radius: var(--pm-control-radius); color: var(--pm-text); font-size: .8125rem; font-weight: 600; line-height: 1.25; text-align: center; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+[data-pm-workspace] .pm-row-action { display: inline-flex; align-items: center; justify-content: center; min-height: var(--pm-control-height); max-width: 100%; padding: .5rem .75rem; border: 1px solid var(--pm-border-strong); border-radius: var(--pm-control-radius); color: var(--pm-text); font-size: .8125rem; font-weight: 600; line-height: 1.25; text-align: center; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 [data-pm-workspace] .pm-row-action:hover { background: var(--pm-hover); border-color: var(--pm-border-strong); }
 [data-pm-workspace] .pm-row-action-danger { color: var(--pm-danger); }
 [data-pm-workspace] .pm-feedback { padding: .85rem 1rem; border: 1px solid var(--pm-border); border-radius: .5rem; font-size: .875rem; overflow-wrap: anywhere; }
 [data-pm-workspace] .pm-feedback[role="alert"] { border-color: var(--pm-danger); color: var(--pm-danger); }
+/* Use text contrast tokens rather than the brand fill color for text. */
+.pitmetric-app .text-pm-accent { color: var(--pm-accent-text); }
+
+.pitmetric-app .pm-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    min-width: 0;
+    padding: .85rem 1rem;
+    border: 1px solid currentColor;
+    border-radius: var(--pm-card-radius);
+    font-size: .875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.pitmetric-app .pm-notice-symbol {
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: none;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-weight: 700;
+}
+.pitmetric-app .pm-notice-success { color: var(--pm-success); background: var(--pm-success-subtle); }
+.pitmetric-app .pm-notice-warning { color: var(--pm-warning); background: var(--pm-warning-subtle); }
+.pitmetric-app .pm-notice-danger { color: var(--pm-danger); background: var(--pm-danger-subtle); }
+.pitmetric-app .pm-notice-info { color: var(--pm-info); background: var(--pm-info-subtle); }
+
+.pitmetric-app .pm-skeleton {
+    border-radius: var(--pm-control-radius);
+    background-color: var(--pm-subtle);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .pitmetric-app .pm-skeleton { animation: pm-skeleton-pulse 1.6s ease-in-out infinite; }
+    @keyframes pm-skeleton-pulse {
+        50% { background-color: var(--pm-border); }
+    }
+}
+
+.pitmetric-app [data-pm-submit-status] {
+    display: block;
+    margin-top: .5rem;
+    font-size: .875rem;
+    color: var(--pm-text-secondary);
+}
+.pitmetric-app [data-pm-submitter]::after {
+    content: "";
+    width: .9rem;
+    height: .9rem;
+    flex: none;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .pitmetric-app [data-pm-submitter]::after { animation: pm-submitting .8s linear infinite; }
+    @keyframes pm-submitting { to { transform: rotate(360deg); } }
+}
+
 [data-pm-workspace] .pm-archive-list summary { cursor: pointer; min-height: 44px; align-content: center; font-size: .875rem; color: var(--pm-text-secondary); overflow-wrap: anywhere; }
 [data-pm-workspace] .pm-panel,
 [data-pm-workspace] .pm-stat-card,
@@ -200,6 +261,8 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 [data-pm-workspace] .pm-race-button,
 [data-pm-workspace] .pm-ghost-button,
 [data-pm-workspace] .pm-danger-button { border-radius: var(--pm-control-radius); box-shadow: none; transform: none; min-height: var(--pm-control-height); max-width: 100%; font-size: var(--pm-control-font); font-weight: 600; line-height: 1.25; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+[data-pm-workspace] .pm-race-button:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--pm-action-hover); border-color: var(--pm-action-hover); }
+[data-pm-workspace] .pm-race-button:active:not(:disabled):not([aria-disabled="true"]) { background-color: var(--pm-accent-pressed); border-color: var(--pm-accent-pressed); }
 [data-pm-workspace] .pm-label { text-transform: none; letter-spacing: normal; font-size: var(--pm-label-font); }
 [data-pm-workspace] h1 { font-size: clamp(1.5rem, 3vw, 1.875rem); font-weight: 650; }
 [data-pm-workspace] h2,
@@ -215,7 +278,7 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 [data-pm-workspace] :is(input, select, textarea)[data-flux-control]:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
     border-radius: var(--pm-control-radius);
     min-height: var(--pm-control-height);
-    border-color: var(--pm-border);
+    border-color: var(--pm-border-strong);
     background-color: var(--pm-surface);
     color: var(--pm-text);
 }
@@ -388,3 +451,5 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 
 [data-pm-workspace] section[aria-labelledby^="circuit-"] > .pm-record-heading,
 [data-pm-workspace] section[aria-labelledby^="circuit-"] > div > .pm-record-heading { padding: 1.1rem 1.25rem; }
+
+.pitmetric-app .pm-notice[hidden] { display: none; }

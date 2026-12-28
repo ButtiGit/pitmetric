@@ -66,10 +66,10 @@
     </div>
 </section>
 
-@if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
-@if (session('error'))<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle px-4 py-3 text-sm font-semibold text-pm-danger">{{ session('error') }}</div>@endif
+@if (session('status'))<x-pitmetric.feedback variant="success">{{ session('status') }}</x-pitmetric.feedback>@endif
+@if (session('error'))<x-pitmetric.feedback variant="danger">{{ session('error') }}</x-pitmetric.feedback>@endif
 @if ((int) session('maintenance_attention', 0) > 0)<div class="rounded-xl border border-pm-warning/30 bg-pm-warning-subtle px-4 py-3 text-sm font-semibold text-pm-warning">{{ $it ? session('maintenance_attention').' elementi manutenzione richiedono attenzione dopo la sessione.' : session('maintenance_attention').' maintenance items need attention after the session.' }}</div>@endif
-@if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+@if ($errors->any())<x-pitmetric.feedback variant="danger" :title="__('workflow.validation_failed')" data-pm-page-errors><ul class="mt-1 list-disc space-y-1 ps-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></x-pitmetric.feedback>@endif
 
 <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     <x-pitmetric.metric-card :label="$it ? 'Prossima attività' : 'Next activity'" :value="$nextScheduleItem ? $nextScheduleItem->starts_at->format('H:i') : '—'" :support="$nextScheduleItem ? ucfirst($nextScheduleItem->session_type).' · '.($nextScheduleItem->eventEntry?->driver?->display_name ?? 'Team') : ($it ? 'Nessuna sessione pianificata' : 'No session scheduled')" :variant="$nextScheduleItem?->status === 'live' ? 'danger' : ($nextScheduleItem?->status === 'ready' ? 'warning' : 'info')" />

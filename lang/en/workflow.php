@@ -2,7 +2,8 @@
 
 return [
     'cancel' => 'Cancel',
-    'check_fields' => 'Check the highlighted fields. Your entries have been kept.',
+    'check_fields' => 'Check the highlighted fields. Review any attachments before trying again.',
+    'validation_failed' => 'Check the following fields and try again.',
     'navigation' => 'Your track workflow',
     'core_flow' => 'Core operating flow',
     'core_flow_description' => 'From vehicle to maintenance: each step turns green only when the underlying workflow is actually ready.',

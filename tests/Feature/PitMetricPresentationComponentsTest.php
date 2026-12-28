@@ -122,3 +122,24 @@ test('empty state works without actions', function () {
         ->toContain('No sessions recorded')
         ->not->toContain('data-pitmetric-empty-state-actions');
 });
+
+test('feedback components announce outcomes and escape user supplied messages', function () {
+    $message = '<script>alert(1)</script>';
+
+    expect(Blade::render('<x-pitmetric.feedback variant="danger" title="Check fields">{{ $message }}</x-pitmetric.feedback>', ['message' => $message]))
+        ->toContain('role="alert"', 'data-pm-feedback="danger"', 'Check fields', '&lt;script&gt;')
+        ->not->toContain($message);
+
+    expect(Blade::render('<x-pitmetric.feedback variant="success">Saved</x-pitmetric.feedback>'))
+        ->toContain('role="status"', 'data-pm-feedback="success"', 'Saved');
+
+    expect(Blade::render('<x-pitmetric.feedback variant="unknown">Message</x-pitmetric.feedback>'))
+        ->toContain('data-pm-feedback="info"');
+});
+
+test('loading cards expose the busy state and hide decorative skeleton bars from assistive technology', function () {
+    $html = Blade::render('<x-pitmetric.loading-card label="Last session" message="Loading" :detail="true" data-test="session" />');
+
+    expect($html)->toContain('aria-busy="true"', 'aria-hidden="true"', 'role="status"', 'data-test="session"', 'Loading');
+    expect(substr_count($html, 'class="pm-skeleton'))->toBe(2);
+});

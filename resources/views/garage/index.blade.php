@@ -51,9 +51,7 @@
                 </div>
             </section>
 
-            @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
-            @if (session('error'))<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle px-4 py-3 text-sm font-semibold text-pm-danger">{{ session('error') }}</div>@endif
-            @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            <x-pitmetric.form-feedback />
 
             <div>
 
@@ -62,7 +60,7 @@
             </div>
 
             @if ($vehicles->isEmpty())
-                <div class="pm-panel border-dashed p-8 text-center"><h3 class="font-bold text-pm-text">{{ __('garage.empty.title') }}</h3><p class="mx-auto mt-2 max-w-xl text-sm text-pm-text-secondary">{{ __('garage.empty.description') }}</p></div>
+                <x-pitmetric.empty-state :title="__('garage.empty.title')" :description="__('garage.empty.description')" action-dialog="create-vehicle" :action-label="$it ? 'Crea il primo mezzo' : 'Create your first vehicle'" />
             @else
                 <div class="grid gap-5 xl:grid-cols-2">
                     @foreach ($vehicles as $vehicle)

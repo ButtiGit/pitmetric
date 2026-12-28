@@ -44,9 +44,9 @@
                 @endunless
             </div>
 
-            @if (session('status'))<div class="rounded-xl border border-pm-success/25 bg-pm-success-subtle px-4 py-3 text-sm font-semibold text-pm-success">{{ session('status') }}</div>@endif
+            @if (session('status'))<x-pitmetric.feedback variant="success">{{ session('status') }}</x-pitmetric.feedback>@endif
             @if ((int) session('maintenance_attention', 0) > 0)<div class="rounded-xl border border-pm-warning/30 bg-pm-warning-subtle px-4 py-3 text-sm font-semibold text-pm-warning">{{ $it ? session('maintenance_attention').' interventi richiedono attenzione dopo l’aggiornamento utilizzo.' : session('maintenance_attention').' maintenance items need attention after usage was updated.' }} <a href="{{ route('maintenance.index') }}" class="underline">{{ $it ? 'Apri manutenzione' : 'Open maintenance' }}</a></div>@endif
-            @if ($errors->any())<div class="rounded-xl border border-pm-danger/30 bg-pm-danger-subtle p-4 text-sm text-pm-danger"><ul class="list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            @if ($errors->any())<x-pitmetric.feedback variant="danger" :title="__('workflow.validation_failed')" data-pm-page-errors><ul class="mt-1 list-disc space-y-1 ps-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></x-pitmetric.feedback>@endif
 
             @if ($weatherReady)
                 <nav data-pm-session-tabs aria-label="{{ $it ? 'Sezioni sessioni' : 'Session sections' }}" class="grid grid-cols-2 gap-2 rounded-2xl border border-pm-border bg-pm-surface p-2">
