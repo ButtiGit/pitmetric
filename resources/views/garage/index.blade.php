@@ -65,7 +65,7 @@
                 <div class="grid gap-5 xl:grid-cols-2">
                     @foreach ($vehicles as $vehicle)
                         @php($activeInstallations = $vehicle->componentInstallations)
-                        <article id="vehicle-{{ $vehicle->id }}" class="pm-panel group relative isolate min-h-[350px] overflow-hidden p-0 transition duration-300 hover:-translate-y-1 hover:border-pm-accent/40 hover:shadow-xl focus-within:border-pm-accent/40 focus-within:shadow-xl">
+                        <article id="vehicle-{{ $vehicle->id }}" class="pm-panel scroll-mt-28 target:border-pm-accent group relative isolate min-h-[350px] overflow-hidden p-0 transition duration-300 hover:-translate-y-1 hover:border-pm-accent/40 hover:shadow-xl focus-within:border-pm-accent/40 focus-within:shadow-xl">
                             <div class="pointer-events-none absolute inset-0 overflow-hidden">
                                 <div class="absolute -left-14 top-1/2 w-[78%] -translate-y-1/2 text-pm-accent opacity-[0.14] transition duration-500 group-hover:translate-x-2 group-hover:scale-[1.03] group-hover:opacity-[0.22]">
                                     <x-pitmetric.vehicle-silhouette :type="$vehicle->category" />

@@ -37,6 +37,10 @@
     </div>
 
     <div class="pm-mobile-more-body">
+        <button type="button" data-pm-command-open class="pm-ghost-button w-full justify-start" aria-haspopup="dialog" aria-controls="pm-command-palette">
+            <flux:icon.magnifying-glass class="size-5 shrink-0" />{{ __('workspace-search.title') }}
+        </button>
+
         @foreach ($sections as $section)
             <section data-pm-nav-section="{{ $section['key'] }}">
                 <p class="pm-mobile-more-heading">{{ $section['label'] }}</p>

@@ -24,7 +24,7 @@
                     <section class="pm-panel" aria-labelledby="circuit-{{ $circuit->id }}">
                         <div class="pm-record-heading">
                             <div class="min-w-0">
-                                <h2 id="circuit-{{ $circuit->id }}" class="text-lg font-semibold text-pm-text break-words">{{ $circuit->name }}</h2>
+                                <h2 id="circuit-{{ $circuit->id }}" class="scroll-mt-28 text-lg font-semibold text-pm-text break-words">{{ $circuit->name }}</h2>
                                 @if ($circuit->country)<p class="mt-1 text-sm text-pm-muted">{{ $circuit->country }}</p>@endif
                                 @if ($circuit->latitude !== null && $circuit->longitude !== null)
                                     <p class="mt-1 text-xs text-pm-muted">{{ $it ? 'Coordinate meteo:' : 'Weather coordinates:' }} {{ $circuit->latitude }}, {{ $circuit->longitude }}</p>

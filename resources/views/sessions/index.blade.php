@@ -14,6 +14,9 @@
         $selectedType = old('session_type', $defaults['session_type']);
         $weatherTab = $weatherReady && (request()->query('tab') === 'weather' || (request()->query('tab') !== 'data' && request()->filled('weather_session')));
         $pageQuery = $sessions->currentPage() > 1 ? ['page' => $sessions->currentPage()] : [];
+        if (request()->integer('record') > 0) {
+            $pageQuery['record'] = request()->integer('record');
+        }
         $dataUrl = route('sessions.index', $pageQuery);
         $weatherUrl = route('sessions.index', array_merge($pageQuery, ['tab' => 'weather'], $weatherSession ? ['weather_session' => $weatherSession->id] : []));
     @endphp
@@ -89,12 +92,15 @@
             @endif
 
             <section id="session-history" class="space-y-3 scroll-mt-20">
+                @if (request()->integer('record') > 0)
+                    <a class="pm-ghost-button" href="{{ route('sessions.index') }}">{{ __('workspace-search.all_sessions') }}</a>
+                @endif
                 @forelse ($sessions as $session)
                     @php
                         $snapshot = $session->setupSnapshot;
                         $snapshotValues = collect($snapshot?->values ?? [])->take(6);
                     @endphp
-                    <article id="session-{{ $session->id }}" class="pm-panel p-5 sm:p-6 {{ (string) request('recorded') === (string) $session->id ? 'border-pm-accent/40' : '' }}">
+                    <article id="session-{{ $session->id }}" class="pm-panel scroll-mt-28 target:border-pm-accent p-5 sm:p-6 {{ (string) request('recorded') === (string) $session->id ? 'border-pm-accent/40' : '' }}">
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                             <div><div class="flex flex-wrap items-center gap-2"><h2 class="font-black text-pm-text">{{ $session->vehicle->name }}</h2><x-pitmetric.status-badge :label="$session->status" variant="success" />@if ((string) request('recorded') === (string) $session->id)<span class="text-[10px] font-black uppercase tracking-[0.1em] text-pm-accent">{{ $it ? 'Appena registrata' : 'Just recorded' }}</span>@endif</div><p class="mt-1 text-sm text-pm-text-secondary">{{ $session->configurationVersion->configuration->name }} v{{ $session->configurationVersion->version_number }} · {{ ucfirst($session->session_type) }}</p><p class="mt-1 text-xs text-pm-muted">{{ $session->started_at?->format('d/m/Y H:i') }}@if ($session->circuitLayout) · {{ $session->circuitLayout->circuit->name }} / {{ $session->circuitLayout->name }}@endif</p></div>
                             <div class="flex flex-wrap gap-2">@foreach ($session->usageValues as $usageValue)<span class="rounded-lg border border-pm-border bg-pm-subtle px-3 py-2 font-mono text-xs font-bold text-pm-text">{{ $usageValue->metric->name }}: {{ $formatUsage($usageValue->value, $usageValue->metric) }}</span>@endforeach</div>

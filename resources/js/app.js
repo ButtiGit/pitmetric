@@ -10,6 +10,7 @@ import './onboarding';
 import './workspace-forms';
 import './mobile-shell';
 import './sunlight';
+import './command-palette';
 
 import './setup-comparison';
 

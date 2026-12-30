@@ -107,7 +107,7 @@
                         $aligned = $latest !== null && $physicalIds !== [] && $latestIds === $physicalIds;
                     @endphp
 
-                    <article class="pm-panel p-5 sm:p-6">
+                    <article id="configuration-{{ $configuration->id }}" class="pm-panel scroll-mt-28 target:border-pm-accent p-5 sm:p-6">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">

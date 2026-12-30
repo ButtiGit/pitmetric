@@ -134,7 +134,7 @@
 
             <section class="grid gap-4 xl:grid-cols-2">
                 @forelse ($setups as $setup)
-                    <article class="pm-panel p-5 sm:p-6">
+                    <article id="setup-{{ $setup->id }}" class="pm-panel scroll-mt-28 target:border-pm-accent p-5 sm:p-6">
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                                 <p class="text-xs font-bold text-pm-accent">{{ $setup->vehicle->name }}</p>

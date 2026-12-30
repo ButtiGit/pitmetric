@@ -22,6 +22,9 @@
                 @endforeach
             </nav>
             <p class="text-xs leading-5 text-pm-muted">{{ __('tasks.urgent_help') }}</p>
+            @if (! empty($filters['record']))
+                <a class="pm-ghost-button" href="{{ route('tasks.index', ['bucket' => $bucket]) }}">{{ __('workspace-search.all_tasks') }}</a>
+            @endif
 
             <form action="{{ route('tasks.index') }}" method="GET" class="pm-panel grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
                 <input type="hidden" name="bucket" value="{{ $bucket }}">
@@ -37,7 +40,7 @@
             <section class="grid gap-4 lg:grid-cols-2" aria-label="{{ __('tasks.'.$bucket) }}">
                 @forelse ($tasks as $task)
                     @php($overdue = $task->status !== 'done' && $task->due_at?->isPast())
-                    <article @class(['pm-panel min-w-0 space-y-4 p-5', 'border-pm-danger/40' => $overdue]) data-team-task="{{ $task->id }}">
+                    <article id="team-task-{{ $task->id }}" @class(['scroll-mt-28 target:border-pm-accent pm-panel min-w-0 space-y-4 p-5', 'border-pm-danger/40' => $overdue]) data-team-task="{{ $task->id }}">
                         <div class="flex flex-wrap items-start justify-between gap-2"><h2 class="min-w-0 break-words text-lg font-black text-pm-text [overflow-wrap:anywhere]">{{ $task->title }}</h2><x-pitmetric.status-badge :label="__('tasks.'.$task->status)" :variant="$task->status === 'done' ? 'success' : 'neutral'" /></div>
                         <div class="flex flex-wrap gap-2 text-xs font-semibold"><span class="rounded-lg border border-pm-border px-2 py-1 text-pm-text-secondary">{{ __('tasks.priority') }}: {{ __('tasks.'.$task->priority) }}</span>@if ($overdue)<span class="rounded-lg bg-pm-danger-subtle px-2 py-1 text-pm-danger">{{ __('tasks.overdue') }}</span>@endif</div>
                         <div class="space-y-2 text-sm text-pm-text-secondary [overflow-wrap:anywhere]">

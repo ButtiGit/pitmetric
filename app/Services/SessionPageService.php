@@ -40,6 +40,7 @@ class SessionPageService
         }
 
         $sessions = Session::query()
+            ->when($request->integer('record') > 0, fn ($query) => $query->whereKey($request->integer('record')))
             ->with($relations)
             ->latest('started_at')
             ->latest('id')

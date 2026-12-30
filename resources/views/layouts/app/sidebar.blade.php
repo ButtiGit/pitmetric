@@ -18,7 +18,13 @@
 
             <flux:sidebar.nav class="min-h-0 flex-1 overflow-y-auto pt-4 pe-1">
                 <flux:sidebar.group :heading="__('pitmetric.nav.platform')" class="grid gap-1">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:sidebar.item>
+                    <flux:sidebar.item data-pm-command-nav icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:sidebar.item>
+
+                    <button type="button" data-pm-command-open class="pm-command-sidebar-trigger" aria-haspopup="dialog" aria-controls="pm-command-palette" aria-keyshortcuts="Control+K Meta+K">
+                        <flux:icon.magnifying-glass class="size-5 shrink-0" />
+                        <span class="min-w-0 flex-1 text-start">{{ __('workspace-search.title') }}</span>
+                        <kbd class="shrink-0 rounded border border-zinc-500 px-1 text-xs">Ctrl K</kbd>
+                    </button>
 
                     @foreach ($sections as $section)
                         @php($active = collect($section['items'])->contains(fn ($item) => request()->routeIs(...$item['patterns'])))
@@ -111,6 +117,7 @@
         </flux:header>
 
         {{ $slot }}
+        <x-pitmetric.command-palette />
         <div class="pitmetric-app pm-floating-actions bg-transparent" data-pm-floating-actions>
             <x-pitmetric.context-help />
             @if ($showQuickCapture)
