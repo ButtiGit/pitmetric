@@ -83,7 +83,21 @@ final class WorkspaceSearch
             ->where('workspace_id', $workspaceId)
             ->where(function ($matches) use ($fields, $pattern): void {
                 foreach ($fields as $field) {
-                    $matches->orWhereRaw("LOWER({$field}) LIKE ? ESCAPE '!'", [$pattern]);
+                    $sql = match ($field) {
+                        'name' => "LOWER(name) LIKE ? ESCAPE '!'",
+                        'identifier' => "LOWER(identifier) LIKE ? ESCAPE '!'",
+                        'manufacturer' => "LOWER(manufacturer) LIKE ? ESCAPE '!'",
+                        'model' => "LOWER(model) LIKE ? ESCAPE '!'",
+                        'serial_number' => "LOWER(serial_number) LIKE ? ESCAPE '!'",
+                        'description' => "LOWER(description) LIKE ? ESCAPE '!'",
+                        'country' => "LOWER(country) LIKE ? ESCAPE '!'",
+                        'championship' => "LOWER(championship) LIKE ? ESCAPE '!'",
+                        'round_label' => "LOWER(round_label) LIKE ? ESCAPE '!'",
+                        'title' => "LOWER(title) LIKE ? ESCAPE '!'",
+                        'season' => "LOWER(season) LIKE ? ESCAPE '!'",
+                        default => throw new \LogicException('Unsupported workspace search field.'),
+                    };
+                    $matches->orWhereRaw($sql, [$pattern]);
                 }
             })
             ->orderBy($titleColumn)
@@ -133,7 +147,7 @@ final class WorkspaceSearch
             $id = (int) $session->getKey();
             $results[] = [
                 'group' => __('workspace-search.groups.sessions'),
-                'label' => ($session->vehicle?->name ?? __('workspace-search.groups.sessions')).' · '.ucfirst($this->text($session, 'session_type')),
+                'label' => ($session->vehicle->name ?? __('workspace-search.groups.sessions')).' · '.ucfirst($this->text($session, 'session_type')),
                 'detail' => $this->text($session, 'started_at'),
                 'url' => route('sessions.index', ['record' => $id], false).'#session-'.$id,
             ];

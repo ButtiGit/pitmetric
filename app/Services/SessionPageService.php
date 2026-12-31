@@ -16,11 +16,13 @@ class SessionPageService
     public function __construct(
         private readonly ConfigurationPhysicalStateService $physicalState,
         private readonly MaintenanceHealthService $healthService,
+        private readonly WorkspaceVehicleFilter $vehicleFilter,
     ) {}
 
     /** @return array<string, mixed> */
     public function data(Request $request, Workspace $workspace): array
     {
+        $relatedVehicle = $this->vehicleFilter->resolve($request, $workspace);
         $tyreReadingsReady = Schema::hasTable('session_tyre_readings');
         $weatherReady = Schema::hasColumn('track_sessions', 'weather_snapshot');
         $historicalWeatherReady = Schema::hasColumn('track_sessions', 'historical_weather_snapshot');
@@ -40,6 +42,7 @@ class SessionPageService
         }
 
         $sessions = Session::query()
+            ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
             ->when($request->integer('record') > 0, fn ($query) => $query->whereKey($request->integer('record')))
             ->with($relations)
             ->latest('started_at')
@@ -47,7 +50,7 @@ class SessionPageService
             ->paginate(25)
             ->withQueryString();
 
-        $versions = $this->physicalState->alignedVersions($workspace);
+        $versions = $this->physicalState->alignedVersions($workspace, $relatedVehicle === null ? null : [$relatedVehicle->id]);
 
         $schedules = MaintenanceSchedule::query()
             ->with(['tracker.component', 'tracker.metric'])
@@ -76,8 +79,10 @@ class SessionPageService
                 : $versions->first()?->getKey());
 
         return [
+            'relatedVehicle' => $relatedVehicle,
             'versions' => $versions,
             'setups' => TechnicalSetup::query()
+                ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
                 ->with('vehicle')
                 ->whereHas('vehicle', fn ($query) => $query->whereNull('vehicles.deleted_at')->where('status', 'active'))
                 ->where('status', 'active')

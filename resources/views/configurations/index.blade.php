@@ -95,6 +95,8 @@
                 </section>
             @endif
 
+            <x-pitmetric.related-vehicle-filter :vehicle="$relatedVehicle" route-name="configurations.index" />
+
             <div class="grid gap-4 lg:grid-cols-2">
                 @forelse ($configurations as $configuration)
                     @php
@@ -111,7 +113,7 @@
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <p class="text-xs font-bold text-pm-accent">{{ $configuration->vehicle->name }}</p>
+                                    <p class="text-xs font-bold text-pm-accent"><x-pitmetric.related-record-link :record="$configuration->vehicle" route-name="garage.index" anchor="vehicle-">{{ $configuration->vehicle->name }}</x-pitmetric.related-record-link></p>
                                     <x-pitmetric.status-badge
                                         :label="$aligned ? ($it ? 'Allineata' : 'Aligned') : ($it ? 'Da aggiornare' : 'Needs update')"
                                         :variant="$aligned ? 'success' : 'warning'"
@@ -137,7 +139,7 @@
                                 <p class="text-[10px] font-black uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Snapshot configurazione' : 'Configuration snapshot' }}</p>
                                 <div class="mt-3 flex flex-wrap gap-2">
                                     @forelse ($latest?->components ?? collect() as $component)
-                                        <span class="rounded-full border border-pm-border bg-pm-panel px-2.5 py-1 text-xs text-pm-text-secondary">{{ $component->name }}</span>
+                                        <x-pitmetric.related-record-link :record="$component" route-name="components.index" anchor="component-" class="rounded-full border border-pm-border bg-pm-panel px-2.5 py-1 text-xs">{{ $component->name }}</x-pitmetric.related-record-link>
                                     @empty
                                         <span class="text-sm text-pm-muted">{{ $it ? 'Nessun componente' : 'No components' }}</span>
                                     @endforelse
@@ -148,7 +150,7 @@
                                 <p class="text-[10px] font-black uppercase tracking-[0.12em] {{ $aligned ? 'text-pm-success' : 'text-pm-warning' }}">{{ $it ? 'Stato fisico adesso' : 'Physical state now' }}</p>
                                 <div class="mt-3 flex flex-wrap gap-2">
                                     @forelse ($physicalComponents as $component)
-                                        <span class="rounded-full border border-pm-border bg-pm-panel px-2.5 py-1 text-xs text-pm-text-secondary">{{ $component->name }}</span>
+                                        <x-pitmetric.related-record-link :record="$component" route-name="components.index" anchor="component-" class="rounded-full border border-pm-border bg-pm-panel px-2.5 py-1 text-xs">{{ $component->name }}</x-pitmetric.related-record-link>
                                     @empty
                                         <span class="text-sm text-pm-muted">{{ $it ? 'Nessun componente montato' : 'No installed components' }}</span>
                                     @endforelse

@@ -12,7 +12,7 @@
         <div class="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
             <div class="min-w-0">
                 <h1 class="text-3xl font-black tracking-[-0.035em] text-pm-text sm:text-4xl">{{ $event->name }}</h1>
-                <p class="mt-3 text-sm text-pm-text-secondary sm:text-base">{{ $event->start_date->format('d/m/Y') }} - {{ $event->end_date->format('d/m/Y') }} · {{ $event->circuitLayout?->circuit?->name }} · {{ $event->circuitLayout?->name }}</p>
+                <p class="mt-3 text-sm text-pm-text-secondary sm:text-base">{{ $event->start_date->format('d/m/Y') }} - {{ $event->end_date->format('d/m/Y') }} @if ($event->circuitLayout?->circuit) · <x-pitmetric.related-record-link :record="$event->circuitLayout->circuit" route-name="circuits.index" anchor="circuit-" :include-archived="true">{{ $event->circuitLayout->circuit->name }}</x-pitmetric.related-record-link> · {{ $event->circuitLayout->name }}@endif</p>
                 @if ($event->championship || $event->round_label)
                     <p class="mt-1 text-sm text-pm-muted">{{ collect([$event->championship, $event->round_label])->filter()->join(' · ') }}</p>
                 @endif

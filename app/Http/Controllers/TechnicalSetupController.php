@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\OperationCostService;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceVehicleFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 
 class TechnicalSetupController extends Controller
 {
-    public function index(Request $request, WorkspaceContext $workspaceContext): View
+    public function index(Request $request, WorkspaceContext $workspaceContext, WorkspaceVehicleFilter $filter): View
     {
         $user = $request->user();
 
@@ -31,11 +32,14 @@ class TechnicalSetupController extends Controller
             return view('garage.unavailable');
         }
 
-        $workspaceContext->personal($user);
+        $workspace = $workspaceContext->personal($user);
+        $relatedVehicle = $filter->resolve($request, $workspace);
 
         return view('setups.index', [
-            'vehicles' => Vehicle::query()->where('status', 'active')->orderBy('name')->get(),
+            'relatedVehicle' => $relatedVehicle,
+            'vehicles' => Vehicle::query()->where('status', 'active')->when($relatedVehicle?->id, fn ($query, $id) => $query->whereKey($id))->orderBy('name')->get(),
             'setups' => TechnicalSetup::query()
+                ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
                 ->with('vehicle')
                 ->withCount('snapshots')
                 ->orderBy('vehicle_id')

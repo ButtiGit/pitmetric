@@ -51,6 +51,31 @@ final class WorkspaceNavigation
         ];
     }
 
+    /** @return list<array{route: string, dialog: string, label: string, icon: string}> */
+    public function mobileActions(User $user): array
+    {
+        if ((! $user->hasDatabaseAccess() && ! $user->can('manage-updates')) || ! $user->can('team-write')) {
+            return [];
+        }
+
+        $actions = [];
+        if ($this->context->isTechnicalSetupReady()) {
+            $actions[] = ['route' => 'sessions.index', 'dialog' => 'record-session', 'label' => __('mobile-actions.record_session'), 'icon' => 'flag'];
+        }
+        if ($this->context->isEventsReady()) {
+            $actions[] = ['route' => 'events.index', 'dialog' => 'create-event', 'label' => __('mobile-actions.new_weekend'), 'icon' => 'calendar-days'];
+        }
+        if ($this->context->isReady()) {
+            $actions[] = ['route' => 'garage.index', 'dialog' => 'create-vehicle', 'label' => __('mobile-actions.add_vehicle'), 'icon' => 'truck'];
+        }
+        if ($this->context->isCoreReady()) {
+            $actions[] = ['route' => 'components.index', 'dialog' => 'create-component', 'label' => __('mobile-actions.add_component'), 'icon' => 'wrench-screwdriver'];
+            $actions[] = ['route' => 'expenses.index', 'dialog' => 'create-expense', 'label' => __('mobile-actions.add_expense'), 'icon' => 'banknotes'];
+        }
+
+        return $actions;
+    }
+
     /**
      * @param  list<NavigationItem>  $items
      * @return NavigationSection
