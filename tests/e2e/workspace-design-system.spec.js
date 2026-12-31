@@ -41,7 +41,10 @@ test('workspace controls, CRUD dialogs and data tables share light and dark styl
     await field.fill('Temporary browser check');
     await select.selectOption('distance');
     await expect(select).toHaveValue('distance');
+    // Pointer hover must not override the visible keyboard/input focus ring.
+    if (!mobile) await field.hover();
     await field.focus();
+    await expect(field).toBeFocused();
     await expect(field).toHaveCSS('border-top-color', 'rgb(255, 98, 94)');
     await submit.evaluate(element => { element.disabled = true; });
     await expect(submit).toHaveCSS('cursor', 'not-allowed');
