@@ -132,12 +132,14 @@
                 </article>
             </section>
 
+            <x-pitmetric.related-vehicle-filter :vehicle="$relatedVehicle" route-name="setups.index" />
+
             <section class="grid gap-4 xl:grid-cols-2">
                 @forelse ($setups as $setup)
-                    <article class="pm-panel p-5 sm:p-6">
+                    <article id="setup-{{ $setup->id }}" class="pm-panel scroll-mt-28 target:border-pm-accent p-5 sm:p-6">
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                             <div>
-                                <p class="text-xs font-bold text-pm-accent">{{ $setup->vehicle->name }}</p>
+                                <p class="text-xs font-bold text-pm-accent"><x-pitmetric.related-record-link :record="$setup->vehicle" route-name="garage.index" anchor="vehicle-">{{ $setup->vehicle->name }}</x-pitmetric.related-record-link></p>
                                 <h2 class="mt-1 text-xl font-black text-pm-text">{{ $setup->name }}</h2>
                                 <a class="pm-ghost-button mt-3" href="{{ route('prints.setup', $setup) }}" target="_blank" rel="noopener">{{ __('prints.print') }}</a>
                                 @if ($setup->description)<p class="mt-2 text-sm leading-6 text-pm-muted">{{ $setup->description }}</p>@endif

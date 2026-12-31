@@ -3,7 +3,10 @@
         $categoryLabels = collect(\App\Models\Vehicle::CATEGORIES)->mapWithKeys(fn (string $category) => [$category => __('garage.categories.'.$category)]);
         $statusLabels = collect(\App\Models\Vehicle::STATUSES)->mapWithKeys(fn (string $status) => [$status => __('garage.statuses.'.$status)]);
         $it = app()->getLocale() === 'it';
-        $contractsAvailable = app(\App\Services\WorkspaceContext::class)->isContractsReady();
+        $workspaceContext = app(\App\Services\WorkspaceContext::class);
+        $contractsAvailable = $workspaceContext->isContractsReady();
+        $coreAvailable = $workspaceContext->isCoreReady();
+        $setupsAvailable = $workspaceContext->isTechnicalSetupReady();
     @endphp
 
     <div class="pitmetric-app min-h-full w-full bg-pm-page px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -65,7 +68,7 @@
                 <div class="grid gap-5 xl:grid-cols-2">
                     @foreach ($vehicles as $vehicle)
                         @php($activeInstallations = $vehicle->componentInstallations)
-                        <article id="vehicle-{{ $vehicle->id }}" class="pm-panel group relative isolate min-h-[350px] overflow-hidden p-0 transition duration-300 hover:-translate-y-1 hover:border-pm-accent/40 hover:shadow-xl focus-within:border-pm-accent/40 focus-within:shadow-xl">
+                        <article id="vehicle-{{ $vehicle->id }}" class="pm-panel scroll-mt-28 target:border-pm-accent group relative isolate min-h-[350px] overflow-hidden p-0 transition duration-300 hover:-translate-y-1 hover:border-pm-accent/40 hover:shadow-xl focus-within:border-pm-accent/40 focus-within:shadow-xl">
                             <div class="pointer-events-none absolute inset-0 overflow-hidden">
                                 <div class="absolute -left-14 top-1/2 w-[78%] -translate-y-1/2 text-pm-accent opacity-[0.14] transition duration-500 group-hover:translate-x-2 group-hover:scale-[1.03] group-hover:opacity-[0.22]">
                                     <x-pitmetric.vehicle-silhouette :type="$vehicle->category" />
@@ -88,6 +91,15 @@
                                     <h2 class="text-2xl font-black tracking-[-0.035em] text-pm-text sm:text-3xl">{{ $vehicle->name }}</h2>
                                     <a class="pm-ghost-button mt-3" href="{{ route('prints.vehicle', $vehicle) }}" target="_blank" rel="noopener">{{ __('prints.print') }}</a>
                                     @if ($contractsAvailable)<a class="pm-ghost-button mt-3" href="{{ route('contracts.index', ['vehicle_id' => $vehicle->id]) }}">{{ __('contracts.title') }}</a>@endif
+                                    @if ($coreAvailable)
+                                        <div class="mt-3 flex flex-wrap gap-2" data-pm-vehicle-related>
+                                            <a class="pm-ghost-button" href="{{ route('configurations.index', ['vehicle_id' => $vehicle->id]) }}">{{ __('related-records.configurations') }}</a>
+                                            @if ($setupsAvailable)
+                                                <a class="pm-ghost-button" href="{{ route('setups.index', ['vehicle_id' => $vehicle->id]) }}">{{ __('related-records.setups') }}</a>
+                                                <a class="pm-ghost-button" href="{{ route('sessions.index', ['vehicle_id' => $vehicle->id]) }}">{{ __('related-records.sessions') }}</a>
+                                            @endif
+                                        </div>
+                                    @endif
                                     <p class="mt-2 text-sm font-semibold text-pm-text-secondary">
                                         @if ($vehicle->manufacturer || $vehicle->model)
                                             {{ collect([$vehicle->manufacturer, $vehicle->model])->filter()->join(' ') }}

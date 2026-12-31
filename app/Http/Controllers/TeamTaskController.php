@@ -26,6 +26,7 @@ class TeamTaskController extends Controller
         $filters = $request->validate([
             'bucket' => ['nullable', 'in:urgent,todo,in_progress,done'],
             'event_id' => ['nullable', 'integer'], 'vehicle_id' => ['nullable', 'integer'],
+            'record' => ['nullable', 'integer', 'min:1'],
             'mine' => ['nullable', 'in:1'], 'q' => ['nullable', 'string', 'max:120'],
         ]);
         if (! empty($filters['event_id'])) {

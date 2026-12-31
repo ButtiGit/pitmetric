@@ -22,6 +22,7 @@ class TeamTaskBoardService
     public function data(Workspace $workspace, User $user, array $filters): array
     {
         $query = EventTask::query()->where('workspace_id', $workspace->getKey())
+            ->when($filters['record'] ?? null, fn (Builder $q, $id) => $q->whereKey($id))
             ->when($filters['event_id'] ?? null, fn (Builder $q, $id) => $q->where('event_id', $id))
             ->when($filters['vehicle_id'] ?? null, fn (Builder $q, $id) => $q->whereHas('eventEntry', fn (Builder $entry) => $entry->where('vehicle_id', $id)))
             ->when(($filters['mine'] ?? null) === '1', fn (Builder $q) => $q->where('assigned_to', $user->getKey()))

@@ -56,3 +56,27 @@ test('mobile shell assets include persistent personalization and reduced motion 
         ->toContain('.pm-mobile-cockpit-actions')
         ->toContain('@media (prefers-reduced-motion: reduce)');
 });
+
+test('mobile quick actions open existing forms only for writable team members', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $workspace = $owner->workspaces()->firstOrFail();
+
+    $this->actingAs($owner)->get(route('dashboard'))->assertOk()
+        ->assertSee('data-pm-mobile-quick-actions', false)
+        ->assertSee(route('sessions.index').'#record-session', false)
+        ->assertSee(route('events.index').'#create-event', false)
+        ->assertSee(route('garage.index').'#create-vehicle', false)
+        ->assertSee(route('components.index').'#create-component', false)
+        ->assertSee(route('expenses.index').'#create-expense', false)
+        ->assertDontSee('data-pm-mobile-search-trigger', false);
+
+    $viewer = User::factory()->withDatabaseAccess()->create();
+    $viewer->workspaces()->detach();
+    $workspace->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+
+    $this->actingAs($viewer)->get(route('dashboard'))->assertOk()
+        ->assertDontSee('data-pm-mobile-quick-actions', false)
+        ->assertSee('data-pm-mobile-search-trigger', false);
+
+    $this->get(route('pit-mode.index'))->assertForbidden();
+});

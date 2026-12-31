@@ -9,6 +9,7 @@ use App\Models\Vehicle;
 use App\Services\CreateConfigurationVersionService;
 use App\Services\OperationCostService;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceVehicleFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ use Illuminate\View\View;
 
 class ConfigurationController extends Controller
 {
-    public function index(Request $request, WorkspaceContext $workspaceContext): View
+    public function index(Request $request, WorkspaceContext $workspaceContext, WorkspaceVehicleFilter $filter): View
     {
         $user = $request->user();
 
@@ -33,10 +34,12 @@ class ConfigurationController extends Controller
             return view('garage.unavailable');
         }
 
-        $workspaceContext->personal($user);
+        $workspace = $workspaceContext->personal($user);
+        $relatedVehicle = $filter->resolve($request, $workspace);
 
         $vehicles = Vehicle::query()
             ->where('status', 'active')
+            ->when($relatedVehicle?->id, fn ($query, $id) => $query->whereKey($id))
             ->with([
                 'componentInstallations' => fn ($query) => $query
                     ->whereNull('removed_at')
@@ -52,7 +55,9 @@ class ConfigurationController extends Controller
 
         return view('configurations.index', [
             'vehicles' => $vehicles,
+            'relatedVehicle' => $relatedVehicle,
             'configurations' => Configuration::query()
+                ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
                 ->with([
                     'vehicle.componentInstallations' => fn ($query) => $query
                         ->whereNull('removed_at')

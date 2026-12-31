@@ -481,7 +481,15 @@ const initializeOnboarding = () => {
     const shouldAutoStart = guide.dataset.pmContext === 'dashboard' && !fullTourCompleted(guide);
 
     if (forcedFullTour || shouldAutoStart) {
-        window.setTimeout(() => startTour(guide, 'full'), forcedFullTour ? 200 : 700);
+        window.setTimeout(() => {
+            // Do not open an automatic tour over a dialog or after navigating away.
+            if (!guide.isConnected || activeTour || document.querySelector('dialog[open]')) {
+                return;
+            }
+            if (forcedFullTour || !fullTourCompleted(guide)) {
+                startTour(guide, 'full');
+            }
+        }, forcedFullTour ? 200 : 700);
     }
 };
 

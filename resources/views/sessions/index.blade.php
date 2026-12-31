@@ -14,6 +14,12 @@
         $selectedType = old('session_type', $defaults['session_type']);
         $weatherTab = $weatherReady && (request()->query('tab') === 'weather' || (request()->query('tab') !== 'data' && request()->filled('weather_session')));
         $pageQuery = $sessions->currentPage() > 1 ? ['page' => $sessions->currentPage()] : [];
+        if ($relatedVehicle) {
+            $pageQuery['vehicle_id'] = $relatedVehicle->id;
+        }
+        if (request()->integer('record') > 0) {
+            $pageQuery['record'] = request()->integer('record');
+        }
         $dataUrl = route('sessions.index', $pageQuery);
         $weatherUrl = route('sessions.index', array_merge($pageQuery, ['tab' => 'weather'], $weatherSession ? ['weather_session' => $weatherSession->id] : []));
     @endphp
@@ -47,6 +53,8 @@
             @if (session('status'))<x-pitmetric.feedback variant="success">{{ session('status') }}</x-pitmetric.feedback>@endif
             @if ((int) session('maintenance_attention', 0) > 0)<div class="rounded-xl border border-pm-warning/30 bg-pm-warning-subtle px-4 py-3 text-sm font-semibold text-pm-warning">{{ $it ? session('maintenance_attention').' interventi richiedono attenzione dopo l’aggiornamento utilizzo.' : session('maintenance_attention').' maintenance items need attention after usage was updated.' }} <a href="{{ route('maintenance.index') }}" class="underline">{{ $it ? 'Apri manutenzione' : 'Open maintenance' }}</a></div>@endif
             @if ($errors->any())<x-pitmetric.feedback variant="danger" :title="__('workflow.validation_failed')" data-pm-page-errors><ul class="mt-1 list-disc space-y-1 ps-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></x-pitmetric.feedback>@endif
+
+            <x-pitmetric.related-vehicle-filter :vehicle="$relatedVehicle" route-name="sessions.index" />
 
             @if ($weatherReady)
                 <nav data-pm-session-tabs aria-label="{{ $it ? 'Sezioni sessioni' : 'Session sections' }}" class="grid grid-cols-2 gap-2 rounded-2xl border border-pm-border bg-pm-surface p-2">
@@ -89,18 +97,24 @@
             @endif
 
             <section id="session-history" class="space-y-3 scroll-mt-20">
+                @if (request()->integer('record') > 0)
+                    <a class="pm-ghost-button" href="{{ route('sessions.index', $relatedVehicle ? ['vehicle_id' => $relatedVehicle->id] : []) }}">{{ __('workspace-search.all_sessions') }}</a>
+                @endif
                 @forelse ($sessions as $session)
                     @php
                         $snapshot = $session->setupSnapshot;
                         $snapshotValues = collect($snapshot?->values ?? [])->take(6);
                     @endphp
-                    <article id="session-{{ $session->id }}" class="pm-panel p-5 sm:p-6 {{ (string) request('recorded') === (string) $session->id ? 'border-pm-accent/40' : '' }}">
+                    <article id="session-{{ $session->id }}" class="pm-panel scroll-mt-28 target:border-pm-accent p-5 sm:p-6 {{ (string) request('recorded') === (string) $session->id ? 'border-pm-accent/40' : '' }}">
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                            <div><div class="flex flex-wrap items-center gap-2"><h2 class="font-black text-pm-text">{{ $session->vehicle->name }}</h2><x-pitmetric.status-badge :label="$session->status" variant="success" />@if ((string) request('recorded') === (string) $session->id)<span class="text-[10px] font-black uppercase tracking-[0.1em] text-pm-accent">{{ $it ? 'Appena registrata' : 'Just recorded' }}</span>@endif</div><p class="mt-1 text-sm text-pm-text-secondary">{{ $session->configurationVersion->configuration->name }} v{{ $session->configurationVersion->version_number }} · {{ ucfirst($session->session_type) }}</p><p class="mt-1 text-xs text-pm-muted">{{ $session->started_at?->format('d/m/Y H:i') }}@if ($session->circuitLayout) · {{ $session->circuitLayout->circuit->name }} / {{ $session->circuitLayout->name }}@endif</p></div>
+                            <div><div class="flex flex-wrap items-center gap-2"><h2 class="font-black text-pm-text"><x-pitmetric.related-record-link :record="$session->vehicle" route-name="garage.index" anchor="vehicle-">{{ $session->vehicle->name }}</x-pitmetric.related-record-link></h2><x-pitmetric.status-badge :label="$session->status" variant="success" />@if ((string) request('recorded') === (string) $session->id)<span class="text-[10px] font-black uppercase tracking-[0.1em] text-pm-accent">{{ $it ? 'Appena registrata' : 'Just recorded' }}</span>@endif</div><p class="mt-1 text-sm text-pm-text-secondary"><x-pitmetric.related-record-link :record="$session->configurationVersion->configuration" route-name="configurations.index" anchor="configuration-">{{ $session->configurationVersion->configuration->name }} v{{ $session->configurationVersion->version_number }}</x-pitmetric.related-record-link> · {{ ucfirst($session->session_type) }}</p><p class="mt-1 text-xs text-pm-muted">{{ $session->started_at?->format('d/m/Y H:i') }}@if ($session->circuitLayout) · <x-pitmetric.related-record-link :record="$session->circuitLayout->circuit" route-name="circuits.index" anchor="circuit-" :include-archived="true">{{ $session->circuitLayout->circuit->name }}</x-pitmetric.related-record-link> / {{ $session->circuitLayout->name }}@endif</p></div>
                             <div class="flex flex-wrap gap-2">@foreach ($session->usageValues as $usageValue)<span class="rounded-lg border border-pm-border bg-pm-subtle px-3 py-2 font-mono text-xs font-bold text-pm-text">{{ $usageValue->metric->name }}: {{ $formatUsage($usageValue->value, $usageValue->metric) }}</span>@endforeach</div>
                         </div>
 
                         <div class="mt-3 flex flex-wrap gap-2">
+                            @if ($session->raceEvent && ! $session->raceEvent->trashed())
+                                <a class="pm-ghost-button" data-pm-related-record href="{{ route('events.show', $session->raceEvent) }}">{{ __('related-records.weekend') }}: {{ $session->raceEvent->name }}</a>
+                            @endif
                             @if ($session->event_entry_id)<a class="pm-ghost-button" href="{{ route('prints.checklist', $session->event_entry_id) }}" target="_blank" rel="noopener">{{ __('checklist.title') }}</a>@endif
                             <a class="pm-ghost-button" href="{{ route('prints.session', $session) }}" target="_blank" rel="noopener">{{ __('prints.print') }}</a>
                             @if ($weatherReady)
@@ -117,6 +131,9 @@
 </div>
                         <div class="mt-4 rounded-xl border border-pm-border bg-pm-subtle p-4">
                             <div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-[10px] font-black uppercase tracking-[0.12em] text-pm-accent">{{ $it ? 'Setup utilizzato' : 'Setup used' }}</p><p class="mt-1 text-sm font-bold text-pm-text">{{ $snapshot?->name ?? ($it ? 'Setup non disponibile' : 'Setup unavailable') }}</p></div>@if ($snapshot)<span class="text-xs text-pm-muted">{{ $it ? 'Catturato' : 'Captured' }} {{ $snapshot->captured_at?->format('d/m/Y H:i') }}</span>@endif</div>
+                            @if ($snapshot?->technicalSetup && ! $snapshot->technicalSetup->trashed())
+                                <p class="mt-2 text-xs"><x-pitmetric.related-record-link :record="$snapshot->technicalSetup" route-name="setups.index" anchor="setup-">{{ __('related-records.current_setup') }}</x-pitmetric.related-record-link></p>
+                            @endif
                             @if ($snapshotValues->isNotEmpty())
                                 <div class="mt-3 flex flex-wrap gap-2">
                                     @foreach ($snapshotValues as $key => $value)

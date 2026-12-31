@@ -45,12 +45,26 @@ const initMobileNavigation = () => {
     }
 
     trigger.dataset.pmBound = '1';
-    trigger.addEventListener('click', () => dialog.showModal());
+    trigger.addEventListener('click', () => {
+        dialog.showModal();
+        trigger.setAttribute('aria-expanded', 'true');
+    });
+    dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', 'false'));
     dialog.querySelectorAll('[data-pm-mobile-more-close]').forEach((button) => {
         button.addEventListener('click', () => dialog.close());
     });
     dialog.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => dialog.close());
+        link.addEventListener('click', event => {
+            dialog.close();
+            if (!link.hasAttribute('data-pm-mobile-quick-action') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const url = new URL(link.href);
+            if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search) return;
+            const target = document.getElementById(link.dataset.pmMobileQuickAction);
+            if (target?.matches('dialog[data-pm-crud-dialog]')) {
+                event.preventDefault();
+                if (!target.open) target.showModal();
+            }
+        });
     });
     closeDialogOnBackdrop(dialog);
 };
