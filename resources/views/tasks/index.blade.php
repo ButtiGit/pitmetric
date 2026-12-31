@@ -5,7 +5,7 @@
                 <div><p class="text-xs font-bold uppercase tracking-widest text-pm-accent">{{ $workspace->name }}</p><h1 class="mt-2 text-2xl font-black text-pm-text sm:text-3xl">{{ __('tasks.title') }}</h1><p class="mt-2 text-sm text-pm-text-secondary">{{ __('tasks.subtitle') }}</p></div>
                 @if ($events->isNotEmpty())
                     <x-crud-modal id="create-team-task" :title="__('tasks.new')" :trigger="__('tasks.new')">
-                        <form method="POST" action="{{ route('tasks.store') }}">@csrf<input type="hidden" name="_pm_dialog" value="create-team-task"><x-pitmetric.event-task-fields :events="$events" :entries="$entries" :members="$members" /></form>
+                        <form data-pm-draft method="POST" action="{{ route('tasks.store') }}">@csrf<input type="hidden" name="_pm_dialog" value="create-team-task"><x-pitmetric.event-task-fields :events="$events" :entries="$entries" :members="$members" /></form>
                     </x-crud-modal>
                 @else
                     <a class="pm-ghost-button" href="{{ route('events.index') }}">{{ __('tasks.events') }}</a>
@@ -57,7 +57,7 @@
                                     <form method="POST" action="{{ route('tasks.status', $task) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="{{ $target }}"><input type="hidden" name="expected_status" value="{{ $task->status }}"><button class="{{ $target === 'done' ? 'pm-race-button' : 'pm-ghost-button' }}" type="submit">{{ __('tasks.'.$label) }}</button></form>
                                 @endforeach
                                 <x-crud-modal :id="'edit-team-task-'.$task->id" :title="__('tasks.edit')" :trigger="__('tasks.edit')" trigger-class="pm-ghost-button">
-                                    <form method="POST" action="{{ route('tasks.update', $task) }}">@csrf @method('PUT')<input type="hidden" name="_pm_dialog" value="edit-team-task-{{ $task->id }}"><x-pitmetric.event-task-fields :events="$events" :entries="$entries" :members="$members" :task="$task" /></form>
+                                    <form data-pm-draft method="POST" action="{{ route('tasks.update', $task) }}">@csrf @method('PUT')<input type="hidden" name="_pm_dialog" value="edit-team-task-{{ $task->id }}"><x-pitmetric.event-task-fields :events="$events" :entries="$entries" :members="$members" :task="$task" /></form>
                                 </x-crud-modal>
                             </div>
                         @endcan

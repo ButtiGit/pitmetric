@@ -39,7 +39,7 @@
             {{ $slot }}
         </div>
 
-        <div class="mt-4 border-t border-pm-border pt-3" data-pm-dialog-footer><button type="button" class="pm-ghost-button" onclick="document.getElementById('{{ $id }}').close()">{{ __('workflow.cancel') }}</button></div>
+        <div class="mt-4 border-t border-pm-border pt-3" data-pm-dialog-footer><button type="button" data-pm-dialog-cancel class="pm-ghost-button" onclick="document.getElementById('{{ $id }}').close()">{{ __('workflow.cancel') }}</button></div>
     </div>
 </dialog>
 @endif

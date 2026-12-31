@@ -21,7 +21,7 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <x-crud-modal id="create-component" :title="$it ? 'Aggiungi componente' : 'Add component'" :description="$it ? 'Il costo di acquisto viene registrato subito anche nei Costi.' : 'Purchase cost is recorded in Expenses immediately.'" :trigger="$it ? '+ Componente' : '+ Component'">
-                        @can('team-write')<form method="POST" action="{{ route('components.store') }}" class="grid gap-4 md:grid-cols-2">
+                        @can('team-write')<form data-pm-draft method="POST" action="{{ route('components.store') }}" class="grid gap-4 md:grid-cols-2">
                             @csrf
                             <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Nome' : 'Name' }}</span><input class="pm-input" name="name" required maxlength="120" value="{{ old('name') }}"></label>
                             <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Tipo' : 'Type' }}</span><input class="pm-input" name="type_name" required maxlength="100" value="{{ old('type_name') }}"></label>
@@ -37,7 +37,7 @@
                     </x-crud-modal>
 
                     <x-crud-modal id="install-component" :title="$it ? 'Monta componente' : 'Install component'" :description="$it ? 'Registri posizione, data e costo dell’operazione in un solo passaggio.' : 'Record position, date and operation cost in one step.'" :trigger="$it ? 'Monta componente' : 'Install component'" trigger-class="pm-ghost-button">
-                        @can('team-write')<form method="POST" action="{{ route('component-installations.store') }}" class="grid gap-4 md:grid-cols-2">
+                        @can('team-write')<form data-pm-draft method="POST" action="{{ route('component-installations.store') }}" class="grid gap-4 md:grid-cols-2">
                             @csrf
                             <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ $it ? 'Componente disponibile' : 'Available component' }}</span><select class="pm-input" name="component_id" required><option value="">{{ $it ? 'Seleziona componente' : 'Select component' }}</option>@foreach ($availableComponents as $availablePart)<option value="{{ $availablePart->id }}">{{ $availablePart->name }} · {{ $availablePart->type->name }}</option>@endforeach</select></label>
                             <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Mezzo' : 'Vehicle' }}</span><select class="pm-input" name="vehicle_id" required><option value="">{{ $it ? 'Seleziona mezzo' : 'Select vehicle' }}</option>@foreach ($vehicles as $vehicle)<option value="{{ $vehicle->id }}">{{ $vehicle->name }}</option>@endforeach</select></label>
@@ -92,7 +92,7 @@
                                         <td class="px-4 py-4 font-mono text-pm-text">{{ $tracker ? $formatUsage($usage[$tracker->id]['lifetime'], $tracker->metric) : '—' }}</td>
                                         <td class="px-4 py-4 text-pm-text-secondary">@if ($part->purchase_cost_cents !== null)<p class="font-mono font-bold text-pm-text">€ {{ number_format($part->purchase_cost_cents / 100, 2, ',', '.') }}</p><p class="mt-1 text-xs text-pm-muted">{{ $part->purchase_date?->format('d/m/Y') }}</p>@else — @endif</td>
                                         <td class="px-4 py-4 text-right"><x-crud-modal id="edit-component-{{ $part->id }}" :title="$it ? 'Modifica componente' : 'Edit component'" :trigger="$it ? 'Modifica componente' : 'Edit component'" trigger-class="pm-ghost-button">
- @can('team-write')<form method="POST" action="{{ route('components.update', $part) }}" class="grid gap-4 sm:grid-cols-2">@csrf @method('PUT')
+ @can('team-write')<form data-pm-draft method="POST" action="{{ route('components.update', $part) }}" class="grid gap-4 sm:grid-cols-2">@csrf @method('PUT')
  <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Nome' : 'Name' }}</span><input class="pm-input" name="name" type="text" value="{{ $part->name }}" required maxlength="120"></label>
 <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Seriale / codice' : 'Serial / code' }}</span><input class="pm-input" name="serial_number" type="text" value="{{ $part->serial_number }}" maxlength="120"></label>
 <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Marca' : 'Manufacturer' }}</span><input class="pm-input" name="manufacturer" type="text" value="{{ $part->manufacturer }}" maxlength="100"></label>

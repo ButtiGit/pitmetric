@@ -1,3 +1,5 @@
+import { initializeWorkspaceDrafts, prepareWorkspaceDraft, submitWorkspaceDraft } from './workspace-drafts';
+
 function inputValue(input, name) {
     return name.replace(/\[([^\]]*)\]/g, '.$1').replace(/\.$/, '').split('.')
         .reduce((value, key) => value?.[key], input);
@@ -49,6 +51,7 @@ function initializeWorkspaceForms() {
             marker.value = dialog.id;
             form.append(marker);
         }
+        for (const form of forms) prepareWorkspaceDraft(form);
         const stateElement = dialog.querySelector('[data-pm-form-state]');
         if (stateElement) {
             const { input, errors } = JSON.parse(stateElement.textContent);
@@ -91,6 +94,8 @@ function initializeWorkspaceForms() {
         }
     }
 
+    initializeWorkspaceDrafts();
+
     // Restore direct links to the next operation after a normal or Livewire navigation.
     const target = document.getElementById(location.hash.slice(1));
     if (target?.matches('dialog[data-pm-crud-dialog]') && !target.open && !document.querySelector('dialog[open]')) target.showModal();
@@ -103,6 +108,7 @@ document.addEventListener('submit', event => {
         event.preventDefault();
         return;
     }
+    submitWorkspaceDraft(form);
     form.dataset.pmSubmitting = 'true';
     form.setAttribute('aria-busy', 'true');
     if (form.closest('dialog[data-pm-crud-dialog]')) {

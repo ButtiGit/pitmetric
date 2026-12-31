@@ -37,6 +37,7 @@ use App\Http\Controllers\UpdateStudioController;
 use App\Http\Controllers\UserStudioController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\WorkspaceSearchController;
+use App\Http\Middleware\AcknowledgeWorkspaceDraft;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -183,7 +184,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('/events/{raceEvent}', [RaceEventController::class, 'show'])->name('events.show');
 
-        Route::middleware('can:team-write')->group(function () {
+        Route::middleware(['can:team-write', AcknowledgeWorkspaceDraft::class])->group(function () {
             Route::post('/tasks', [TeamTaskController::class, 'store'])->name('tasks.store');
             Route::put('/tasks/{eventTask}', [TeamTaskController::class, 'update'])->name('tasks.update');
             Route::patch('/tasks/{eventTask}/status', [TeamTaskController::class, 'status'])->name('tasks.status');

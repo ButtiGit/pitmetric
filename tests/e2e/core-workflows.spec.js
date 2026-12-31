@@ -81,6 +81,7 @@ test('five vital workflows', async ({ page, context }, testInfo) => {
         await expect(manualForm.locator('[data-pm-circuit-gps]')).toBeEnabled();
         await expect(manualForm.locator('input[name="latitude"]')).toHaveValue('44.00000000');
         await expect(manualForm.locator('input[name="longitude"]')).toHaveValue('8.00000000');
+        await page.locator('#create-circuit [data-pm-dialog-close]').click();
     });
 
     await test.step('workflow stages stay fully readable at every width', async () => {
@@ -146,6 +147,7 @@ test('five vital workflows', async ({ page, context }, testInfo) => {
 
         await crown.fill('44');
         await expect(ratio).toContainText('4.000:1');
+        await form.locator('xpath=ancestor::dialog').locator('[data-pm-dialog-close]').click();
     });
 
     await test.step('session recording and finalization', async () => {

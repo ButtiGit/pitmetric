@@ -8,7 +8,7 @@
 
             @if ($canWrite)
                 <x-crud-modal id="add-schedule-item" :title="$it ? 'Pianifica sessione' : 'Schedule session'" :description="$it ? 'Aggiungi la prossima attività del weekend e assegnala a una entry quando serve.' : 'Add the next weekend activity and assign it to an entry when needed.'" :trigger="$it ? '+ Pianifica' : '+ Schedule'">
-                    @can('team-write')<form method="POST" action="{{ route('events.schedule.store', $event) }}" class="grid gap-4 md:grid-cols-2">
+                    @can('team-write')<form data-pm-draft method="POST" action="{{ route('events.schedule.store', $event) }}" class="grid gap-4 md:grid-cols-2">
                         @csrf
                         <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Tipo sessione' : 'Session type' }}</span><select class="pm-input" name="session_type" required><option value="practice">Practice</option><option value="qualifying">Qualifying</option><option value="heat">Heat</option><option value="prefinal">Prefinal</option><option value="final">Final</option><option value="race">Race</option><option value="test">Test</option></select></label>
                         <label class="grid gap-2"><span class="pm-label">Entry</span><select class="pm-input" name="event_entry_id"><option value="">{{ $it ? 'Attività generale team' : 'Whole-team activity' }}</option>@foreach ($event->entries as $entry)<option value="{{ $entry->id }}">{{ $entry->driver->display_name }} · {{ $entry->vehicle->name }}</option>@endforeach</select></label>
@@ -33,7 +33,7 @@
                     @if ($canWrite && $nextScheduleItem->eventEntry && ! in_array($nextScheduleItem->status, ['completed', 'cancelled'], true))
                         @php($nextEntryVersions = $versions->filter(fn ($version) => (int) $version->configuration->vehicle_id === (int) $nextScheduleItem->eventEntry->vehicle_id))
                         <x-crud-modal id="record-next-schedule" :title="$it ? 'Registra sessione completata' : 'Record completed session'" :description="($nextScheduleItem->eventEntry->driver->display_name).' · '.ucfirst($nextScheduleItem->session_type)" :trigger="$it ? 'Registra risultato' : 'Record result'">
-                            @can('team-write')<form method="POST" action="{{ route('sessions.store') }}" class="grid gap-4 md:grid-cols-2">
+                            @can('team-write')<form data-pm-draft method="POST" action="{{ route('sessions.store') }}" class="grid gap-4 md:grid-cols-2">
                                 @csrf
                                 <input type="hidden" name="event_id" value="{{ $event->id }}"><input type="hidden" name="event_entry_id" value="{{ $nextScheduleItem->event_entry_id }}"><input type="hidden" name="schedule_item_id" value="{{ $nextScheduleItem->id }}"><input type="hidden" name="session_type" value="{{ $nextScheduleItem->session_type }}">
                                 <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ $it ? 'Configurazione usata' : 'Configuration used' }}</span><select class="pm-input" name="configuration_version_id" data-pm-vehicle-options required>@foreach ($nextEntryVersions as $version)<option value="{{ $version->id }}" data-vehicle-id="{{ $version->configuration->vehicle_id }}" @selected($version->id === $nextScheduleItem->eventEntry->configuration_version_id)>{{ $version->configuration->name }} v{{ $version->version_number }}</option>@endforeach</select></label>
@@ -63,7 +63,7 @@
 
                         @if ($canWrite)
                             <x-crud-modal id="edit-schedule-{{ $item->id }}" :title="$it ? 'Aggiorna attività' : 'Update activity'" :description="$item->label ?: ucfirst($item->session_type)" :trigger="$it ? 'Gestisci' : 'Manage'" trigger-class="pm-ghost-button">
-                                @can('team-write')<form method="POST" action="{{ route('events.schedule.update', $item) }}" class="grid gap-4 md:grid-cols-2">
+                                @can('team-write')<form data-pm-draft method="POST" action="{{ route('events.schedule.update', $item) }}" class="grid gap-4 md:grid-cols-2">
                                     @csrf @method('PATCH')
                                     <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Tipo' : 'Type' }}</span><select class="pm-input" name="session_type" required>@foreach (['practice','qualifying','heat','prefinal','final','race','test'] as $type)<option value="{{ $type }}" @selected($item->session_type === $type)>{{ ucfirst($type) }}</option>@endforeach</select></label>
                                     <label class="grid gap-2"><span class="pm-label">Status</span><select class="pm-input" name="status" required>@foreach (['planned','ready','live','completed','cancelled'] as $status)<option value="{{ $status }}" @selected($item->status === $status)>{{ ucfirst($status) }}</option>@endforeach</select></label>
@@ -107,7 +107,7 @@
                     @if ($canWrite)
                         <div class="mt-4">
                             <x-crud-modal id="entry-session-{{ $entry->id }}" :title="$it ? 'Registra sessione non pianificata' : 'Record unscheduled session'" :description="$entry->driver->display_name.' · '.$entry->vehicle->name" :trigger="$it ? '+ Sessione' : '+ Session'" trigger-class="pm-ghost-button">
-                                @can('team-write')<form method="POST" action="{{ route('sessions.store') }}" class="grid gap-4 md:grid-cols-2">
+                                @can('team-write')<form data-pm-draft method="POST" action="{{ route('sessions.store') }}" class="grid gap-4 md:grid-cols-2">
                                     @csrf
                                     <input type="hidden" name="event_id" value="{{ $event->id }}"><input type="hidden" name="event_entry_id" value="{{ $entry->id }}">
                                     <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ $it ? 'Configurazione' : 'Configuration' }}</span><select class="pm-input" name="configuration_version_id" data-pm-vehicle-options required>@foreach ($entryVersions as $version)<option value="{{ $version->id }}" data-vehicle-id="{{ $version->configuration->vehicle_id }}" @selected($version->id === $entry->configuration_version_id)>{{ $version->configuration->name }} v{{ $version->version_number }}</option>@endforeach</select></label>

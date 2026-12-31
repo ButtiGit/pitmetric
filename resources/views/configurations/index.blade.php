@@ -21,7 +21,7 @@
                     :trigger="$it ? '+ Nuova configurazione' : '+ New configuration'"
                 >
                     @can('team-write')
-                        <form method="POST" action="{{ route('configurations.store') }}" class="space-y-4">
+                        <form data-pm-draft method="POST" action="{{ route('configurations.store') }}" class="space-y-4">
                             @csrf
 
                             <div class="rounded-xl border border-pm-accent/20 bg-pm-accent/5 p-4">
@@ -177,7 +177,7 @@
                                 trigger-class="pm-ghost-button"
                             >
                                 @can('team-write')
-                                    <form method="POST" action="{{ route('configurations.update', $configuration) }}" class="grid gap-4 sm:grid-cols-2">
+                                    <form data-pm-draft method="POST" action="{{ route('configurations.update', $configuration) }}" class="grid gap-4 sm:grid-cols-2">
                                         @csrf
                                         @method('PUT')
                                         <label class="grid gap-2">

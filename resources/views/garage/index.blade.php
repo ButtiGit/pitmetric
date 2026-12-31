@@ -32,7 +32,7 @@
                             :description="$it ? 'Scegli il tipo: PitMetric userà automaticamente la silhouette corrispondente nel Garage.' : 'Choose the type: PitMetric will automatically use the matching silhouette in the Garage.'"
                             :trigger="$it ? '+ Aggiungi mezzo' : '+ Add vehicle'"
                         >
-                            @can('team-write')<form method="POST" action="{{ route('garage.store') }}" class="grid gap-4 md:grid-cols-2">
+                            @can('team-write')<form data-pm-draft method="POST" action="{{ route('garage.store') }}" class="grid gap-4 md:grid-cols-2">
                                 @csrf
                                 <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ __('garage.fields.name') }}</span><input class="pm-input" name="name" value="{{ old('name') }}" required maxlength="100"></label>
                                 <label class="grid gap-2">
@@ -120,7 +120,7 @@
                                         </div>
                                         <div class="flex shrink-0 items-center gap-2">
                                             <x-crud-modal id="edit-vehicle-{{ $vehicle->id }}" :title="$it ? 'Modifica mezzo' : 'Edit vehicle'" :trigger="__('garage.edit.toggle')" trigger-class="pm-ghost-button">
-                                                @can('team-write')<form method="POST" action="{{ route('garage.update', $vehicle) }}" class="grid gap-4 sm:grid-cols-2">
+                                                @can('team-write')<form data-pm-draft method="POST" action="{{ route('garage.update', $vehicle) }}" class="grid gap-4 sm:grid-cols-2">
                                                     @csrf @method('PUT')
                                                     <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ __('garage.fields.name') }}</span><input class="pm-input" name="name" value="{{ $vehicle->name }}" required maxlength="100"></label>
                                                     <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.category') }}</span><select class="pm-input" name="category" required>@foreach ($categoryLabels as $value => $label)<option value="{{ $value }}" @selected($vehicle->category === $value)>{{ $label }}</option>@endforeach</select><span class="text-xs text-pm-muted">{{ $it ? 'Aggiorna anche la silhouette della card.' : 'Also updates the card silhouette.' }}</span></label>

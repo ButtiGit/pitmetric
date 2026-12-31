@@ -11,7 +11,7 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <x-crud-modal id="create-event" :title="$it ? 'Nuovo weekend' : 'New race weekend'" :description="$it ? 'Il layout scelto diventa il circuito predefinito delle sessioni dell’evento.' : 'The selected layout becomes the default circuit for event sessions.'" :trigger="$it ? '+ Weekend' : '+ Weekend'" size="max-w-4xl">
-                        @can('team-write')<form method="POST" action="{{ route('events.store') }}" class="grid gap-4 md:grid-cols-2">
+                        @can('team-write')<form data-pm-draft method="POST" action="{{ route('events.store') }}" class="grid gap-4 md:grid-cols-2">
                             @csrf
                             <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ $it ? 'Nome evento' : 'Event name' }}</span><input class="pm-input" name="name" maxlength="140" required value="{{ old('name') }}"></label>
                             <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ $it ? 'Circuito / layout' : 'Circuit / layout' }}</span><select class="pm-input" name="circuit_layout_id" required><option value="">{{ $it ? 'Seleziona layout' : 'Select layout' }}</option>@foreach ($layouts as $layout)<option value="{{ $layout->id }}" @selected((string) old('circuit_layout_id') === (string) $layout->id)>{{ $layout->circuit->name }} · {{ $layout->name }} · {{ number_format($layout->length_meters, 0, ',', '.') }} m</option>@endforeach</select></label>
