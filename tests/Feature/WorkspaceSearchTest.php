@@ -77,13 +77,13 @@ it('follows team switches and respects read only or suspended membership', funct
     Vehicle::factory()->create(['workspace_id' => $personal->id, 'name' => 'Search Switch Personal']);
     Vehicle::factory()->create(['workspace_id' => $team->id, 'name' => 'Search Switch Team']);
 
-    $this->actingAs($actor)->post(route('team.switch', $team))->assertRedirect(route('garage.index'));
+    $this->actingAs($actor)->from(route('garage.index'))->post(route('team.switch', $team))->assertRedirect(route('garage.index'));
     $this->getJson(route('workspace.search', ['q' => 'Search Switch']))
         ->assertOk()
         ->assertJsonCount(1, 'results')
         ->assertJsonPath('results.0.label', 'Search Switch Team');
 
-    $this->post(route('team.switch', $personal))->assertRedirect(route('garage.index'));
+    $this->from(route('garage.index'))->post(route('team.switch', $personal))->assertRedirect(route('garage.index'));
     $this->getJson(route('workspace.search', ['q' => 'Search Switch']))
         ->assertOk()
         ->assertJsonCount(1, 'results')

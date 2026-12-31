@@ -10,7 +10,7 @@ return [
     'hint' => 'Type at least 2 characters to search records.',
     'unavailable' => 'Record search is unavailable. Try again.',
     'pages_only' => 'Page navigation only.',
-    'keyboard' => '↑ ↓ to select · Enter to open · Esc to close',
+    'keyboard' => 'Arrow keys to select · Enter to open · Esc to close',
     'all_sessions' => 'Show all sessions',
     'all_tasks' => 'Show all tasks',
     'groups' => [

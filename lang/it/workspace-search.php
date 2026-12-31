@@ -10,7 +10,7 @@ return [
     'hint' => 'Digita almeno 2 caratteri per cercare i record.',
     'unavailable' => 'Ricerca dei record non disponibile. Riprova.',
     'pages_only' => 'Solo navigazione tra pagine.',
-    'keyboard' => '↑ ↓ per selezionare · Invio per aprire · Esc per chiudere',
+    'keyboard' => 'Tasti freccia per selezionare · Invio per aprire · Esc per chiudere',
     'all_sessions' => 'Mostra tutte le sessioni',
     'all_tasks' => 'Mostra tutte le attività',
     'groups' => [
