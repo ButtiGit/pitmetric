@@ -10,6 +10,11 @@ test('workspace command palette searches and opens an exact record on desktop an
     await page.locator('input[name="password"]').fill('PitMetric-E2E-2026!');
     await page.locator('form').filter({ has: page.locator('input[name="email"]') }).locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/dashboard(?:\?|$)/);
+    // A real first-time user dismisses the onboarding tour before using the workspace.
+    const tour = page.locator('.pm-tour-card');
+    await expect(tour).toBeVisible();
+    await tour.locator('[data-pm-tour-skip]').click();
+    await expect(tour).toBeHidden();
     const dialog = page.locator('[data-pm-command-palette]');
     const input = dialog.locator('[data-pm-command-input]');
     const open = async () => {

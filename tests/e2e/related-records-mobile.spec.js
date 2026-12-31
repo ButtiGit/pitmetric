@@ -30,6 +30,10 @@ test('mobile quick actions launch existing forms even on the current page', asyn
     await page.locator('form').filter({ has: page.locator('input[name="email"]') }).locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/dashboard(?:\?|$)/);
 
+    const tour = page.locator('.pm-tour-card');
+    await expect(tour).toBeVisible();
+    await tour.locator('[data-pm-tour-skip]').click();
+    await expect(tour).toBeHidden();
     const more = page.locator('[data-pm-mobile-more-trigger]');
     const sheet = page.locator('[data-pm-mobile-more]');
     const openAction = async id => {

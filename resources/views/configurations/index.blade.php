@@ -138,8 +138,8 @@
                             <div class="rounded-xl border border-pm-border bg-pm-subtle p-4">
                                 <p class="text-[10px] font-black uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Snapshot configurazione' : 'Configuration snapshot' }}</p>
                                 <div class="mt-3 flex flex-wrap gap-2">
-                                    @forelse ($latest?->components ?? collect() as $component)
-                                        <x-pitmetric.related-record-link :record="$component" route-name="components.index" anchor="component-" class="rounded-full border border-pm-border bg-pm-panel px-2.5 py-1 text-xs">{{ $component->name }}</x-pitmetric.related-record-link>
+                                    @forelse ($latest?->components ?? collect() as $snapshotComponent)
+                                        <x-pitmetric.related-record-link :record="$snapshotComponent" route-name="components.index" anchor="component-" class="rounded-full border border-pm-border bg-pm-panel px-2.5 py-1 text-xs">{{ $snapshotComponent->name }}</x-pitmetric.related-record-link>
                                     @empty
                                         <span class="text-sm text-pm-muted">{{ $it ? 'Nessun componente' : 'No components' }}</span>
                                     @endforelse
@@ -149,8 +149,8 @@
                             <div class="rounded-xl border {{ $aligned ? 'border-pm-success/25 bg-pm-success-subtle' : 'border-pm-warning/30 bg-pm-warning-subtle' }} p-4">
                                 <p class="text-[10px] font-black uppercase tracking-[0.12em] {{ $aligned ? 'text-pm-success' : 'text-pm-warning' }}">{{ $it ? 'Stato fisico adesso' : 'Physical state now' }}</p>
                                 <div class="mt-3 flex flex-wrap gap-2">
-                                    @forelse ($physicalComponents as $component)
-                                        <x-pitmetric.related-record-link :record="$component" route-name="components.index" anchor="component-" class="rounded-full border border-pm-border bg-pm-panel px-2.5 py-1 text-xs">{{ $component->name }}</x-pitmetric.related-record-link>
+                                    @forelse ($physicalComponents as $installedComponent)
+                                        <x-pitmetric.related-record-link :record="$installedComponent" route-name="components.index" anchor="component-" class="rounded-full border border-pm-border bg-pm-panel px-2.5 py-1 text-xs">{{ $installedComponent->name }}</x-pitmetric.related-record-link>
                                     @empty
                                         <span class="text-sm text-pm-muted">{{ $it ? 'Nessun componente montato' : 'No installed components' }}</span>
                                     @endforelse

@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Component;
+use App\Models\ComponentInstallation;
+use App\Models\ComponentType;
 use App\Models\Configuration;
 use App\Models\ConfigurationVersion;
 use App\Models\Session;
@@ -27,6 +30,18 @@ test('garage links to related configurations setups and session history in the s
 
     [$configuration, $setup, $session] = $fixture($first, 'Primary');
     [$otherConfiguration, $otherSetup, $otherSession] = $fixture($second, 'Other');
+
+    $type = ComponentType::create(['name' => 'Related chain type']);
+    $chain = Component::create(['component_type_id' => $type->id, 'name' => 'Linked chain', 'status' => 'active']);
+    ComponentInstallation::create(['vehicle_id' => $first->id, 'component_id' => $chain->id, 'created_by' => $actor->id, 'installed_at' => now()]);
+    $configuration->versions()->firstOrFail()->components()->attach($chain->id);
+
+    $this->get(route('configurations.index'))->assertOk()
+        ->assertSee('Linked chain')
+        ->assertSee(route('components.index').'#component-'.$chain->id, false);
+    $this->get(route('configurations.index', ['vehicle_id' => $first->id]))->assertOk()
+        ->assertSee('Linked chain')
+        ->assertSee(route('components.index').'#component-'.$chain->id, false);
 
     $this->get(route('garage.index'))->assertOk()
         ->assertSee(route('configurations.index', ['vehicle_id' => $first->id]), false)
