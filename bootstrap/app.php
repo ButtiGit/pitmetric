@@ -39,7 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);
-        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'details', 'message', 'code', 'recovery_code', 'two_factor_code']);
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'details', 'message', 'code', 'recovery_code', 'two_factor_code', '_pm_draft_receipt']);
         $exceptions->respond(fn (Response $response) => app(SecureResponses::class)->protect(request(), $response));
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

@@ -51,7 +51,7 @@
     resize: vertical;
 }
 
-.pitmetric-app .pm-input:hover:not(:disabled) {
+.pitmetric-app .pm-input:hover:not(:disabled):not(:focus) {
     border-color: var(--pm-border-strong, #aab2bd);
 }
 

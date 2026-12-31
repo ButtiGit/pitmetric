@@ -23,7 +23,7 @@
 <a class="pm-ghost-button" href="{{ route('insights.events.report', $event) }}" wire:navigate>{{ __('weekend.view') }}</a>
 <a class="pm-ghost-button" href="{{ route('prints.weekend', $event) }}" target="_blank" rel="noopener">{{ __('weekend.open') }}</a>
                     <x-crud-modal id="edit-event" :title="$it ? 'Modifica weekend' : 'Edit weekend'" :trigger="$it ? 'Modifica weekend' : 'Edit weekend'" trigger-class="pm-ghost-button">
-                        <form method="POST" action="{{ route('events.update', $event) }}" class="grid gap-4 sm:grid-cols-2">@csrf @method('PUT')
+                        <form data-pm-draft method="POST" action="{{ route('events.update', $event) }}" class="grid gap-4 sm:grid-cols-2">@csrf @method('PUT')
                             <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Nome weekend' : 'Weekend name' }}</span><input class="pm-input" name="name" type="text" value="{{ $event->name }}" required maxlength="140"></label><label class="grid gap-2"><span class="pm-label">{{ $it ? 'Campionato' : 'Championship' }}</span><input class="pm-input" name="championship" type="text" value="{{ $event->championship }}" maxlength="120"></label><label class="grid gap-2"><span class="pm-label">{{ $it ? 'Tappa' : 'Round' }}</span><input class="pm-input" name="round_label" type="text" value="{{ $event->round_label }}" maxlength="80"></label><label class="grid gap-2"><span class="pm-label">{{ $it ? 'Note' : 'Notes' }}</span><textarea class="pm-input min-h-20" name="notes" maxlength="4000">{{ $event->notes }}</textarea></label><label class="grid gap-2"><span class="pm-label">{{ $it ? 'Inizio' : 'Start' }}</span><input class="pm-input" name="start_date" type="date" value="{{ $event->start_date->format('Y-m-d') }}" required></label><label class="grid gap-2"><span class="pm-label">{{ $it ? 'Fine' : 'End' }}</span><input class="pm-input" name="end_date" type="date" value="{{ $event->end_date->format('Y-m-d') }}" required></label>
                             <div class="sm:col-span-2 flex justify-end"><button class="pm-race-button" type="submit">{{ $it ? 'Salva modifiche' : 'Save changes' }}</button></div>
                         </form>
@@ -38,7 +38,7 @@
                     </x-crud-modal>
 
                     <x-crud-modal id="add-event-entry" :title="$it ? 'Aggiungi iscrizione' : 'Add entry'" :description="$it ? 'Pilota, mezzo, configurazione base e quota in un solo passaggio.' : 'Driver, vehicle, baseline configuration and fee in one step.'" :trigger="$it ? '+ Iscrizione' : '+ Entry'">
-                        @can('team-write')<form method="POST" action="{{ route('events.entries.store', $event) }}" class="grid gap-4 md:grid-cols-2">
+                        @can('team-write')<form data-pm-draft method="POST" action="{{ route('events.entries.store', $event) }}" class="grid gap-4 md:grid-cols-2">
                             @csrf
                             @if ($contractsReady)
                                 <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ __('contracts.title') }} · {{ __('contracts.optional') }}</span><select name="season_contract_id" class="pm-input"><option value="">{{ __('contracts.none') }}</option>@foreach ($contractsForEvent as $c)<option value="{{ $c->id }}">#{{ $c->id }} · {{ $c->driver?->display_name }} · {{ $c->vehicle?->name }} · {{ __('contracts.remaining') }} {{ max(0, $c->initial_races + (int) $c->extra_races - (int) $c->consumed) }}</option>@endforeach</select></label>

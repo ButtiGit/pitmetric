@@ -5,7 +5,7 @@
             <div class="pm-page-toolbar">
                 <x-pitmetric.page-header :title="$it ? 'Circuiti' : 'Circuits'" :description="$it ? 'Tracciati e lunghezze utilizzati nelle sessioni.' : 'Tracks and lengths used in your sessions.'" />
                 <x-crud-modal id="create-circuit" :title="$it ? 'Aggiungi circuito' : 'Add circuit'" :trigger="$it ? 'Aggiungi circuito' : 'Add circuit'">
-                    <form method="POST" action="{{ route('circuits.store') }}" class="grid gap-4 sm:grid-cols-2">
+                    <form data-pm-draft method="POST" action="{{ route('circuits.store') }}" class="grid gap-4 sm:grid-cols-2">
                         @csrf
                         <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Nome circuito' : 'Circuit name' }}</span><input class="pm-input" name="name" required maxlength="120"></label>
                         <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Paese' : 'Country' }}</span><input class="pm-input" name="country" maxlength="80"></label>

@@ -69,7 +69,7 @@
 
                             <div class="mt-4 flex flex-wrap gap-2 border-t border-pm-border pt-3">
                                 <x-crud-modal id="edit-maintenance-work-order-{{ $workOrder->id }}" :title="$it ? 'Aggiorna lavoro' : 'Update work order'" :description="$workOrder->schedule->tracker->component->name.' · '.$workOrder->schedule->name" :trigger="$it ? 'Aggiorna' : 'Update'" trigger-class="pm-ghost-button">
-                                    @can('team-write')<form method="POST" action="{{ route('maintenance.work-orders.update', $workOrder) }}" class="grid gap-4 md:grid-cols-2">
+                                    @can('team-write')<form data-pm-draft method="POST" action="{{ route('maintenance.work-orders.update', $workOrder) }}" class="grid gap-4 md:grid-cols-2">
                                         @csrf @method('PATCH')
                                         <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ $it ? 'Titolo' : 'Title' }}</span><input class="pm-input" name="title" required maxlength="180" value="{{ $workOrder->title }}"></label>
                                         <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Stato' : 'Status' }}</span><select class="pm-input" name="status" required><option value="todo" @selected($workOrder->status === 'todo')>{{ $it ? 'Da fare' : 'To do' }}</option><option value="in_progress" @selected($workOrder->status === 'in_progress')>{{ $it ? 'In lavorazione' : 'In progress' }}</option><option value="blocked" @selected($workOrder->status === 'blocked')>{{ $it ? 'Bloccato' : 'Blocked' }}</option><option value="cancelled">{{ $it ? 'Annullato' : 'Cancelled' }}</option></select></label>
