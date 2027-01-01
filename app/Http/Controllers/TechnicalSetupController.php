@@ -149,13 +149,12 @@ class TechnicalSetupController extends Controller
             $source = TechnicalSetup::query()->whereKey($technicalSetup->getKey())->where('status', 'active')->lockForUpdate()->firstOrFail();
             Vehicle::query()->whereKey($source->vehicle_id)
                 ->where('workspace_id', $source->workspace_id)->where('status', 'active')->lockForUpdate()->firstOrFail();
-            $sourceValues = $source->values;
 
             return TechnicalSetup::create([
                 'vehicle_id' => $source->vehicle_id,
                 'name' => $validated['name'],
                 'description' => $source->description,
-                'values' => Arr::only(is_array($sourceValues) ? $sourceValues : [], array_keys(TechnicalSetup::FIELD_DEFINITIONS)),
+                'values' => Arr::only((array) $source->values, array_keys(TechnicalSetup::FIELD_DEFINITIONS)),
                 'status' => 'active',
                 'created_by' => $user->getKey(),
             ]);
