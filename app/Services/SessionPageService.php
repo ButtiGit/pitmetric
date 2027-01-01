@@ -10,6 +10,7 @@ use App\Models\TechnicalSetup;
 use App\Models\Vehicle;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 class SessionPageService
@@ -113,7 +114,7 @@ class SessionPageService
             $setupId = $previous->setupSnapshot?->technical_setup_id;
             $layoutId = $previous->circuit_layout_id;
             $previousValues[$previous->vehicle_id] = [
-                'label' => '#'.$previous->getKey().' · '.$previous->started_at?->format('d/m/Y H:i'),
+                'label' => '#'.$previous->getKey().' · '.Carbon::parse($previous->started_at)->format('d/m/Y H:i'),
                 'values' => [
                     'technical_setup_id' => $setups->contains(fn (TechnicalSetup $setup): bool => (int) $setup->getKey() === (int) $setupId && (int) $setup->vehicle_id === (int) $previous->vehicle_id) ? $setupId : null,
                     'circuit_layout_id' => $layouts->contains(fn (CircuitLayout $layout): bool => (int) $layout->getKey() === (int) $layoutId) ? $layoutId : null,
