@@ -14,7 +14,7 @@ final readonly class WorkspaceListFilters
 
     public const VEHICLE_LISTS = ['configurations.index', 'setups.index', 'sessions.index'];
 
-    /** @param list<string> $expenseCategories */
+    /** @param  array<int, string>  $expenseCategories */
     public static function forList(Request $request, string $list, array $expenseCategories = []): self
     {
         return match ($list) {
