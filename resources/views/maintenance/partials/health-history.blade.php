@@ -35,10 +35,10 @@
 
                 <div class="mt-5 border-t border-pm-border pt-4">
                     <x-crud-modal id="complete-maintenance-{{ $schedule->id }}" :title="$it ? 'Registra intervento completato' : 'Record completed maintenance'" :description="$schedule->tracker->component->name.' · '.$schedule->name" :trigger="$it ? 'Completa direttamente' : 'Complete directly'" trigger-class="pm-ghost-button">
-                        @can('team-write')<form method="POST" action="{{ route('maintenance.complete', $schedule) }}" class="grid gap-4 sm:grid-cols-2">
+                        @can('team-write')<form data-pm-draft method="POST" action="{{ route('maintenance.complete', $schedule) }}" class="grid gap-4 sm:grid-cols-2">
                             @csrf
                             <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Data e ora' : 'Date and time' }}</span><input class="pm-input" name="performed_at" type="datetime-local" required value="{{ now()->format('Y-m-d\TH:i') }}"></label>
-                            <x-prints.event-select :$events :selected="old('event_id')" />
+                            <x-prints.event-select :$events :selected="null" />
                             <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Costo (€)' : 'Cost (€)' }}</span><input class="pm-input" name="cost" type="number" min="0" max="1000000" step="0.01"><span class="text-xs text-pm-muted">{{ $it ? 'Opzionale · registrato automaticamente nei Costi' : 'Optional · automatically recorded in Expenses' }}</span></label>
                             <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Intervento' : 'Work performed' }}</span><input class="pm-input" name="description" required maxlength="180" value="{{ $schedule->name }}"></label>
                             <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Note' : 'Notes' }}</span><textarea class="pm-input min-h-20" name="notes" maxlength="2000"></textarea></label>

@@ -34,7 +34,12 @@
                 <x-pitmetric.feedback variant="danger" :title="__('workflow.check_fields')" class="mb-4" tabindex="-1" data-pm-form-errors>
                     <ul class="mt-2 list-disc space-y-1 pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
                 </x-pitmetric.feedback>
-                <script type="application/json" data-pm-form-state>{!! \Illuminate\Support\Js::encode(['input' => collect(session()->getOldInput())->except(['_token', 'password', 'password_confirmation', 'current_password'])->all(), 'errors' => $errors->messages()]) !!}</script>
+                @php
+                    $recoveryInput = \Illuminate\Support\Arr::undot(collect(\Illuminate\Support\Arr::dot(session()->getOldInput()))
+                        ->reject(fn ($value, $key) => str_starts_with((string) $key, '_') || preg_match('/(?:password|passphrase|token|secret|credential|api.?key|recovery|authorization)/i', (string) $key))
+                        ->all());
+                @endphp
+                <script type="application/json" data-pm-form-state>{!! \Illuminate\Support\Js::encode(['form' => old('_pm_form'), 'input' => $recoveryInput, 'errors' => $errors->messages()]) !!}</script>
             @endif
             {{ $slot }}
         </div>
