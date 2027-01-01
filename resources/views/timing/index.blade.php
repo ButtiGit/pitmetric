@@ -57,6 +57,7 @@
                                     @endforeach
                                 </select>
                             </label>
+                            <x-pitmetric.previous-values :sources="$previousValues" context="session_id" :fields="['driver_id']" :button-label="__('workspace-prefill.driver_button')" :source-label="__('workspace-prefill.driver_source')" :empty-label="__('workspace-prefill.driver_empty')" />
                             @if ($sessions->isEmpty())
                                 <p class="text-sm text-pm-muted">{{ $it ? 'Per registrare un tempo, crea prima una sessione in pista.' : 'Create a track session before recording a lap time.' }} <a class="font-semibold text-pm-accent hover:underline" href="{{ route('sessions.index') }}">{{ $it ? 'Vai alle sessioni' : 'Go to sessions' }}</a></p>
                             @endif

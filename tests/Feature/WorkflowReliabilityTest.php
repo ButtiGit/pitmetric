@@ -132,3 +132,57 @@ test('archived components are excluded from new maintenance schedules', function
     $this->component->delete();
     $this->post(route('maintenance.store'), ['component_tracker_id' => $tracker->id, 'name' => 'New schedule', 'interval_display' => 10])->assertNotFound();
 });
+
+test('previous session values follow the chosen vehicle, not pagination, record filters or unfinished outings', function () {
+    $circuit = Circuit::create(['name' => 'Previous values circuit']);
+    $layout = $circuit->layouts()->create(['name' => 'Previous layout', 'length_meters' => 1000, 'is_active' => true]);
+    $setup = TechnicalSetup::create(['vehicle_id' => $this->vehicle->id, 'name' => 'Previous setup', 'status' => 'active', 'created_by' => $this->operator->id, 'values' => []]);
+    $this->post(route('sessions.store'), [
+        'configuration_version_id' => $this->version->id,
+        'technical_setup_id' => $setup->id,
+        'circuit_layout_id' => $layout->id,
+        'session_type' => 'qualifying',
+        'started_at' => now()->subDays(2)->toDateTimeString(),
+        'completed_laps' => 4,
+        'duration_minutes' => 8,
+        'notes' => 'Measured data should not be copied',
+    ])->assertSessionHasNoErrors();
+
+    $older = Session::create(['vehicle_id' => $this->vehicle->id, 'configuration_version_id' => $this->version->id, 'session_type' => 'test', 'status' => 'finalized', 'started_at' => now()->subDays(3), 'created_by' => $this->operator->id]);
+    Session::create(['vehicle_id' => $this->vehicle->id, 'configuration_version_id' => $this->version->id, 'session_type' => 'race', 'status' => 'draft', 'started_at' => now()->subHour(), 'created_by' => $this->operator->id]);
+
+    $other = Vehicle::factory()->create(['workspace_id' => $this->vehicle->workspace_id, 'name' => 'Other prefill vehicle', 'status' => 'active']);
+    $component = Component::create(['name' => 'Other prefill component', 'component_type_id' => $this->component->component_type_id, 'status' => 'active']);
+    ComponentInstallation::create(['vehicle_id' => $other->id, 'component_id' => $component->id, 'created_by' => $this->operator->id, 'installed_at' => now()]);
+    $otherConfiguration = Configuration::create(['vehicle_id' => $other->id, 'name' => 'Other prefill build', 'status' => 'active']);
+    $otherVersion = app(CreateConfigurationVersionService::class)->create($otherConfiguration, $this->operator, [$component->id]);
+    $this->post(route('sessions.store'), [
+        'configuration_version_id' => $otherVersion->id,
+        'session_type' => 'race',
+        'started_at' => now()->subDay()->toDateTimeString(),
+        'duration_minutes' => 5,
+    ])->assertSessionHasNoErrors();
+
+    $this->get(route('sessions.index', ['record' => $older->id, 'configuration_version_id' => $this->version->id]))
+        ->assertOk()
+        ->assertViewHas('defaults', fn ($defaults) => $defaults['configuration_version_id'] === $this->version->id
+            && $defaults['session_type'] === 'qualifying'
+            && $defaults['technical_setup_id'] === $setup->id
+            && $defaults['circuit_layout_id'] === $layout->id
+            && ! array_key_exists('completed_laps', $defaults)
+            && ! array_key_exists('notes', $defaults))
+        ->assertViewHas('previousValues', fn ($previous) => $previous[$other->id]['values']['session_type'] === 'race'
+            && $previous[$this->vehicle->id]['values'] === ['technical_setup_id' => $setup->id, 'circuit_layout_id' => $layout->id, 'session_type' => 'qualifying']);
+
+    $this->get(route('sessions.index', ['page' => 2]))->assertOk()
+        ->assertViewHas('defaults', fn ($defaults) => $defaults['configuration_version_id'] === $otherVersion->id && $defaults['session_type'] === 'race');
+
+    $this->get(route('sessions.index', ['vehicle_id' => $this->vehicle->id, 'configuration_version_id' => $otherVersion->id]))->assertOk()
+        ->assertViewHas('defaults', fn ($defaults) => $defaults['configuration_version_id'] === $this->version->id)
+        ->assertViewHas('previousValues', fn ($previous) => ! array_key_exists($other->id, $previous));
+
+    $setup->update(['status' => 'inactive']);
+    $layout->update(['is_active' => false]);
+    $this->get(route('sessions.index', ['configuration_version_id' => $this->version->id]))->assertOk()
+        ->assertViewHas('defaults', fn ($defaults) => $defaults['technical_setup_id'] === null && $defaults['circuit_layout_id'] === null);
+});

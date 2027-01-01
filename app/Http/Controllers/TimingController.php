@@ -116,6 +116,33 @@ class TimingController extends Controller
             ->limit(250)
             ->get();
 
+        $sessions = Session::query()
+            ->with(['vehicle', 'circuitLayout.circuit', 'eventEntry.driver'])
+            ->addSelect(['previous_driver_id' => TimingLap::query()
+                ->select('driver_id')
+                ->whereColumn('timing_laps.session_id', 'track_sessions.id')
+                ->whereColumn('timing_laps.workspace_id', 'track_sessions.workspace_id')
+                ->where('is_valid', true)
+                ->latest('lap_number')
+                ->latest('id')
+                ->limit(1)])
+            ->latest('started_at')
+            ->latest('id')
+            ->limit(150)
+            ->get();
+        $drivers = Driver::query()->where('status', 'active')->orderBy('display_name')->get();
+        $driverById = $drivers->keyBy('id');
+        $previousValues = [];
+        foreach ($sessions as $session) {
+            $driver = $driverById->get((int) $session->getAttribute('previous_driver_id'));
+            if ($driver instanceof Driver) {
+                $previousValues[$session->getKey()] = [
+                    'label' => $driver->display_name,
+                    'values' => ['driver_id' => $driver->getKey()],
+                ];
+            }
+        }
+
         return view('timing.index', [
             'laps' => $laps,
             'filters' => $filters,
@@ -125,14 +152,10 @@ class TimingController extends Controller
                 'average_ms' => $laps->isEmpty() ? null : (int) round($laps->avg('lap_time_ms')),
                 'drivers' => $laps->pluck('driver_id')->filter()->unique()->count(),
             ],
-            'sessions' => Session::query()
-                ->with(['vehicle', 'circuitLayout.circuit', 'eventEntry.driver'])
-                ->latest('started_at')
-                ->latest('id')
-                ->limit(150)
-                ->get(),
+            'sessions' => $sessions,
             'circuits' => Circuit::query()->where('workspace_id', $workspace->getKey())->orderBy('name')->get(),
-            'drivers' => Driver::query()->where('status', 'active')->orderBy('display_name')->get(),
+            'drivers' => $drivers,
+            'previousValues' => $previousValues,
             'vehicleCategories' => Vehicle::query()
                 ->where('workspace_id', $workspace->getKey())
                 ->where('status', 'active')
