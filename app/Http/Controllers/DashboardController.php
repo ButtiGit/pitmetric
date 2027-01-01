@@ -48,6 +48,13 @@ class DashboardController extends Controller
         $maintenanceCount = $domainReady ? MaintenanceRecord::query()->count() : 0;
         $eventCount = $eventsReady ? RaceEvent::query()->count() : 0;
         $workflowSnapshot = $domainReady ? $coreWorkflow->snapshot($eventsReady, $vehicleCount > 0, $eventCount > 0) : null;
+        $onboardingTotal = $eventsReady ? 7 : 6;
+        $onboardingCompleted = $workflowSnapshot === null ? 0 : count(array_filter(
+            $workflowSnapshot['steps'],
+            fn (array $step): bool => $step['complete'],
+        ));
+        $onboardingActive = $domainReady && $onboardingCompleted < $onboardingTotal;
+        $canWrite = $domainReady && $workspaceContext->canWrite($user);
         $maintenanceSummary = [
             'ok' => 0,
             'due_soon' => 0,
@@ -88,6 +95,10 @@ class DashboardController extends Controller
             'sessionCount' => $sessionCount,
             'maintenanceCount' => $maintenanceCount,
             'workflowSnapshot' => $workflowSnapshot,
+            'onboardingTotal' => $onboardingTotal,
+            'onboardingCompleted' => $onboardingCompleted,
+            'onboardingActive' => $onboardingActive,
+            'canWrite' => $canWrite,
             'maintenanceSummary' => $maintenanceSummary,
             'focusEvent' => $focusEvent,
             'eventCount' => $eventCount,

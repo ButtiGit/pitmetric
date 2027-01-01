@@ -43,11 +43,7 @@ class SessionPageService
             $relations[] = 'tyreReadings';
         }
 
-        $listFilters = new WorkspaceListFilters($request, ['practice', 'qualifying', 'heat', 'prefinal', 'final', 'race', 'test'], [
-            'newest' => ['started_at' => 'desc', 'id' => 'desc'],
-            'oldest' => ['started_at' => 'asc'],
-            'laps_desc' => ['completed_laps' => 'desc', 'id' => 'desc'],
-        ], 'newest');
+        $listFilters = WorkspaceListFilters::forList($request, 'sessions.index');
         $sessionQuery = Session::query()
             ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
             ->when($request->integer('record') > 0, fn ($query) => $query->whereKey($request->integer('record')))

@@ -36,12 +36,7 @@ class ExpenseController extends Controller
         $workspaceContext->personal($user);
         $categoryTotals = Expense::query()->selectRaw('category, SUM(amount_cents) as total_cents')
             ->groupBy('category')->pluck('total_cents', 'category')->map(fn ($total): int => (int) $total)->sortDesc();
-        $listFilters = new WorkspaceListFilters($request, $categoryTotals->keys()->map(fn ($category): string => (string) $category)->values()->all(), [
-            'newest' => ['occurred_at' => 'desc', 'id' => 'desc'],
-            'oldest' => ['occurred_at' => 'asc'],
-            'amount_desc' => ['amount_cents' => 'desc'],
-            'amount_asc' => ['amount_cents' => 'asc'],
-        ], 'newest');
+        $listFilters = WorkspaceListFilters::forList($request, 'expenses.index', $categoryTotals->keys()->map(fn ($category): string => (string) $category)->values()->all());
         $expenses = $listFilters->apply(Expense::query(), ['description', 'category', 'raceEvent.name'], 'category')->get();
         $monthStart = now()->startOfMonth();
         $monthEnd = now()->endOfMonth();

@@ -36,6 +36,7 @@ use App\Http\Controllers\TimingController;
 use App\Http\Controllers\UpdateStudioController;
 use App\Http\Controllers\UserStudioController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\WorkspaceListPreferenceController;
 use App\Http\Controllers\WorkspaceSearchController;
 use App\Http\Middleware\AcknowledgeWorkspaceDraft;
 use Illuminate\Http\Request;
@@ -148,6 +149,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('team.invitations.accept');
 
     Route::middleware('database.access')->group(function () {
+        Route::middleware(['can:team-view', 'throttle:30,1,list-preferences'])->group(function () {
+            Route::post('/workspace/list-preferences/{list}', [WorkspaceListPreferenceController::class, 'store'])->name('workspace.list-preferences.store');
+            Route::delete('/workspace/list-preferences/{list}/{preset}', [WorkspaceListPreferenceController::class, 'destroy'])->whereUuid('preset')->name('workspace.list-preferences.destroy');
+        });
         Route::get('/workspace/search', WorkspaceSearchController::class)->middleware('throttle:60,1,workspace-search')->name('workspace.search');
         Route::get('/print/vehicles/{vehicle}', [PrintDocumentController::class, 'vehicle'])->name('prints.vehicle');
         Route::get('/print/open-work', [PrintDocumentController::class, 'worklist'])->name('prints.worklist');

@@ -31,6 +31,8 @@ use App\Services\AccountLoginHistoryService;
 use App\Services\LoginSecurityService;
 use App\Services\TrackCaptureContextService;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceListFilters;
+use App\Services\WorkspaceListPreferences;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
@@ -38,8 +40,10 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Pulse\Entry;
 use Laravel\Pulse\Livewire\Card;
@@ -59,6 +63,26 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        ViewFacade::composer('components.pitmetric.list-filters', function (View $view): void {
+            $user = request()->user();
+            $name = request()->route()?->getName();
+            $list = match ($name) {
+                'demo.garage' => 'garage.index',
+                'demo.components' => 'components.index',
+                'demo.configurations' => 'configurations.index',
+                'demo.sessions' => 'sessions.index',
+                'demo.expenses' => 'expenses.index',
+                default => $name,
+            };
+            $preferences = app(WorkspaceListPreferences::class);
+            if (! $user instanceof User || ! is_string($list) || ! in_array($list, WorkspaceListFilters::LISTS, true) || ! $preferences->ready()) {
+                return;
+            }
+
+            $view->with('presetsReady', true);
+            $view->with('savedPresets', $preferences->forList($user, $list));
+        });
 
         foreach ([
             SeasonContract::class,
