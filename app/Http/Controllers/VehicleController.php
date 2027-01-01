@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\OperationCostService;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,18 +40,24 @@ class VehicleController extends Controller
 
         Gate::authorize('viewAny', Vehicle::class);
 
-        $vehicles = Vehicle::query()
+        $listFilters = new WorkspaceListFilters($request, Vehicle::STATUSES, [
+            'name_asc' => ['name' => 'asc'],
+            'name_desc' => ['name' => 'desc'],
+            'newest' => ['id' => 'desc'],
+            'oldest' => ['id' => 'asc'],
+        ], 'name_asc');
+        $query = Vehicle::query()
             ->with([
                 'componentInstallations' => fn ($query) => $query
                     ->whereNull('removed_at')
                     ->with('component.type')
                     ->orderBy('position_or_role')
                     ->orderByDesc('installed_at'),
-            ])
-            ->orderBy('name')
-            ->get();
+            ]);
+        $vehicles = $listFilters->apply($query, ['name', 'manufacturer', 'model', 'identifier'], 'status')->get();
+        $totalVehicles = $listFilters->isFiltered() ? Vehicle::query()->count() : $vehicles->count();
 
-        return view('garage.index', compact('workspace', 'vehicles'));
+        return view('garage.index', compact('workspace', 'vehicles', 'listFilters', 'totalVehicles'));
     }
 
     public function store(

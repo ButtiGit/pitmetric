@@ -13,6 +13,7 @@ use App\Models\Vehicle;
 use App\Services\MaintenanceHealthService;
 use App\Services\SeasonContractPageService;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -40,14 +41,19 @@ class RaceEventController extends Controller
 
         $workspace = $workspaceContext->personal($user);
 
+        $listFilters = new WorkspaceListFilters($request, ['planned', 'active', 'completed', 'cancelled'], [
+            'newest' => ['start_date' => 'desc', 'id' => 'desc'],
+            'oldest' => ['start_date' => 'asc'],
+            'name_asc' => ['name' => 'asc'],
+            'name_desc' => ['name' => 'desc'],
+        ], 'newest');
+        $events = $listFilters->apply(RaceEvent::query()->with('circuitLayout.circuit')->withCount(['entries', 'sessions', 'tasks']),
+            ['name', 'championship', 'round_label', 'circuitLayout.circuit.name'], 'status')->get();
+
         return view('events.index', [
             'contractsAvailable' => $workspaceContext->isContractsReady(),
-            'events' => RaceEvent::query()
-                ->with(['circuitLayout.circuit'])
-                ->withCount(['entries', 'sessions', 'tasks'])
-                ->orderByDesc('start_date')
-                ->orderByDesc('id')
-                ->get(),
+            'events' => $events,
+            'listFilters' => $listFilters,
             'archivedEvents' => RaceEvent::onlyTrashed()->orderByDesc('start_date')->get(),
             'drivers' => Driver::query()->where('status', 'active')->orderBy('display_name')->get(),
             'layouts' => CircuitLayout::query()

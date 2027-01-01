@@ -9,7 +9,7 @@
             'aero' => 'Aero',
             'drivetrain' => $it ? 'Trasmissione' : 'Drivetrain',
         ];
-        $comparisonSetups = $setups->map(fn ($setup) => [
+        $comparisonSetups = $comparisonProfiles->map(fn ($setup) => [
             'id' => $setup->id,
             'vehicle_id' => $setup->vehicle_id,
             'vehicle_name' => $setup->vehicle->name,
@@ -133,6 +133,7 @@
             </section>
 
             <x-pitmetric.related-vehicle-filter :vehicle="$relatedVehicle" route-name="setups.index" />
+            <x-pitmetric.list-filters :filters="$listFilters" route-name="setups.index" :vehicles="$filterVehicles" :selected-vehicle="$relatedVehicle" :count="$setups->count()" />
 
             <section class="grid gap-4 xl:grid-cols-2">
                 @forelse ($setups as $setup)
@@ -183,6 +184,10 @@
                                     </form>@endcan
                                 </x-crud-modal>
 
+                                @if ($setup->status === 'active' && $setup->vehicle->status === 'active' && ! $setup->vehicle->trashed())
+                                    <x-pitmetric.record-duplicate :id="'duplicate-setup-'.$setup->id" :action="route('setups.duplicate', $setup)" :source-name="$setup->name" :description="__('record-duplicate.setup_help')" />
+                                @endif
+
                                 @can('team-write')<form method="POST" action="{{ route('setups.destroy', $setup) }}" onsubmit="return confirm(@js($it ? 'Archiviare questo setup? Gli snapshot delle sessioni resteranno intatti.' : 'Archive this setup? Session snapshots remain intact.'))">
                                     @csrf @method('DELETE')
                                     <button class="pm-ghost-button text-pm-danger" type="submit">{{ $it ? 'Archivia' : 'Archive' }}</button>
@@ -191,7 +196,11 @@
                         @endif
                     </article>
                 @empty
+                    @if ($listFilters->isFiltered())
+                        <div class="xl:col-span-2"><x-pitmetric.empty-state :title="__('list-filters.no_matches')" :description="__('list-filters.no_matches_help')" /></div>
+                    @else
                     <div class="xl:col-span-2"><x-pitmetric.empty-state :title="$it ? 'Nessun setup tecnico' : 'No technical setups'" :description="$it ? 'Crea il primo profilo di regolazione. Le prossime sessioni lo fotograferanno automaticamente nello storico.' : 'Create the first adjustment profile. Future sessions will automatically capture it in history.'" action-dialog="create-technical-setup" :action-label="$it ? 'Crea il primo setup' : 'Create your first setup'" /></div>
+                    @endif
                 @endforelse
             </section>
         </div>

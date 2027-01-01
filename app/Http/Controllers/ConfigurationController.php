@@ -9,6 +9,7 @@ use App\Models\Vehicle;
 use App\Services\CreateConfigurationVersionService;
 use App\Services\OperationCostService;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceListFilters;
 use App\Services\WorkspaceVehicleFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,21 +54,29 @@ class ConfigurationController extends Controller
             ->orderBy('name')
             ->get();
 
+        $listFilters = new WorkspaceListFilters($request, ['active', 'inactive'], [
+            'name_asc' => ['name' => 'asc'],
+            'name_desc' => ['name' => 'desc'],
+            'newest' => ['id' => 'desc'],
+            'oldest' => ['id' => 'asc'],
+        ], 'name_asc');
+        $configurations = $listFilters->apply(Configuration::query()
+            ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
+            ->with([
+                'vehicle.componentInstallations' => fn ($query) => $query
+                    ->whereNull('removed_at')
+                    ->with('component.type')
+                    ->orderBy('position_or_role')
+                    ->orderBy('installed_at'),
+                'versions' => fn ($query) => $query->latest('version_number')->with('components.type'),
+            ]), ['name', 'description', 'vehicle.name'], 'status')->get();
+
         return view('configurations.index', [
             'vehicles' => $vehicles,
             'relatedVehicle' => $relatedVehicle,
-            'configurations' => Configuration::query()
-                ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
-                ->with([
-                    'vehicle.componentInstallations' => fn ($query) => $query
-                        ->whereNull('removed_at')
-                        ->with('component.type')
-                        ->orderBy('position_or_role')
-                        ->orderBy('installed_at'),
-                    'versions' => fn ($query) => $query->latest('version_number')->with('components.type'),
-                ])
-                ->orderBy('name')
-                ->get(),
+            'filterVehicles' => Vehicle::query()->orderBy('name')->get(['id', 'name']),
+            'listFilters' => $listFilters,
+            'configurations' => $configurations,
         ]);
     }
 

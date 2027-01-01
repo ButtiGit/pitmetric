@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\ComponentUsageCalculator;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -39,10 +40,19 @@ class ComponentController extends Controller
 
         $workspaceContext->personal($user);
 
-        $components = Component::query()
-            ->with(['type', 'trackers.metric', 'activeInstallation.vehicle'])
-            ->orderBy('name')
-            ->get();
+        $listFilters = new WorkspaceListFilters($request, ['active', 'inactive'], [
+            'name_asc' => ['name' => 'asc'],
+            'name_desc' => ['name' => 'desc'],
+            'newest' => ['id' => 'desc'],
+            'oldest' => ['id' => 'asc'],
+        ], 'name_asc');
+        $query = Component::query()
+            ->with(['type', 'trackers.metric', 'activeInstallation.vehicle']);
+        $components = $listFilters->apply($query, ['name', 'manufacturer', 'model', 'serial_number', 'type.name'], 'status')->get();
+        $availableComponents = ($listFilters->isFiltered()
+            ? Component::query()->where('status', 'active')->with(['type', 'activeInstallation'])->orderBy('name')->get()
+            : $components)
+            ->filter(fn (Component $component): bool => $component->status === 'active' && $component->activeInstallation === null);
 
         $trackers = $components->flatMap(fn (Component $component) => $component->trackers);
         $totals = $usageCalculator->snapshot($trackers);
@@ -60,6 +70,8 @@ class ComponentController extends Controller
 
         return view('components.index', [
             'components' => $components,
+            'listFilters' => $listFilters,
+            'availableComponents' => $availableComponents,
             'vehicles' => Vehicle::query()->where('status', 'active')->orderBy('name')->get(),
             'metrics' => UsageMetricType::query()->orderBy('name')->get(),
             'usage' => $usage,

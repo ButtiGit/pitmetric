@@ -96,6 +96,7 @@
             @endif
 
             <x-pitmetric.related-vehicle-filter :vehicle="$relatedVehicle" route-name="configurations.index" />
+            <x-pitmetric.list-filters :filters="$listFilters" route-name="configurations.index" :vehicles="$filterVehicles" :selected-vehicle="$relatedVehicle" :count="$configurations->count()" />
 
             <div class="grid gap-4 lg:grid-cols-2">
                 @forelse ($configurations as $configuration)
@@ -246,10 +247,14 @@
                         </div>
                     </article>
                 @empty
+                    @if ($listFilters->isFiltered())
+                        <x-pitmetric.empty-state :title="__('list-filters.no_matches')" :description="__('list-filters.no_matches_help')" />
+                    @else
                     <x-pitmetric.empty-state
                         :title="$it ? 'Nessuna configurazione' : 'No configurations'"
                         :description="$it ? 'Dopo aver montato i componenti sul mezzo, cattura qui la prima build versionata.' : 'After installing components on the vehicle, capture the first versioned build here.'"
                     />
+                    @endif
                 @endforelse
             </div>
         </div>

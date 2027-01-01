@@ -6,6 +6,7 @@ use App\Models\Expense;
 use App\Models\RaceEvent;
 use App\Models\User;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -33,22 +34,28 @@ class ExpenseController extends Controller
         }
 
         $workspaceContext->personal($user);
-        $expenses = Expense::query()->latest('occurred_at')->latest('id')->get();
+        $categoryTotals = Expense::query()->selectRaw('category, SUM(amount_cents) as total_cents')
+            ->groupBy('category')->pluck('total_cents', 'category')->map(fn ($total): int => (int) $total)->sortDesc();
+        $listFilters = new WorkspaceListFilters($request, $categoryTotals->keys()->map(fn ($category): string => (string) $category)->values()->all(), [
+            'newest' => ['occurred_at' => 'desc', 'id' => 'desc'],
+            'oldest' => ['occurred_at' => 'asc'],
+            'amount_desc' => ['amount_cents' => 'desc'],
+            'amount_asc' => ['amount_cents' => 'asc'],
+        ], 'newest');
+        $expenses = $listFilters->apply(Expense::query(), ['description', 'category', 'raceEvent.name'], 'category')->get();
         $monthStart = now()->startOfMonth();
         $monthEnd = now()->endOfMonth();
 
         return view('expenses.index', [
             'events' => RaceEvent::withTrashed()->orderByDesc('start_date')->get(),
             'expenses' => $expenses,
-            'totalCents' => (int) $expenses->sum('amount_cents'),
+            'listFilters' => $listFilters,
+            'totalCents' => (int) $categoryTotals->sum(),
             'monthCents' => (int) Expense::query()
                 ->whereBetween('occurred_at', [$monthStart, $monthEnd])
                 ->sum('amount_cents'),
-            'linkedCount' => $expenses->whereNotNull('related_type')->count(),
-            'categoryTotals' => $expenses
-                ->groupBy('category')
-                ->map(fn ($items): int => (int) $items->sum('amount_cents'))
-                ->sortDesc(),
+            'linkedCount' => Expense::query()->whereNotNull('related_type')->count(),
+            'categoryTotals' => $categoryTotals,
         ]);
     }
 

@@ -8,7 +8,6 @@
                 default => number_format($value, 0, ',', '.').' '.$metric->display_unit,
             };
         };
-        $availableComponents = $components->filter(fn ($candidate) => $candidate->activeInstallation === null);
     @endphp
 
     <div class="pitmetric-app min-h-full w-full bg-pm-page px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -53,7 +52,11 @@
 
             <x-pitmetric.form-feedback />
 
-            @if ($components->isEmpty())
+            <x-pitmetric.list-filters :filters="$listFilters" route-name="components.index" :count="$components->count()" />
+
+            @if ($components->isEmpty() && $listFilters->isFiltered())
+                <x-pitmetric.empty-state :title="__('list-filters.no_matches')" :description="__('list-filters.no_matches_help')" />
+            @elseif ($components->isEmpty())
                 <x-pitmetric.empty-state :title="$it ? 'Nessun componente' : 'No components'" :description="$it ? 'Crea il primo componente per iniziare a costruire configurazioni reali.' : 'Create the first component to start building real configurations.'" action-dialog="create-component" :action-label="$it ? 'Crea il primo componente' : 'Create your first component'" />
             @else
                 <section class="pm-panel overflow-hidden">

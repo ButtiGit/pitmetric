@@ -24,7 +24,7 @@
                     <div class="flex items-center gap-3">
                         <div class="rounded-xl border border-pm-border bg-pm-subtle px-4 py-3 text-right">
                             <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-pm-muted">{{ __('garage.workspace.vehicle_count') }}</p>
-                            <p class="mt-1 text-2xl font-black text-pm-text">{{ $vehicles->count() }}</p>
+                            <p class="mt-1 text-2xl font-black text-pm-text">{{ $totalVehicles }}</p>
                         </div>
                         <x-crud-modal
                             id="create-vehicle"
@@ -62,7 +62,11 @@
                 <p class="mt-2 max-w-3xl text-sm leading-6 text-pm-text-secondary">{{ __('garage.description') }}</p>
             </div>
 
-            @if ($vehicles->isEmpty())
+            <x-pitmetric.list-filters :filters="$listFilters" route-name="garage.index" :count="$vehicles->count()" />
+
+            @if ($vehicles->isEmpty() && $listFilters->isFiltered())
+                <x-pitmetric.empty-state :title="__('list-filters.no_matches')" :description="__('list-filters.no_matches_help')" />
+            @elseif ($vehicles->isEmpty())
                 <x-pitmetric.empty-state :title="__('garage.empty.title')" :description="__('garage.empty.description')" action-dialog="create-vehicle" :action-label="$it ? 'Crea il primo mezzo' : 'Create your first vehicle'" />
             @else
                 <div class="grid gap-5 xl:grid-cols-2">

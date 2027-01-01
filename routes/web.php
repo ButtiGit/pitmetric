@@ -186,6 +186,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::middleware(['can:team-write', AcknowledgeWorkspaceDraft::class])->group(function () {
             Route::post('/tasks', [TeamTaskController::class, 'store'])->name('tasks.store');
+            Route::post('/tasks/{eventTask}/duplicate', [TeamTaskController::class, 'duplicate'])->name('tasks.duplicate');
             Route::put('/tasks/{eventTask}', [TeamTaskController::class, 'update'])->name('tasks.update');
             Route::patch('/tasks/{eventTask}/status', [TeamTaskController::class, 'status'])->name('tasks.status');
             Route::post('/timing/laps', [TimingController::class, 'storeLap'])->name('timing.laps.store');
@@ -245,6 +246,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('/event-schedule/{eventScheduleItem}', [RaceEventOperationsController::class, 'updateScheduleItem'])->name('events.schedule.update');
             Route::delete('/event-schedule/{eventScheduleItem}', [RaceEventOperationsController::class, 'destroyScheduleItem'])->name('events.schedule.destroy');
             Route::post('/events/{raceEvent}/tasks', [RaceEventOperationsController::class, 'storeTask'])->name('events.tasks.store');
+            Route::post('/event-tasks/{eventTask}/duplicate', [RaceEventOperationsController::class, 'duplicateTask'])->name('events.tasks.duplicate');
             Route::patch('/event-tasks/{eventTask}', [RaceEventOperationsController::class, 'updateTask'])->name('events.tasks.update');
             Route::post('/events/{raceEvent}/notes', [RaceEventOperationsController::class, 'storeNote'])->name('events.notes.store');
             Route::post('/events/{raceEvent}/expenses', [RaceEventOperationsController::class, 'storeExpense'])->name('events.expenses.store');
@@ -269,6 +271,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->name('configurations.destroy');
 
             Route::post('/setups', [TechnicalSetupController::class, 'store'])->name('setups.store');
+            Route::post('/setups/{technicalSetup}/duplicate', [TechnicalSetupController::class, 'duplicate'])->name('setups.duplicate');
             Route::put('/setups/{technicalSetup}', [TechnicalSetupController::class, 'update'])->name('setups.update');
             Route::delete('/setups/{technicalSetup}', [TechnicalSetupController::class, 'destroy'])->name('setups.destroy');
 
