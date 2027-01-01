@@ -1,0 +1,38 @@
+import { expect, test } from '@playwright/test';
+
+test('previous session context is recalled explicitly without copying fresh measurements', async ({ page }, testInfo) => {
+    if (testInfo.project.name.includes('mobile')) await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto('/login');
+    await page.locator('input[name="email"]').fill('e2e@pitmetric.test');
+    await page.locator('input[name="password"]').fill('PitMetric-E2E-2026!');
+    await page.locator('form').filter({ has: page.locator('input[name="email"]') }).locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/dashboard(?:\?|$)/);
+    await page.goto('/sessions#record-session');
+    const modal = page.locator('#record-session');
+    await expect(modal).toBeVisible();
+    const form = modal.locator('form');
+    const version = form.locator('select[name="configuration_version_id"]');
+    const printVersion = await version.locator('option').filter({ hasText: 'E2E Print Configuration' }).first().getAttribute('value');
+    await version.selectOption(printVersion);
+    const setup = form.locator('select[name="technical_setup_id"]');
+    const printSetup = await setup.locator('option').filter({ hasText: 'E2E Print Setup' }).first().getAttribute('value');
+    await setup.selectOption('');
+    await form.locator('[name="session_type"]').selectOption('race');
+    await form.locator('[name="completed_laps"]').fill('7');
+    await form.locator('[name="session_cost"]').fill('25');
+    await form.locator('[name="notes"]').fill('New session notes');
+    const previous = modal.locator('[data-pm-prefill]');
+    const button = previous.locator('[data-pm-prefill-apply]');
+    await expect(button).toBeEnabled();
+    await expect(previous.locator('[data-pm-prefill-status]')).toContainText('01/11/2026');
+    await button.click();
+    await expect(setup).toHaveValue(printSetup);
+    await expect(form.locator('[name="session_type"]')).toHaveValue('practice');
+    await expect(form.locator('[name="completed_laps"]')).toHaveValue('7');
+    await expect(form.locator('[name="session_cost"]')).toHaveValue('25');
+    await expect(form.locator('[name="notes"]')).toHaveValue('New session notes');
+    await expect(previous.locator('[data-pm-prefill-status]')).toContainText('Previous values recovered');
+    await expect(modal.locator('[data-pm-draft-state="saved"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+    await modal.locator('[data-pm-dialog-close]').click();
+});

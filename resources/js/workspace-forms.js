@@ -1,4 +1,5 @@
 import { initializeWorkspaceDrafts, prepareWorkspaceDraft, submitWorkspaceDraft, preventOfflineDraftSubmission } from './workspace-drafts';
+import { initializeWorkspacePrefills } from './workspace-prefill';
 import { formSignature, fieldPath, inputValue, canRestoreField, restoreField } from './workspace-form-recovery';
 
 function setMarker(form, name, value) {
@@ -114,6 +115,7 @@ function initializeWorkspaceForms() {
     }
 
     initializeWorkspaceDrafts();
+    initializeWorkspacePrefills();
 
     // Restore direct links to the next operation after a normal or Livewire navigation.
     const target = document.getElementById(location.hash.slice(1));

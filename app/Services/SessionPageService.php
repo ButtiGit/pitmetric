@@ -7,8 +7,10 @@ use App\Models\ConfigurationVersion;
 use App\Models\MaintenanceSchedule;
 use App\Models\Session;
 use App\Models\TechnicalSetup;
+use App\Models\Vehicle;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 class SessionPageService
@@ -71,30 +73,69 @@ class SessionPageService
         $weatherObservationHistory = $weatherObservationsReady && $weatherSession
             ? $weatherSession->weatherObservations()->with('creator')->limit(8)->get()
             : collect();
-        $requestedVersionId = $request->integer('configuration_version_id');
-        $defaultVersionId = $versions->contains(fn (ConfigurationVersion $version): bool => $version->getKey() === $requestedVersionId)
-            ? $requestedVersionId
-            : ($versions->contains(fn (ConfigurationVersion $version): bool => $version->getKey() === $lastSession?->configuration_version_id)
-                ? $lastSession?->configuration_version_id
-                : $versions->first()?->getKey());
+        $setups = TechnicalSetup::query()
+            ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
+            ->with('vehicle')
+            ->whereHas('vehicle', fn ($query) => $query->whereNull('vehicles.deleted_at')->where('status', 'active'))
+            ->where('status', 'active')
+            ->orderBy('vehicle_id')
+            ->orderBy('name')
+            ->get();
+        $layouts = CircuitLayout::query()
+            ->whereHas('circuit', fn ($query) => $query->whereNull('circuits.deleted_at')->where('workspace_id', $workspace->getKey()))
+            ->with('circuit')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        // Read one finalized, chronological session per eligible vehicle, independently of the visible history.
+        $vehicleIds = $versions->map(fn (ConfigurationVersion $version): int => (int) $version->configuration->vehicle_id)->unique()->values();
+        $recentSessionIds = Vehicle::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', $vehicleIds)
+            ->selectSub(Session::query()
+                ->select('track_sessions.id')
+                ->whereColumn('track_sessions.vehicle_id', 'vehicles.id')
+                ->where('track_sessions.workspace_id', $workspace->getKey())
+                ->where('track_sessions.status', 'finalized')
+                ->where('track_sessions.started_at', '<=', now())
+                ->latest('track_sessions.started_at')
+                ->latest('track_sessions.id')
+                ->limit(1), 'previous_session_id');
+        $recentSessions = Session::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', $recentSessionIds)
+            ->with('setupSnapshot:id,session_id,technical_setup_id')
+            ->latest('started_at')
+            ->latest('id')
+            ->get(['id', 'workspace_id', 'vehicle_id', 'configuration_version_id', 'circuit_layout_id', 'session_type', 'started_at']);
+        $previousValues = [];
+        foreach ($recentSessions as $previous) {
+            $setupId = $previous->setupSnapshot?->technical_setup_id;
+            $layoutId = $previous->circuit_layout_id;
+            $previousValues[$previous->vehicle_id] = [
+                'label' => '#'.$previous->getKey().' · '.Carbon::parse($previous->started_at)->format('d/m/Y H:i'),
+                'values' => [
+                    'technical_setup_id' => $setups->contains(fn (TechnicalSetup $setup): bool => (int) $setup->getKey() === (int) $setupId && (int) $setup->vehicle_id === (int) $previous->vehicle_id) ? $setupId : null,
+                    'circuit_layout_id' => $layouts->contains(fn (CircuitLayout $layout): bool => (int) $layout->getKey() === (int) $layoutId) ? $layoutId : null,
+                    'session_type' => in_array($previous->session_type, ['practice', 'qualifying', 'heat', 'prefinal', 'final', 'race', 'test'], true) ? $previous->session_type : 'practice',
+                ],
+            ];
+        }
+
+        $latest = $recentSessions->first();
+        $defaultVersion = $versions->firstWhere('id', $request->integer('configuration_version_id'))
+            ?? $versions->firstWhere('id', $latest?->configuration_version_id)
+            ?? $versions->first(fn (ConfigurationVersion $version): bool => (int) $version->configuration->vehicle_id === (int) $latest?->vehicle_id)
+            ?? $versions->first();
+        $previousDefaults = $defaultVersion ? ($previousValues[$defaultVersion->configuration->vehicle_id]['values'] ?? []) : [];
 
         return [
             'relatedVehicle' => $relatedVehicle,
             'versions' => $versions,
-            'setups' => TechnicalSetup::query()
-                ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
-                ->with('vehicle')
-                ->whereHas('vehicle', fn ($query) => $query->whereNull('vehicles.deleted_at')->where('status', 'active'))
-                ->where('status', 'active')
-                ->orderBy('vehicle_id')
-                ->orderBy('name')
-                ->get(),
-            'layouts' => CircuitLayout::query()
-                ->whereHas('circuit', fn ($query) => $query->whereNull('circuits.deleted_at')->where('workspace_id', $workspace->getKey()))
-                ->with('circuit')
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(),
+            'setups' => $setups,
+            'layouts' => $layouts,
+            'previousValues' => $previousValues,
             'sessions' => $sessions,
             'tyreReadingsReady' => $tyreReadingsReady,
             'weatherReady' => $weatherReady,
@@ -103,10 +144,10 @@ class SessionPageService
             'weatherObservationsReady' => $weatherObservationsReady,
             'weatherObservationHistory' => $weatherObservationHistory,
             'defaults' => [
-                'configuration_version_id' => $defaultVersionId,
-                'technical_setup_id' => $lastSession?->setupSnapshot?->technical_setup_id,
-                'circuit_layout_id' => $lastSession?->circuit_layout_id,
-                'session_type' => $lastSession->session_type ?? 'practice',
+                'configuration_version_id' => $defaultVersion?->getKey(),
+                'technical_setup_id' => $previousDefaults['technical_setup_id'] ?? null,
+                'circuit_layout_id' => $previousDefaults['circuit_layout_id'] ?? null,
+                'session_type' => $previousDefaults['session_type'] ?? 'practice',
                 'started_at' => now()->format('Y-m-d\TH:i'),
             ],
             'maintenanceSummary' => $health['summary'],

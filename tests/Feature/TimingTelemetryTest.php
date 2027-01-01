@@ -521,3 +521,32 @@ it('does not process a queued upload after the uploader loses write permission',
         ->and(TelemetryImport::query()->count())->toBe(0);
     Storage::disk('local')->assertMissing($job::sourcePath($workspace->id, $request->id));
 });
+
+it('offers only the active driver from the last valid lap of the selected session', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+    [, $vehicle, $layout, $session] = makeTelemetrySession($user);
+    $otherSession = Session::create([
+        'vehicle_id' => $vehicle->id,
+        'configuration_version_id' => $session->configuration_version_id,
+        'circuit_layout_id' => $layout->id,
+        'session_type' => 'practice',
+        'status' => 'finalized',
+        'started_at' => '2026-09-18 10:00:00',
+        'created_by' => $user->id,
+    ]);
+    $first = Driver::create(['display_name' => 'First prefill driver', 'status' => 'active']);
+    $last = Driver::create(['display_name' => 'Last prefill driver', 'status' => 'active']);
+    foreach ([$first, $last, $first] as $index => $driver) {
+        $session->timingLaps()->create(['driver_id' => $driver->id, 'vehicle_id' => $vehicle->id, 'circuit_layout_id' => $layout->id, 'lap_number' => $index + 1, 'lap_time_ms' => 61000, 'is_valid' => $index !== 2, 'source' => 'manual']);
+    }
+    $otherSession->timingLaps()->create(['driver_id' => $first->id, 'vehicle_id' => $vehicle->id, 'circuit_layout_id' => $layout->id, 'lap_number' => 1, 'lap_time_ms' => 60000, 'is_valid' => true, 'source' => 'manual']);
+
+    $this->get(route('timing.index', ['session_id' => $session->id]))->assertOk()
+        ->assertViewHas('previousValues', fn ($previous) => $previous[$session->id]['values'] === ['driver_id' => $last->id]
+            && $previous[$otherSession->id]['values'] === ['driver_id' => $first->id]);
+
+    $last->update(['status' => 'inactive']);
+    $this->get(route('timing.index'))->assertOk()
+        ->assertViewHas('previousValues', fn ($previous) => ! array_key_exists($session->id, $previous));
+});
