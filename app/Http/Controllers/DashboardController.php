@@ -10,9 +10,11 @@ use App\Models\RaceEvent;
 use App\Models\Session;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\WorkspaceMembership;
 use App\Services\CoreWorkflowService;
 use App\Services\MaintenanceHealthService;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceRoleGuide;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,6 +27,7 @@ class DashboardController extends Controller
         WorkspaceContext $workspaceContext,
         CoreWorkflowService $coreWorkflow,
         MaintenanceHealthService $healthService,
+        WorkspaceRoleGuide $roleGuide,
     ): View {
         $user = $request->user();
 
@@ -54,7 +57,14 @@ class DashboardController extends Controller
             fn (array $step): bool => $step['complete'],
         ));
         $onboardingActive = $domainReady && $onboardingCompleted < $onboardingTotal;
-        $canWrite = $domainReady && $workspaceContext->canWrite($user);
+        $role = $domainReady ? $workspaceContext->role($user) : null;
+        $canWrite = in_array($role, WorkspaceMembership::WRITABLE_ROLES, true);
+        $guidedPath = $role === null ? null : $roleGuide->forRole(
+            $role,
+            $workspaceContext->isTechnicalSetupReady(),
+            $eventsReady,
+            in_array($role, WorkspaceMembership::MANAGER_ROLES, true) && $workspaceContext->isTeamReady(),
+        );
         $maintenanceSummary = [
             'ok' => 0,
             'due_soon' => 0,
@@ -99,6 +109,7 @@ class DashboardController extends Controller
             'onboardingCompleted' => $onboardingCompleted,
             'onboardingActive' => $onboardingActive,
             'canWrite' => $canWrite,
+            'guidedPath' => $guidedPath,
             'maintenanceSummary' => $maintenanceSummary,
             'focusEvent' => $focusEvent,
             'eventCount' => $eventCount,

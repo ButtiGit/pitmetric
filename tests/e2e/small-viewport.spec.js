@@ -67,6 +67,15 @@ test('320px mobile workspace reflows real controls, dialogs and fixed actions in
     for (const locale of ['it', 'en']) {
         await setLocale(page, locale);
         await page.goto('/dashboard');
+        const roleGuide = page.locator('[data-pm-role-guide="owner"]');
+        await expect(roleGuide).toBeVisible();
+        if (!await roleGuide.evaluate(element => element.open)) {
+            await roleGuide.locator('summary').click();
+        }
+        await expect(roleGuide.locator('[data-pm-role-step="configure_team"]')).toBeVisible();
+        await expectWithinViewport(roleGuide.locator('[data-pm-role-step]'), { text: true });
+        await expectNoDocumentOverflow(page);
+
         const nav = page.locator('[data-pm-mobile-bottom-nav]');
         await expect(nav).toBeVisible();
         await expectWithinViewport(nav.locator('a, button'), { text: true });
@@ -110,6 +119,15 @@ test('320px mobile workspace reflows real controls, dialogs and fixed actions in
         await expect(guide).toBeVisible();
         const guideBox = await guide.boundingBox();
         expect(guideBox.y).toBeGreaterThanOrEqual(0);
+        const documentation = guide.locator('[data-pm-context-documentation]');
+        await documentation.locator('summary').click();
+        const editorHelp = documentation.locator('[data-pm-context-write-help]');
+        await expect(editorHelp).toBeVisible();
+        await editorHelp.scrollIntoViewIfNeeded();
+        await expectWithinViewport(guide.locator('summary, li, [data-pm-context-write-help]'), { text: true });
+        expect(await guide.evaluate(element => element.getBoundingClientRect().top >= -1
+            && element.getBoundingClientRect().bottom <= innerHeight + 1
+            && element.scrollWidth <= element.clientWidth + 1)).toBeTruthy();
         await help.click();
 
         await page.locator('[data-pm-mobile-primary-action]').click();
