@@ -63,8 +63,8 @@ test('role guidance changes with the selected workspace and follows the locale',
     $personal = $member->workspaces()->firstOrFail();
     $team->users()->attach($member, ['role' => 'driver', 'status' => 'active', 'joined_at' => now()]);
 
-    $this->actingAs($member)->withCookie('pitmetric_locale', 'it')
-        ->get(route('dashboard'))->assertOk()
+    $this->actingAs($member)->withCookie('pitmetric_locale', 'it')->post(route('team.switch', $personal));
+    $this->get(route('dashboard'))->assertOk()
         ->assertSee('data-pm-role-guide="owner"', false)
         ->assertSee('Il tuo percorso guidato — Proprietario');
 

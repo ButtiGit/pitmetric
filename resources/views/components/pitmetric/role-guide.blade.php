@@ -14,7 +14,6 @@
                         <span class="block break-words text-sm font-bold text-pm-text">{{ __('role-guide.steps.'.$step['key'].'.label') }}</span>
                         <span class="mt-1 block break-words text-xs leading-5 text-pm-text-secondary">{{ __('role-guide.steps.'.$step['key'].'.description') }}</span>
                     </span>
-                    <span class="shrink-0 text-pm-accent" aria-hidden="true">→</span>
                 </a>
             </li>
         @endforeach
