@@ -34,19 +34,19 @@
                         >
                             @can('team-write')<form data-pm-draft method="POST" action="{{ route('garage.store') }}" class="grid gap-4 md:grid-cols-2">
                                 @csrf
-                                <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ __('garage.fields.name') }}</span><input class="pm-input" name="name" value="{{ old('name') }}" required maxlength="100"></label>
+                                <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ __('garage.fields.name') }}</span><input class="pm-input" name="name" required maxlength="100"></label>
                                 <label class="grid gap-2">
                                     <span class="pm-label">{{ __('garage.fields.category') }}</span>
-                                    <select class="pm-input" name="category" required>@foreach ($categoryLabels as $value => $label)<option value="{{ $value }}" @selected(old('category', 'kart') === $value)>{{ $label }}</option>@endforeach</select>
+                                    <select class="pm-input" name="category" required>@foreach ($categoryLabels as $value => $label)<option value="{{ $value }}" @selected('kart' === $value)>{{ $label }}</option>@endforeach</select>
                                     <span class="text-xs text-pm-muted">{{ $it ? 'Determina anche il simbolo mostrato nel Garage.' : 'Also determines the symbol shown in the Garage.' }}</span>
                                 </label>
-                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.status') }}</span><select class="pm-input" name="status" required>@foreach ($statusLabels as $value => $label)<option value="{{ $value }}" @selected(old('status', 'active') === $value)>{{ $label }}</option>@endforeach</select></label>
-                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.manufacturer') }}</span><input class="pm-input" name="manufacturer" value="{{ old('manufacturer') }}" maxlength="100"></label>
-                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.model') }}</span><input class="pm-input" name="model" value="{{ old('model') }}" maxlength="100"></label>
-                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.year') }}</span><input class="pm-input" name="year" type="number" min="1900" max="{{ now()->year + 1 }}" value="{{ old('year') }}"></label>
-                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.identifier') }}</span><input class="pm-input" name="identifier" value="{{ old('identifier') }}" maxlength="100"></label>
-                                <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Costo acquisto (€)' : 'Acquisition cost (€)' }}</span><input class="pm-input" name="purchase_cost" type="number" min="0" max="10000000" step="0.01" value="{{ old('purchase_cost') }}"><span class="text-xs text-pm-muted">{{ $it ? 'Opzionale · viene registrato automaticamente nei Costi' : 'Optional · automatically recorded in Expenses' }}</span></label>
-                                <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ __('garage.fields.notes') }}</span><textarea class="pm-input min-h-24" name="notes" maxlength="2000">{{ old('notes') }}</textarea></label>
+                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.status') }}</span><select class="pm-input" name="status" required>@foreach ($statusLabels as $value => $label)<option value="{{ $value }}" @selected('active' === $value)>{{ $label }}</option>@endforeach</select></label>
+                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.manufacturer') }}</span><input class="pm-input" name="manufacturer" maxlength="100"></label>
+                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.model') }}</span><input class="pm-input" name="model" maxlength="100"></label>
+                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.year') }}</span><input class="pm-input" name="year" type="number" min="1900" max="{{ now()->year + 1 }}"></label>
+                                <label class="grid gap-2"><span class="pm-label">{{ __('garage.fields.identifier') }}</span><input class="pm-input" name="identifier" maxlength="100"></label>
+                                <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Costo acquisto (€)' : 'Acquisition cost (€)' }}</span><input class="pm-input" name="purchase_cost" type="number" min="0" max="10000000" step="0.01"><span class="text-xs text-pm-muted">{{ $it ? 'Opzionale · viene registrato automaticamente nei Costi' : 'Optional · automatically recorded in Expenses' }}</span></label>
+                                <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ __('garage.fields.notes') }}</span><textarea class="pm-input min-h-24" name="notes" maxlength="2000"></textarea></label>
                                 <div class="md:col-span-2 flex justify-end"><button class="pm-race-button" type="submit">{{ __('garage.create.submit') }}</button></div>
                             </form>@endcan
                         </x-crud-modal>

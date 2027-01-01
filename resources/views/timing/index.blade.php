@@ -1,4 +1,5 @@
 <x-layouts::app :title="app()->getLocale() === 'it' ? 'Tempi' : 'Timing'">
+    @php($modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-timing-lap' ? old($key, $default) : $default)
     @php
         $it = app()->getLocale() === 'it';
         $formatMs = static function (?int $milliseconds): string {
@@ -34,7 +35,7 @@
                                 <select name="session_id" class="pm-input" required>
                                     <option value="">{{ $it ? 'Seleziona una sessione' : 'Select a session' }}</option>
                                     @foreach ($sessions as $session)
-                                        <option value="{{ $session->id }}" @selected((string) old('session_id', $filters['session_id'] ?? '') === (string) $session->id)>
+                                        <option value="{{ $session->id }}" @selected((string) $modalOld('session_id', $filters['session_id'] ?? '') === (string) $session->id)>
                                             #{{ $session->id }} · {{ $session->started_at?->format('d/m/Y H:i') ?? '—' }} · {{ $session->vehicle?->name ?? '—' }}
                                         </option>
                                     @endforeach
@@ -42,7 +43,7 @@
                             </label>
                             <label class="grid gap-2">
                                 <span class="pm-label">{{ $it ? 'Tempo sul giro' : 'Lap time' }}</span>
-                                <input name="lap_time" class="pm-input font-mono text-lg" type="text" inputmode="decimal" autocomplete="off" required maxlength="12" value="{{ old('lap_time') }}" placeholder="1:02.345">
+                                <input name="lap_time" class="pm-input font-mono text-lg" type="text" inputmode="decimal" autocomplete="off" required maxlength="12" value="{{ $modalOld('lap_time') }}" placeholder="1:02.345">
                                 <span class="text-xs text-pm-muted">{{ $it ? 'Formati accettati: 1:02.345 oppure 62.345 (secondi). Anche la virgola è valida.' : 'Accepted formats: 1:02.345 or 62.345 (seconds). Commas are supported too.' }}</span>
                             </label>
                             <label class="grid gap-2">
@@ -50,7 +51,7 @@
                                 <select name="driver_id" class="pm-input">
                                     <option value="">{{ $it ? 'Automatico dalla sessione, se presente' : 'Auto from session, if available' }}</option>
                                     @foreach ($drivers as $driver)
-                                        <option value="{{ $driver->id }}" @selected((string) old('driver_id') === (string) $driver->id)>{{ $driver->display_name }}</option>
+                                        <option value="{{ $driver->id }}" @selected((string) $modalOld('driver_id') === (string) $driver->id)>{{ $driver->display_name }}</option>
                                     @endforeach
                                 </select>
                             </label>

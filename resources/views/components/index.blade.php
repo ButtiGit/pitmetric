@@ -23,15 +23,15 @@
                     <x-crud-modal id="create-component" :title="$it ? 'Aggiungi componente' : 'Add component'" :description="$it ? 'Il costo di acquisto viene registrato subito anche nei Costi.' : 'Purchase cost is recorded in Expenses immediately.'" :trigger="$it ? '+ Componente' : '+ Component'">
                         @can('team-write')<form data-pm-draft method="POST" action="{{ route('components.store') }}" class="grid gap-4 md:grid-cols-2">
                             @csrf
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Nome' : 'Name' }}</span><input class="pm-input" name="name" required maxlength="120" value="{{ old('name') }}"></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Tipo' : 'Type' }}</span><input class="pm-input" name="type_name" required maxlength="100" value="{{ old('type_name') }}"></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Metrica principale' : 'Primary metric' }}</span><select class="pm-input" name="metric_key" required>@foreach ($metrics as $metric)<option value="{{ $metric->key }}" @selected(old('metric_key', 'runtime') === $metric->key)>{{ $metric->name }} · {{ $metric->display_unit }}</option>@endforeach</select></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Seriale / codice' : 'Serial / code' }}</span><input class="pm-input" name="serial_number" maxlength="120" value="{{ old('serial_number') }}"></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Marca' : 'Manufacturer' }}</span><input class="pm-input" name="manufacturer" maxlength="100" value="{{ old('manufacturer') }}"></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Modello' : 'Model' }}</span><input class="pm-input" name="model" maxlength="100" value="{{ old('model') }}"></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Data acquisto' : 'Purchase date' }}</span><input class="pm-input" name="purchase_date" type="date" value="{{ old('purchase_date') }}"></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Costo acquisto (€)' : 'Purchase cost (€)' }}</span><input class="pm-input" name="purchase_cost" type="number" min="0" max="1000000" step="0.01" value="{{ old('purchase_cost') }}"></label>
-                            <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ $it ? 'Note' : 'Notes' }}</span><textarea class="pm-input min-h-20" name="notes" maxlength="2000">{{ old('notes') }}</textarea></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Nome' : 'Name' }}</span><input class="pm-input" name="name" required maxlength="120"></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Tipo' : 'Type' }}</span><input class="pm-input" name="type_name" required maxlength="100"></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Metrica principale' : 'Primary metric' }}</span><select class="pm-input" name="metric_key" required>@foreach ($metrics as $metric)<option value="{{ $metric->key }}" @selected('runtime' === $metric->key)>{{ $metric->name }} · {{ $metric->display_unit }}</option>@endforeach</select></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Seriale / codice' : 'Serial / code' }}</span><input class="pm-input" name="serial_number" maxlength="120"></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Marca' : 'Manufacturer' }}</span><input class="pm-input" name="manufacturer" maxlength="100"></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Modello' : 'Model' }}</span><input class="pm-input" name="model" maxlength="100"></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Data acquisto' : 'Purchase date' }}</span><input class="pm-input" name="purchase_date" type="date"></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Costo acquisto (€)' : 'Purchase cost (€)' }}</span><input class="pm-input" name="purchase_cost" type="number" min="0" max="1000000" step="0.01"></label>
+                            <label class="grid gap-2 md:col-span-2"><span class="pm-label">{{ $it ? 'Note' : 'Notes' }}</span><textarea class="pm-input min-h-20" name="notes" maxlength="2000"></textarea></label>
                             <div class="md:col-span-2 flex justify-end"><button class="pm-race-button" type="submit">{{ $it ? 'Salva componente' : 'Save component' }}</button></div>
                         </form>@endcan
                     </x-crud-modal>

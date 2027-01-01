@@ -36,14 +36,14 @@
             </div>
             @can('update', $session)
                 <x-crud-modal :id="$dialogId" :title="$it ? 'Registra o correggi meteo' : 'Record or correct weather'" :description="$it ? 'I campi vuoti non saranno considerati misurazioni. Ogni salvataggio crea una revisione consultabile.' : 'Empty fields are not measured values. Every save creates a traceable revision.'" :trigger="$it ? 'Modifica rilevazioni' : 'Edit observations'" trigger-class="pm-weather-glass-button min-h-11 rounded-xl px-4 py-2.5 text-sm font-bold" :permission="null" size="max-w-2xl">
-                    <form method="POST" action="{{ route('sessions.weather-observations.store', $session) }}" class="grid gap-3 sm:grid-cols-2">
+                    <form data-pm-draft method="POST" action="{{ route('sessions.weather-observations.store', $session) }}" class="grid gap-3 sm:grid-cols-2">
                         @csrf
                         <input type="hidden" name="_pm_dialog" value="{{ $dialogId }}">
                         <input type="hidden" name="page" value="{{ $page }}">
                         @foreach ($fields as $field)
                             <label class="grid min-w-0 gap-1.5">
                                 <span class="pm-label">{{ $field['label'] }} ({{ $field['unit'] }})</span>
-                                <input class="pm-input min-h-11" type="number" inputmode="decimal" step="0.1" min="{{ $field['min'] }}" max="{{ $field['max'] }}" name="{{ $field['name'] }}" value="{{ old($field['name'], $values[$field['name']] ?? '') }}" placeholder="—">
+                                <input class="pm-input min-h-11" type="number" inputmode="decimal" step="0.1" min="{{ $field['min'] }}" max="{{ $field['max'] }}" name="{{ $field['name'] }}" value="{{ $values[$field['name']] ?? '' }}" placeholder="—">
                             </label>
                         @endforeach
                         <label class="grid gap-1.5">
@@ -51,17 +51,17 @@
                             <select name="condition" class="pm-input min-h-11">
                                 <option value="">{{ $it ? 'Non rilevate' : 'Not measured' }}</option>
                                 @foreach ($conditions as $key => $label)
-                                    <option value="{{ $key }}" @selected(old('condition', $values['condition'] ?? '') === $key)>{{ $label }}</option>
+                                    <option value="{{ $key }}" @selected(($values['condition'] ?? '') === $key)>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </label>
                         <label class="grid gap-1.5 sm:col-span-2">
                             <span class="pm-label">{{ $it ? 'Data e ora della misurazione' : 'Measurement date and time' }}</span>
-                            <input class="pm-input min-h-11" type="datetime-local" name="measured_at" value="{{ old('measured_at', now()->timezone('Europe/Rome')->format('Y-m-d\TH:i')) }}">
+                            <input class="pm-input min-h-11" type="datetime-local" name="measured_at" value="{{ now()->timezone('Europe/Rome')->format('Y-m-d\TH:i') }}">
                         </label>
                         <label class="grid gap-1.5 sm:col-span-2">
                             <span class="pm-label">{{ $it ? 'Note operatore' : 'Operator notes' }}</span>
-                            <textarea class="pm-input min-h-24" name="notes" maxlength="1000" placeholder="{{ $it ? 'Es. asfalto misurato con termometro IR' : 'E.g. track measured with an IR thermometer' }}">{{ old('notes', $current?->notes) }}</textarea>
+                            <textarea class="pm-input min-h-24" name="notes" maxlength="1000" placeholder="{{ $it ? 'Es. asfalto misurato con termometro IR' : 'E.g. track measured with an IR thermometer' }}">{{ $current?->notes }}</textarea>
                         </label>
                         <p class="text-xs leading-5 text-pm-muted sm:col-span-2">{{ $it ? 'La temperatura dell’asfalto non viene mai dedotta dalla temperatura dell’aria.' : 'Track temperature is never inferred from air temperature.' }}</p>
                         <div class="flex justify-end sm:col-span-2"><button class="pm-race-button min-h-11" type="submit">{{ $it ? 'Salva rilevazione' : 'Save observation' }}</button></div>
@@ -127,7 +127,7 @@
             @can('update', $session)
                 <div class="mt-3">
                     <x-crud-modal id="reset-weather-observation-{{ $session->id }}" :title="$it ? 'Disattiva rilevazioni manuali' : 'Clear manual readings'" :description="$it ? 'I valori manuali non saranno più attivi. Nessuna previsione né revisione precedente verrà eliminata.' : 'Manual values will no longer be active. No forecast or previous revision will be deleted.'" :trigger="$it ? 'Disattiva rilevazioni manuali' : 'Clear manual readings'" trigger-class="text-xs font-bold text-white/80 underline underline-offset-4" :permission="null" size="max-w-lg">
-                        <form method="POST" action="{{ route('sessions.weather-observations.store', $session) }}" class="grid gap-3">
+                        <form data-pm-draft method="POST" action="{{ route('sessions.weather-observations.store', $session) }}" class="grid gap-3">
                             @csrf
                             <input type="hidden" name="reset" value="1">
                             <input type="hidden" name="page" value="{{ $page }}">

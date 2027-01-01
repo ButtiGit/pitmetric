@@ -60,3 +60,25 @@ test('malformed draft receipts do not interfere with ordinary writes', function 
     ])->assertRedirect(route('garage.index'))->assertSessionHasNoErrors()
         ->assertSessionMissing('pm_draft_receipt');
 });
+
+test('recovery state identifies the failed operation without exposing credentials or internal markers', function () {
+    $actor = User::factory()->withDatabaseAccess()->create();
+
+    $this->actingAs($actor)->from(route('garage.index'))->post(route('garage.store'), [
+        'name' => 'Keep this name',
+        'category' => 'kart',
+        'status' => 'active',
+        'year' => '1800',
+        '_pm_dialog' => 'create-vehicle',
+        '_pm_form' => 'POST:/garage:0',
+        '_pm_draft_receipt' => str_repeat('a', 32),
+        'nested' => ['api_key' => 'private-test-value', 'notes' => 'keep nested input'],
+    ])->assertSessionHasErrors('year');
+
+    $this->get(route('garage.index'))->assertOk()
+        ->assertSee('POST:/garage:0')
+        ->assertSee('Keep this name')
+        ->assertSee('keep nested input')
+        ->assertDontSee('private-test-value')
+        ->assertDontSee(str_repeat('a', 32));
+});

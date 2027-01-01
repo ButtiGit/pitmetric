@@ -1,4 +1,5 @@
 <x-layouts::app title="Calendario | PitMetric">
+    @php($modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-calendar-entry' ? old($key, $default) : $default)
     @php
         $it = app()->getLocale() === 'it';
         $defaultStart = $selectedDay
@@ -26,11 +27,11 @@
                         <form method="POST" action="{{ route('calendar.store') }}" class="grid gap-4 sm:grid-cols-2">
                             @csrf
                             @if ($sourceMail)<input type="hidden" name="studio_mail_message_id" value="{{ $sourceMail->id }}">@endif
-                            <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Titolo *' : 'Title *' }}</span><input class="pm-input" name="title" required maxlength="180" value="{{ old('title', $sourceMail ? \Illuminate\Support\Str::limit($sourceMail->subject ?: 'Follow-up email', 180, '') : '') }}" placeholder="{{ $it ? 'Es. Riunione con il team' : 'E.g. Team meeting' }}"></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Inizio *' : 'Starts *' }}</span><input class="pm-input" type="datetime-local" name="starts_at" required value="{{ old('starts_at', $defaultStart->format('Y-m-d\TH:i')) }}"></label>
-                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Fine *' : 'Ends *' }}</span><input class="pm-input" type="datetime-local" name="ends_at" required value="{{ old('ends_at', $defaultEnd->format('Y-m-d\TH:i')) }}"></label>
-                            <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Luogo (facoltativo)' : 'Location (optional)' }}</span><input class="pm-input" name="location" maxlength="200" value="{{ old('location') }}" placeholder="{{ $it ? 'Online, circuito, sede...' : 'Online, circuit, office...' }}"></label>
-                            <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Note' : 'Notes' }}</span><textarea class="pm-input min-h-28" name="description" maxlength="10000" placeholder="{{ $it ? 'Argomenti, promemoria, attività da preparare...' : 'Agenda, reminders, preparation...' }}">{{ old('description') }}</textarea></label>
+                            <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Titolo *' : 'Title *' }}</span><input class="pm-input" name="title" required maxlength="180" value="{{ $modalOld('title', $sourceMail ? \Illuminate\Support\Str::limit($sourceMail->subject ?: 'Follow-up email', 180, '') : '') }}" placeholder="{{ $it ? 'Es. Riunione con il team' : 'E.g. Team meeting' }}"></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Inizio *' : 'Starts *' }}</span><input class="pm-input" type="datetime-local" name="starts_at" required value="{{ $modalOld('starts_at', $defaultStart->format('Y-m-d\TH:i')) }}"></label>
+                            <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Fine *' : 'Ends *' }}</span><input class="pm-input" type="datetime-local" name="ends_at" required value="{{ $modalOld('ends_at', $defaultEnd->format('Y-m-d\TH:i')) }}"></label>
+                            <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Luogo (facoltativo)' : 'Location (optional)' }}</span><input class="pm-input" name="location" maxlength="200" value="{{ $modalOld('location') }}" placeholder="{{ $it ? 'Online, circuito, sede...' : 'Online, circuit, office...' }}"></label>
+                            <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Note' : 'Notes' }}</span><textarea class="pm-input min-h-28" name="description" maxlength="10000" placeholder="{{ $it ? 'Argomenti, promemoria, attività da preparare...' : 'Agenda, reminders, preparation...' }}">{{ $modalOld('description') }}</textarea></label>
                             <p class="text-xs text-pm-muted sm:col-span-2">{{ $it ? 'Fuso orario' : 'Timezone' }}: {{ $timezone }}</p>
                             <div class="flex justify-end sm:col-span-2"><button class="pm-race-button" type="submit">{{ $it ? 'Salva evento' : 'Save event' }}</button></div>
                         </form>

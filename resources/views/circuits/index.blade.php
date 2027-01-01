@@ -11,7 +11,7 @@
                         <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Paese' : 'Country' }}</span><input class="pm-input" name="country" maxlength="80"></label>
                         <label class="grid gap-2"><span class="pm-label">Layout</span><input class="pm-input" name="layout_name" required maxlength="120" placeholder="{{ $it ? 'Completo' : 'Full track' }}"></label>
                         <label class="grid gap-2"><span class="pm-label">{{ $it ? 'Lunghezza (m)' : 'Length (m)' }}</span><input class="pm-input" name="length_meters" type="number" required min="1" max="100000" step="1"></label>
-                        <x-pitmetric.circuit-coordinates :it="$it" :latitude="old('latitude')" :longitude="old('longitude')" />
+                        <x-pitmetric.circuit-coordinates :it="$it" :latitude="null" :longitude="null" />
                         <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ $it ? 'Note' : 'Notes' }}</span><textarea class="pm-input" name="notes" maxlength="2000"></textarea></label>
                         <div class="sm:col-span-2 flex justify-end"><button class="pm-race-button" type="submit">{{ $it ? 'Aggiungi circuito' : 'Add circuit' }}</button></div>
                     </form>

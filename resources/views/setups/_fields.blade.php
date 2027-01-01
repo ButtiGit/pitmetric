@@ -1,13 +1,15 @@
 @php
     $technicalSetup = $setup ?? null;
+    $setupDialog = $technicalSetup ? 'edit-technical-setup-'.$technicalSetup->id : 'create-technical-setup';
+    $setupOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === $setupDialog ? old($key, $default) : $default;
     $setupValues = $technicalSetup?->values ?? [];
-    $fieldValue = static fn (string $key): mixed => old($key, $setupValues[$key] ?? '');
-    $initialVehicle = $technicalSetup?->vehicle ?? $vehicles->firstWhere('id', old('vehicle_id'));
+    $fieldValue = static fn (string $key): mixed => $setupOld($key, $setupValues[$key] ?? '');
+    $initialVehicle = $technicalSetup?->vehicle ?? $vehicles->firstWhere('id', $setupOld('vehicle_id'));
     $initialIsKart = $initialVehicle?->category === 'kart';
     $legacyGearParts = [];
     preg_match('/^\s*(\d+)\s*\/\s*(\d+)\s*$/', (string) ($setupValues['final_drive'] ?? ''), $legacyGearParts);
-    $pinionValue = old('pinion_teeth', $setupValues['pinion_teeth'] ?? ($legacyGearParts[1] ?? ''));
-    $crownValue = old('crown_teeth', $setupValues['crown_teeth'] ?? ($legacyGearParts[2] ?? ''));
+    $pinionValue = $setupOld('pinion_teeth', $setupValues['pinion_teeth'] ?? ($legacyGearParts[1] ?? ''));
+    $crownValue = $setupOld('crown_teeth', $setupValues['crown_teeth'] ?? ($legacyGearParts[2] ?? ''));
 @endphp
 
 <div class="grid gap-5" x-data="{ isKart: @js($initialIsKart), advanced: false, camberMode: @js((string) ($fieldValue('camber_mode') ?: 'degrees')), casterMode: @js((string) ($fieldValue('caster_mode') ?: 'degrees')), geometrySides: @js((string) ($fieldValue('geometry_side_mode') ?: 'combined')), rearWidthMode: @js((string) ($fieldValue('rear_width_mode') ?: 'track')) }">
@@ -18,7 +20,7 @@
                 <select class="pm-input" name="vehicle_id" required x-on:change="isKart = $event.target.selectedOptions[0]?.dataset.category === 'kart'">
                     <option value="">{{ $it ? 'Seleziona mezzo' : 'Select vehicle' }}</option>
                     @foreach ($vehicles as $vehicle)
-                        <option value="{{ $vehicle->id }}" data-category="{{ $vehicle->category }}" @selected((string) old('vehicle_id') === (string) $vehicle->id)>{{ $vehicle->name }}</option>
+                        <option value="{{ $vehicle->id }}" data-category="{{ $vehicle->category }}" @selected((string) $setupOld('vehicle_id') === (string) $vehicle->id)>{{ $vehicle->name }}</option>
                     @endforeach
                 </select>
             </label>
@@ -31,13 +33,13 @@
 
         <label class="grid gap-2">
             <span class="pm-label">{{ $it ? 'Nome setup' : 'Setup name' }}</span>
-            <input class="pm-input" name="name" maxlength="120" required value="{{ old('name', $technicalSetup?->name) }}" placeholder="Dry baseline">
+            <input class="pm-input" name="name" maxlength="120" required value="{{ $setupOld('name', $technicalSetup?->name) }}" placeholder="Dry baseline">
         </label>
     </div>
 
     <label class="grid gap-2">
         <span class="pm-label">{{ $it ? 'Descrizione / condizioni' : 'Description / conditions' }}</span>
-        <textarea class="pm-input min-h-20" name="description" maxlength="2000" placeholder="{{ $it ? 'Asciutto, pista gommata, temperatura media...' : 'Dry, rubbered track, medium temperature...' }}">{{ old('description', $technicalSetup?->description) }}</textarea>
+        <textarea class="pm-input min-h-20" name="description" maxlength="2000" placeholder="{{ $it ? 'Asciutto, pista gommata, temperatura media...' : 'Dry, rubbered track, medium temperature...' }}">{{ $setupOld('description', $technicalSetup?->description) }}</textarea>
     </label>
 
     <section class="rounded-xl border border-pm-border bg-pm-subtle p-4">

@@ -1,6 +1,6 @@
 @props(['events', 'entries', 'members', 'task' => null])
 
-<div class="grid gap-4" x-data="{ eventId: {{ \Illuminate\Support\Js::from((string) ($task?->event_id ?? old('event_id', ''))) }} }">
+<div class="grid gap-4" x-data="{ eventId: {{ \Illuminate\Support\Js::from((string) ($task?->event_id ?? (old('_pm_dialog') === 'create-team-task' ? old('event_id', '') : ''))) }} }">
     @if ($task)
         <p class="text-sm font-semibold text-pm-text-secondary">{{ $task->raceEvent->name }}</p>
     @else

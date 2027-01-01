@@ -1,4 +1,5 @@
 <x-layouts::app :title="__('Team')">
+    @php($modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'invite-member' ? old($key, $default) : $default)
     @php
         $it = app()->getLocale() === 'it';
         $roleLabels = [
@@ -24,7 +25,7 @@
                     </x-crud-modal>
                     @if ($canManage)
                         <x-crud-modal id="invite-member" :title="$it ? 'Invita una persona' : 'Invite someone'" :description="$it ? 'Scegli email e ruolo; il link dura 7 giorni.' : 'Choose email and role; the link lasts 7 days.'" :trigger="$it ? '+ Invito' : '+ Invite'" trigger-class="pm-ghost-button">
-                            <form method="POST" action="{{ route('team.invitations.store') }}" class="grid gap-4 sm:grid-cols-2">@csrf<label class="grid gap-2"><span class="pm-label">Email</span><input class="pm-input" name="email" type="email" required maxlength="255" value="{{ old('email') }}"></label><label class="grid gap-2"><span class="pm-label">{{ $it ? 'Ruolo' : 'Role' }}</span><select class="pm-input" name="role" required>@foreach (\App\Models\WorkspaceMembership::INVITABLE_ROLES as $role)<option value="{{ $role }}" @selected(old('role', 'mechanic_engineer') === $role)>{{ $roleLabels[$role] }}</option>@endforeach</select></label><div class="sm:col-span-2 flex justify-end"><button class="pm-race-button" type="submit">{{ $it ? 'Crea invito' : 'Create invite' }}</button></div></form>
+                            <form method="POST" action="{{ route('team.invitations.store') }}" class="grid gap-4 sm:grid-cols-2">@csrf<label class="grid gap-2"><span class="pm-label">Email</span><input class="pm-input" name="email" type="email" required maxlength="255" value="{{ $modalOld('email') }}"></label><label class="grid gap-2"><span class="pm-label">{{ $it ? 'Ruolo' : 'Role' }}</span><select class="pm-input" name="role" required>@foreach (\App\Models\WorkspaceMembership::INVITABLE_ROLES as $role)<option value="{{ $role }}" @selected($modalOld('role', 'mechanic_engineer') === $role)>{{ $roleLabels[$role] }}</option>@endforeach</select></label><div class="sm:col-span-2 flex justify-end"><button class="pm-race-button" type="submit">{{ $it ? 'Crea invito' : 'Create invite' }}</button></div></form>
                         </x-crud-modal>
                     @endif
                 </div>

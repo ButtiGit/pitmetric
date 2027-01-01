@@ -1,8 +1,45 @@
-import { initializeWorkspaceDrafts, prepareWorkspaceDraft, submitWorkspaceDraft } from './workspace-drafts';
+import { initializeWorkspaceDrafts, prepareWorkspaceDraft, submitWorkspaceDraft, preventOfflineDraftSubmission } from './workspace-drafts';
+import { formSignature, fieldPath, inputValue, canRestoreField, restoreField } from './workspace-form-recovery';
 
-function inputValue(input, name) {
-    return name.replace(/\[([^\]]*)\]/g, '.$1').replace(/\.$/, '').split('.')
-        .reduce((value, key) => value?.[key], input);
+function setMarker(form, name, value) {
+    let marker = form.querySelector(`input[type="hidden"][name="${name}"]`);
+    if (!marker) {
+        marker = document.createElement('input');
+        marker.type = 'hidden';
+        marker.name = name;
+        form.append(marker);
+    }
+    marker.value = value;
+}
+
+function restoreValidation(form, dialog, input, errors) {
+    const occurrences = new Map();
+    for (const [index, field] of Array.from(form.elements).entries()) {
+        if (!canRestoreField(field)) continue;
+        let value = inputValue(input, field.name);
+        if (field.name.endsWith('[]') && Array.isArray(value) && !['checkbox', 'radio', 'select-multiple'].includes(field.type)) {
+            const occurrence = occurrences.get(field.name) || 0;
+            occurrences.set(field.name, occurrence + 1);
+            value = value[occurrence];
+        }
+        restoreField(field, value);
+        const errorKey = fieldPath(field.name);
+        const messages = errors[errorKey] || Object.entries(errors).find(([key]) => key.startsWith(`${errorKey}.`))?.[1];
+        if (messages) {
+            const error = document.createElement('p');
+            error.id = `${dialog.id}-error-${index}`;
+            error.className = 'text-xs text-pm-danger';
+            error.textContent = messages.join(' ');
+            field.setAttribute('aria-invalid', 'true');
+            const descriptions = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            field.setAttribute('aria-describedby', [...new Set([...descriptions, error.id])].join(' '));
+            const label = field.closest('label');
+            if (label) label.append(error);
+            else field.after(error);
+        }
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
 }
 
 function syncVehicleOptions(form) {
@@ -43,40 +80,28 @@ function initializeWorkspaceForms() {
     for (const dialog of document.querySelectorAll('dialog[data-pm-crud-dialog]')) {
         if (dialog.dataset.pmInitialized) continue;
         dialog.dataset.pmInitialized = 'true';
-        const forms = dialog.querySelectorAll('form');
-        for (const form of forms) {
-            const marker = document.createElement('input');
-            marker.type = 'hidden';
-            marker.name = '_pm_dialog';
-            marker.value = dialog.id;
-            form.append(marker);
+        const forms = Array.from(dialog.querySelectorAll('form'));
+        const writeForms = new Map();
+        for (const [index, form] of forms.entries()) {
+            const signature = formSignature(form, index, location.href);
+            if (!signature) continue;
+            writeForms.set(signature, form);
+            setMarker(form, '_pm_dialog', dialog.id);
+            setMarker(form, '_pm_form', signature);
+            syncVehicleOptions(form);
+            form.addEventListener('change', event => {
+                if (['vehicle_id', 'configuration_version_id'].includes(event.target.name)) syncVehicleOptions(form);
+            });
+            prepareWorkspaceDraft(form);
         }
-        for (const form of forms) prepareWorkspaceDraft(form);
         const stateElement = dialog.querySelector('[data-pm-form-state]');
         if (stateElement) {
-            const { input, errors } = JSON.parse(stateElement.textContent);
-            for (const field of dialog.querySelectorAll('input[name], select[name], textarea[name]')) {
-                if (['_token', '_method', '_pm_dialog'].includes(field.name) || field.type === 'file') continue;
-                const value = inputValue(input, field.name);
-                if (['checkbox', 'radio'].includes(field.type)) {
-                    field.checked = Array.isArray(value) ? value.map(String).includes(field.value) : String(value ?? '') === field.value;
-                } else if (value !== undefined) field.value = value ?? '';
-                const errorKey = field.name.replace(/\[([^\]]+)\]/g, '.$1').replace(/\[\]$/, '');
-                const messages = errors[errorKey] || Object.entries(errors).find(([key]) => key.startsWith(`${errorKey}.`))?.[1];
-                if (messages) {
-                    const error = document.createElement('p');
-                    error.id = `${dialog.id}-error-${errorKey.replace(/[^a-z\d]/gi, '-')}`;
-                    error.className = 'text-xs text-pm-danger';
-                    error.textContent = messages.join(' ');
-                    field.setAttribute('aria-invalid', 'true');
-                    const descriptions = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
-                    field.setAttribute('aria-describedby', [...new Set([...descriptions, error.id])].join(' '));
-                    const label = field.closest('label');
-                    if (label) label.append(error);
-                    else field.after(error);
-                }
-                field.dispatchEvent(new Event('input', { bubbles: true }));
-                field.dispatchEvent(new Event('change', { bubbles: true }));
+            const { input, errors, form: signature } = JSON.parse(stateElement.textContent);
+            // Old requests had no form marker. Recover their input only when the target is unambiguous.
+            const target = signature ? writeForms.get(signature) : writeForms.size === 1 ? writeForms.values().next().value : null;
+            if (target) {
+                target.dataset.pmValidationTarget = '';
+                restoreValidation(target, dialog, input, errors);
             }
             dialog.showModal();
             const pageErrors = document.querySelectorAll('[data-pm-page-errors]');
@@ -85,12 +110,6 @@ function initializeWorkspaceForms() {
                 for (const summary of pageErrors) summary.hidden = false;
             }, { once: true });
             dialog.querySelector('[data-pm-form-errors]')?.focus();
-        }
-        for (const form of forms) {
-            syncVehicleOptions(form);
-            form.addEventListener('change', event => {
-                if (['vehicle_id', 'configuration_version_id'].includes(event.target.name)) syncVehicleOptions(form);
-            });
         }
     }
 
@@ -105,6 +124,10 @@ document.addEventListener('submit', event => {
     const form = event.target;
     if (!form.closest('[data-pm-workspace]') || event.defaultPrevented || form.method.toLowerCase() !== 'post') return;
     if (form.dataset.pmSubmitting) {
+        event.preventDefault();
+        return;
+    }
+    if (preventOfflineDraftSubmission(form)) {
         event.preventDefault();
         return;
     }

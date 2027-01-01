@@ -89,3 +89,68 @@ test('blocked browser storage never claims a draft was saved and warns before cl
     await modal.locator('[data-pm-dialog-close]').click();
     await expect(modal).toBeHidden();
 });
+
+test('offline and unconfirmed submissions preserve data without an automatic retry', async ({ page, context }, testInfo) => {
+    await login(page, testInfo);
+    const trigger = page.locator('button[aria-controls="create-vehicle"]');
+    const modal = page.locator('#create-vehicle');
+    const form = modal.locator('form[data-pm-draft]');
+    const name = `E2E recovery ${testInfo.project.name}`;
+    await trigger.click();
+    await form.locator('[name="name"]').fill(name);
+    await form.locator('[name="notes"]').fill('Recover after interruption');
+    let posts = 0;
+    await page.route('**/garage', async route => {
+        if (route.request().method() === 'POST') {
+            posts++;
+            await route.fulfill({ status: 503, contentType: 'text/plain', body: 'Temporary interruption' });
+        } else await route.continue();
+    });
+
+    await context.setOffline(true);
+    await form.locator('button[type="submit"]').click();
+    await expect(modal.locator('[data-pm-draft-state="offline"]')).toBeVisible();
+    await expect(form.locator('[name="name"]')).toHaveValue(name);
+    await expect(form).not.toHaveAttribute('aria-busy', 'true');
+    expect(posts).toBe(0);
+    await context.setOffline(false);
+
+    await form.locator('button[type="submit"]').click();
+    await expect(page.getByText('Temporary interruption')).toBeVisible();
+    expect(posts).toBe(1);
+    await page.goto('/garage');
+    await trigger.click();
+    await expect(modal.locator('[data-pm-draft-state="unconfirmed"]')).toBeVisible();
+    await expect(form.locator('[name="name"]')).toHaveValue(name);
+    await expect(form.locator('[name="notes"]')).toHaveValue('Recover after interruption');
+    expect(posts).toBe(1);
+    await page.unroute('**/garage');
+    await form.locator('button[type="submit"]').click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect.poll(async () => (await draftKeys(page)).length).toBe(0);
+});
+
+test('a rejected edit never prefills the create form or another vehicle', async ({ page }, testInfo) => {
+    await login(page, testInfo);
+    const trigger = page.locator('button[aria-controls^="edit-vehicle-"]').first();
+    const id = await trigger.getAttribute('aria-controls');
+    const modal = page.locator(`#${id}`);
+    const form = modal.locator('form[data-pm-draft]');
+    const siblings = page.locator(`dialog[id^="edit-vehicle-"]:not(#${id}) input[name="name"]`);
+    const defaults = await siblings.evaluateAll(fields => fields.map(field => field.value));
+    await trigger.click();
+    await form.locator('[name="name"]').fill('Rejected change');
+    const year = form.locator('[name="year"]');
+    await year.evaluate(element => element.removeAttribute('min'));
+    await year.fill('1800');
+    await form.locator('button[type="submit"]').click();
+    await expect(modal.locator('[data-pm-form-errors]')).toBeVisible();
+    await expect(form).toHaveAttribute('data-pm-validation-target', '');
+    await expect(form.locator('[name="name"]')).toHaveValue('Rejected change');
+    await expect(year).toHaveValue('1800');
+    await expect(page.locator('#create-vehicle input[name="name"]')).toHaveValue('');
+    expect(await siblings.evaluateAll(fields => fields.map(field => field.value))).toEqual(defaults);
+    await expect(form.locator('input[name="_method"]')).toHaveValue('PUT');
+    await expect(form.locator('input[name="_pm_dialog"]')).toHaveCount(1);
+    await modal.locator('[data-pm-dialog-close]').click();
+});

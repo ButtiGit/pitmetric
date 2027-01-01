@@ -153,11 +153,12 @@ function updateGuard() {
     guardAttached = needed;
 }
 
-function persist(state, status = 'saved', receipt = null, now = Date.now()) {
+function persist(state, status = 'saved', receipt = state.receipt, now = Date.now()) {
+    state.receipt = receipt;
     const fields = changedFields(state);
     state.dirty = fields.length > 0;
     state.saved = writeDraft(state.storage, state.key, fields, receipt, now);
-    setStatus(state, state.dirty ? (state.saved ? status : 'unavailable') : null);
+    setStatus(state, state.dirty ? (state.saved ? (receipt && status !== 'offline' ? 'unconfirmed' : status) : (receipt ? 'unconfirmed_unavailable' : 'unavailable')) : null);
     updateGuard();
 }
 
@@ -170,7 +171,7 @@ function reset(state) {
     state.restoring = false;
     state.submitted = false;
     state.partial = false;
-    persist(state);
+    persist(state, 'saved', null);
 }
 
 // Capture server defaults before workspace-forms restores validation errors.
@@ -203,8 +204,8 @@ function bindDraft(form, scope, storage) {
     discard.textContent = copy.discard;
     status.append(message, discard);
     form.before(status);
-    const validation = Boolean(dialog.querySelector('[data-pm-form-state]'));
-    const state = { form, dialog, key, storage, status, message, discard, baseline: validation ? (initialFields.get(form) || snapshot(form)) : snapshot(form), restoring: true, dirty: false, saved: false, submitted: false, partial: false };
+    const validation = form.hasAttribute('data-pm-validation-target');
+    const state = { form, dialog, key, storage, status, message, discard, baseline: validation ? (initialFields.get(form) || snapshot(form)) : snapshot(form), restoring: true, dirty: false, saved: false, submitted: false, partial: false, receipt: null };
     states.set(form, state);
     const entry = readDraft(storage, key);
     if (entry) {
@@ -239,10 +240,16 @@ function bindDraft(form, scope, storage) {
     dialog.addEventListener('close', onToggle);
     state.observer = new MutationObserver(onToggle);
     state.observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
-    persist(state, entry && !validation ? 'restored' : 'saved', null, entry?.updatedAt ?? Date.now());
+    if (state.partial && entry && !validation) {
+        // Keep the original entry if some values cannot safely be recovered yet.
+        state.receipt = entry.receipt;
+        state.saved = true;
+    } else {
+        persist(state, entry && !validation ? 'restored' : 'saved', validation ? null : entry?.receipt ?? null, entry?.updatedAt ?? Date.now());
+    }
     if (state.partial) {
         state.dirty = true;
-        setStatus(state, 'partial');
+        setStatus(state, state.receipt ? 'unconfirmed_partial' : 'partial');
         updateGuard();
     }
 }
@@ -292,10 +299,23 @@ if (typeof document !== 'undefined') {
         for (const state of states.values()) {
             if (!state.submitted) continue;
             if (state.saved && !readDraft(state.storage, state.key)) reset(state);
-            else { state.submitted = false; persist(state); }
+            else {
+                state.submitted = false;
+                persist(state);
+                if (state.dirty && !state.receipt) setStatus(state, 'unconfirmed_unavailable');
+            }
         }
         updateGuard();
     });
+}
+
+// Never navigate away on a known offline connection. The operator decides when to retry.
+export function preventOfflineDraftSubmission(form) {
+    const state = states.get(form);
+    if (!state || navigator.onLine !== false) return false;
+    persist(state, 'offline');
+    setStatus(state, state.receipt ? 'offline_unconfirmed' : state.saved ? 'offline' : 'offline_unavailable');
+    return true;
 }
 
 // Called by the existing form runtime only after it accepts the submission.
@@ -304,6 +324,7 @@ export function submitWorkspaceDraft(form) {
     if (!state) return;
     const oldMarker = state.form.querySelector('input[name="_pm_draft_receipt"]');
     oldMarker?.remove();
+    persist(state);
     if (state.dirty) {
         try {
             const receipt = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
