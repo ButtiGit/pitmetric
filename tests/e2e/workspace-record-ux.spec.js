@@ -32,6 +32,21 @@ test('setup duplication and list filters work without modifying source records',
     await expect(page.getByRole('heading', { name: copyName, exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'E2E Print Setup', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+    const presetName = 'E2E favorite ' + testInfo.project.name;
+    let presets = page.locator('[data-pm-list-presets]');
+    await presets.locator('summary').click();
+    await presets.locator('[name="preset_name"]').fill(presetName);
+    await presets.getByRole('button', { name: 'Save current filters' }).click();
+    await expect(presets.getByRole('link', { name: presetName, exact: true })).toBeVisible();
     await filters.getByRole('link', { name: 'Reset filters', exact: true }).click();
+    await presets.locator('summary').click();
+    await presets.getByRole('link', { name: presetName, exact: true }).click();
+    await expect(page.getByRole('heading', { name: copyName, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'E2E Print Setup', exact: true })).toHaveCount(0);
+    await presets.locator('summary').click();
+    page.once('dialog', dialog => dialog.accept());
+    await presets.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(presets.getByRole('link', { name: presetName, exact: true })).toHaveCount(0);
+
     await expect(page.getByRole('heading', { name: 'E2E Print Setup', exact: true })).toBeVisible();
 });

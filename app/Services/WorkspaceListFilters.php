@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Vehicle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -9,6 +10,54 @@ use InvalidArgumentException;
 
 final readonly class WorkspaceListFilters
 {
+    public const LISTS = ['garage.index', 'components.index', 'configurations.index', 'setups.index', 'sessions.index', 'events.index', 'expenses.index'];
+
+    public const VEHICLE_LISTS = ['configurations.index', 'setups.index', 'sessions.index'];
+
+    /** @param list<string> $expenseCategories */
+    public static function forList(Request $request, string $list, array $expenseCategories = []): self
+    {
+        return match ($list) {
+            'garage.index' => new self($request, Vehicle::STATUSES, [
+                'name_asc' => ['name' => 'asc'],
+                'name_desc' => ['name' => 'desc'],
+                'newest' => ['id' => 'desc'],
+                'oldest' => ['id' => 'asc'],
+            ], 'name_asc'),
+            'components.index', 'configurations.index' => new self($request, ['active', 'inactive'], [
+                'name_asc' => ['name' => 'asc'],
+                'name_desc' => ['name' => 'desc'],
+                'newest' => ['id' => 'desc'],
+                'oldest' => ['id' => 'asc'],
+            ], 'name_asc'),
+            'setups.index' => new self($request, ['active', 'inactive'], [
+                'vehicle' => ['vehicle_id' => 'asc', 'name' => 'asc'],
+                'name_asc' => ['name' => 'asc'],
+                'name_desc' => ['name' => 'desc'],
+                'newest' => ['id' => 'desc'],
+                'oldest' => ['id' => 'asc'],
+            ], 'vehicle'),
+            'events.index' => new self($request, ['planned', 'active', 'completed', 'cancelled'], [
+                'newest' => ['start_date' => 'desc', 'id' => 'desc'],
+                'oldest' => ['start_date' => 'asc'],
+                'name_asc' => ['name' => 'asc'],
+                'name_desc' => ['name' => 'desc'],
+            ], 'newest'),
+            'expenses.index' => new self($request, $expenseCategories, [
+                'newest' => ['occurred_at' => 'desc', 'id' => 'desc'],
+                'oldest' => ['occurred_at' => 'asc'],
+                'amount_desc' => ['amount_cents' => 'desc'],
+                'amount_asc' => ['amount_cents' => 'asc'],
+            ], 'newest'),
+            'sessions.index' => new self($request, ['practice', 'qualifying', 'heat', 'prefinal', 'final', 'race', 'test'], [
+                'newest' => ['started_at' => 'desc', 'id' => 'desc'],
+                'oldest' => ['started_at' => 'asc'],
+                'laps_desc' => ['completed_laps' => 'desc', 'id' => 'desc'],
+            ], 'newest'),
+            default => throw new InvalidArgumentException('Unsupported record list.'),
+        };
+    }
+
     public string $search;
 
     public string $filter;

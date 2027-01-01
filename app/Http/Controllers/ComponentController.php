@@ -40,12 +40,7 @@ class ComponentController extends Controller
 
         $workspaceContext->personal($user);
 
-        $listFilters = new WorkspaceListFilters($request, ['active', 'inactive'], [
-            'name_asc' => ['name' => 'asc'],
-            'name_desc' => ['name' => 'desc'],
-            'newest' => ['id' => 'desc'],
-            'oldest' => ['id' => 'asc'],
-        ], 'name_asc');
+        $listFilters = WorkspaceListFilters::forList($request, 'components.index');
         $query = Component::query()
             ->with(['type', 'trackers.metric', 'activeInstallation.vehicle']);
         $components = $listFilters->apply($query, ['name', 'manufacturer', 'model', 'serial_number', 'type.name'], 'status')->get();

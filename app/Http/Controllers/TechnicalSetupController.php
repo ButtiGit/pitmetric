@@ -37,13 +37,7 @@ class TechnicalSetupController extends Controller
         $workspace = $workspaceContext->personal($user);
         $relatedVehicle = $filter->resolve($request, $workspace);
 
-        $listFilters = new WorkspaceListFilters($request, ['active', 'inactive'], [
-            'vehicle' => ['vehicle_id' => 'asc', 'name' => 'asc'],
-            'name_asc' => ['name' => 'asc'],
-            'name_desc' => ['name' => 'desc'],
-            'newest' => ['id' => 'desc'],
-            'oldest' => ['id' => 'asc'],
-        ], 'vehicle');
+        $listFilters = WorkspaceListFilters::forList($request, 'setups.index');
         $setupQuery = TechnicalSetup::query()
             ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
             ->with('vehicle')

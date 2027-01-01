@@ -40,12 +40,7 @@ class VehicleController extends Controller
 
         Gate::authorize('viewAny', Vehicle::class);
 
-        $listFilters = new WorkspaceListFilters($request, Vehicle::STATUSES, [
-            'name_asc' => ['name' => 'asc'],
-            'name_desc' => ['name' => 'desc'],
-            'newest' => ['id' => 'desc'],
-            'oldest' => ['id' => 'asc'],
-        ], 'name_asc');
+        $listFilters = WorkspaceListFilters::forList($request, 'garage.index');
         $query = Vehicle::query()
             ->with([
                 'componentInstallations' => fn ($query) => $query

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Models\Vehicle;
 
 it('renders the guide center and operational next action on the dashboard', function () {
     $user = User::factory()->withDatabaseAccess()->create(['email_verified_at' => now()]);
@@ -61,4 +62,26 @@ it('ships the tour runtime in the application bundle entrypoint', function () {
         ->toContain("document.addEventListener('livewire:navigated', initializeOnboarding)")
         ->toContain('pitmetric:onboarding:')
         ->toContain("url.searchParams.set('pm-tour', 'full')");
+});
+
+it('shows workspace-specific onboarding progress and a reusable guide without giving viewers edit actions', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $viewer = User::factory()->withDatabaseAccess()->create();
+    $team = $owner->workspaces()->firstOrFail();
+    $team->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+
+    $this->actingAs($owner)->get(route('dashboard'))->assertOk()
+        ->assertSee('Get started with your workspace')
+        ->assertSee('0 of 7 steps complete')
+        ->assertSee('data-pm-resume-onboarding', false);
+
+    Vehicle::factory()->create(['workspace_id' => $team->id, 'status' => 'active']);
+    $this->get(route('dashboard'))->assertOk()->assertSee('1 of 7 steps complete')->assertSee('Install a component');
+
+    $this->actingAs($viewer)->post(route('team.switch', $team));
+    $this->get(route('dashboard'))->assertOk()->assertSee('1 of 7 steps complete')
+        ->assertSee('Review the next step')->assertDontSee('Get started with your workspace');
+
+    $this->post(route('team.switch', $viewer->workspaces()->where('workspaces.id', '!=', $team->id)->firstOrFail()));
+    $this->get(route('dashboard'))->assertOk()->assertSee('0 of 7 steps complete');
 });

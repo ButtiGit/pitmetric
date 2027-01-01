@@ -41,12 +41,7 @@ class RaceEventController extends Controller
 
         $workspace = $workspaceContext->personal($user);
 
-        $listFilters = new WorkspaceListFilters($request, ['planned', 'active', 'completed', 'cancelled'], [
-            'newest' => ['start_date' => 'desc', 'id' => 'desc'],
-            'oldest' => ['start_date' => 'asc'],
-            'name_asc' => ['name' => 'asc'],
-            'name_desc' => ['name' => 'desc'],
-        ], 'newest');
+        $listFilters = WorkspaceListFilters::forList($request, 'events.index');
         $events = $listFilters->apply(RaceEvent::query()->with('circuitLayout.circuit')->withCount(['entries', 'sessions', 'tasks']),
             ['name', 'championship', 'round_label', 'circuitLayout.circuit.name'], 'status')->get();
 

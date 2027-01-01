@@ -54,12 +54,7 @@ class ConfigurationController extends Controller
             ->orderBy('name')
             ->get();
 
-        $listFilters = new WorkspaceListFilters($request, ['active', 'inactive'], [
-            'name_asc' => ['name' => 'asc'],
-            'name_desc' => ['name' => 'desc'],
-            'newest' => ['id' => 'desc'],
-            'oldest' => ['id' => 'asc'],
-        ], 'name_asc');
+        $listFilters = WorkspaceListFilters::forList($request, 'configurations.index');
         $configurations = $listFilters->apply(Configuration::query()
             ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
             ->with([
