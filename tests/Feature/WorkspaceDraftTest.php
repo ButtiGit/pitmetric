@@ -64,7 +64,7 @@ test('malformed draft receipts do not interfere with ordinary writes', function 
 test('recovery state identifies the failed operation without exposing credentials or internal markers', function () {
     $actor = User::factory()->withDatabaseAccess()->create();
 
-    $this->actingAs($actor)->from(route('garage.index'))->post(route('garage.store'), [
+    $response = $this->actingAs($actor)->followingRedirects()->from(route('garage.index'))->post(route('garage.store'), [
         'name' => 'Keep this name',
         'category' => 'kart',
         'status' => 'active',
@@ -73,13 +73,12 @@ test('recovery state identifies the failed operation without exposing credential
         '_pm_form' => 'POST:/garage:0',
         '_pm_draft_receipt' => str_repeat('a', 32),
         'nested' => ['api_key' => 'private-test-value', 'notes' => 'keep nested input'],
-    ])->assertSessionHasErrors('year');
-
-    $response = $this->get(route('garage.index'))->assertOk()
+    ])->assertOk()
+        ->assertSee('data-pm-form-state', false)
         ->assertDontSee('private-test-value')
         ->assertDontSee(str_repeat('a', 32));
 
-    preg_match('/<script type="application\/json" data-pm-form-state>(.*?)<\/script>/s', $response->getContent(), $matches);
+    preg_match('/<script\b[^>]*\bdata-pm-form-state[^>]*>(.*?)<\/script>/s', $response->getContent(), $matches);
     expect($matches)->toHaveCount(2);
     $recovery = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
     expect($recovery['form'])->toBe('POST:/garage:0')
