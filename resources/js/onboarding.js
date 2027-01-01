@@ -159,6 +159,7 @@ const buildFullTour = (guide, copy) => {
     const sidebar = firstVisible('[data-pm-tour-sidebar]', '.pm-mobile-sidebar', '[data-pm-mobile-header]');
     const nextAction = firstVisible('[data-pm-dashboard-next]', '[data-demo-dashboard] h1');
     const workflow = firstVisible('[data-pm-dashboard-workflow]', '[data-pm-workflow-nav]');
+    const roleGuide = firstVisible('[data-pm-role-guide] > summary');
     const stats = firstVisible('[data-pm-dashboard-stats]');
     const event = firstVisible('[data-pm-dashboard-event]');
     const help = guide.querySelector('[data-pm-guide-toggle]');
@@ -168,6 +169,11 @@ const buildFullTour = (guide, copy) => {
             target: nextAction,
             title: copy.full.next_title,
             body: copy.full.next_body,
+        },
+        {
+            target: roleGuide,
+            title: copy.full.role_title,
+            body: copy.full.role_body,
         },
         {
             target: workflow,

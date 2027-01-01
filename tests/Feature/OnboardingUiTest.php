@@ -33,6 +33,7 @@ it('keeps contextual page tours available throughout the core workflow', functio
             ->assertOk()
             ->assertSee('data-pm-guide', false)
             ->assertSee('data-pm-context="'.$context.'"', false)
+            ->assertSee('data-pm-context-documentation', false)
             ->assertSee('data-pm-workflow-nav', false);
     }
 });
@@ -84,4 +85,22 @@ it('shows workspace-specific onboarding progress and a reusable guide without gi
 
     $this->post(route('team.switch', $viewer->workspaces()->where('workspaces.id', '!=', $team->id)->firstOrFail()));
     $this->get(route('dashboard'))->assertOk()->assertSee('0 of 7 steps complete');
+});
+
+test('contextual documentation is also available on trackside and organisation pages', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+
+    foreach ([
+        'tasks.index' => 'tasks',
+        'pit-mode.index' => 'pit_mode',
+        'follow-ups.index' => 'follow_ups',
+        'championships.index' => 'championships',
+        'contracts.index' => 'contracts',
+        'calendar.index' => 'calendar',
+    ] as $routeName => $context) {
+        $this->get(route($routeName))->assertOk()
+            ->assertSee('data-pm-context="'.$context.'"', false)
+            ->assertSee('data-pm-context-documentation', false);
+    }
 });

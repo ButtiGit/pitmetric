@@ -35,10 +35,12 @@
     right: 0;
     bottom: 3.5rem;
     width: min(22rem, calc(100vw - 2rem));
-    overflow: hidden;
+    max-height: calc(100dvh - 11.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid color-mix(in srgb, var(--pm-accent, #e10600) 28%, transparent);
     border-radius: 1rem;
-    background: color-mix(in srgb, #111317 96%, transparent);
+    background: var(--pm-surface, #111317);
     box-shadow: 0 24px 70px rgb(0 0 0 / 0.42);
     backdrop-filter: blur(18px);
 }
@@ -82,6 +84,7 @@
     width: 100%;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0.75rem;
     border: 1px solid var(--pm-border, #292d36);
     border-radius: 0.75rem;
@@ -103,6 +106,11 @@
 
 .pm-guide-action:active {
     transform: translateY(1px);
+}
+
+.pm-guide-action > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .pm-guide-action__hint {

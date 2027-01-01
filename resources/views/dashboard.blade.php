@@ -112,6 +112,10 @@
                 </div>
             </section>
 
+            @if ($guidedPath !== null)
+                <x-pitmetric.role-guide :path="$guidedPath" :expanded="$onboardingActive" />
+            @endif
+
             @if ($onboardingActive)
                 @include('partials.dashboard-workflow')
             @endif
