@@ -630,3 +630,54 @@ it('validates kart pressure measurements and blocks sessions from other workspac
 
     expect($session->tyreReadings()->withoutGlobalScopes()->count())->toBe(0);
 });
+
+it('duplicates only the compatible setup profile without transferring costs or snapshots', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+    $vehicle = Vehicle::factory()->create(['workspace_id' => $user->workspaces()->firstOrFail()->id, 'name' => 'Duplicate kart', 'category' => 'kart']);
+    $version = createTechnicalSetupPhysicalVersion($user, $vehicle, 'Duplication build');
+    $this->post(route('setups.store'), [
+        'vehicle_id' => $vehicle->id, 'name' => 'Original wet', 'description' => 'Wet baseline',
+        'tyre_pressure_fl' => '0.85', 'pinion_teeth' => 11, 'crown_teeth' => 44, 'operation_cost' => 30,
+    ])->assertSessionHasNoErrors();
+    $source = TechnicalSetup::query()->sole();
+    $this->post(route('sessions.store'), [
+        'configuration_version_id' => $version->id, 'technical_setup_id' => $source->id,
+        'session_type' => 'practice', 'started_at' => now()->subDay()->toDateTimeString(), 'duration_minutes' => 5,
+    ])->assertSessionHasNoErrors();
+    $snapshot = SetupSnapshot::query()->sole();
+    $this->post(route('setups.duplicate', $source), ['name' => 'Another wet', 'operation_cost' => 999, 'vehicle_id' => 999999])
+        ->assertRedirect(route('setups.index', ['vehicle_id' => $vehicle->id]));
+    $copy = TechnicalSetup::query()->where('name', 'Another wet')->sole();
+    expect($copy->id)->not->toBe($source->id)
+        ->and($copy->vehicle_id)->toBe($source->vehicle_id)
+        ->and($copy->description)->toBe($source->description)
+        ->and($copy->values)->toBe($source->values)
+        ->and($copy->created_by)->toBe($user->id)
+        ->and($copy->snapshots()->count())->toBe(0)
+        ->and($snapshot->fresh()->technical_setup_id)->toBe($source->id)
+        ->and($source->fresh()->name)->toBe('Original wet')
+        ->and(Expense::query()->count())->toBe(1);
+
+    $this->post(route('setups.duplicate', $source), ['name' => str_repeat('x', 121)])->assertSessionHasErrors('name');
+    $vehicle->update(['status' => 'inactive']);
+    $this->post(route('setups.duplicate', $source), ['name' => 'Unavailable'])->assertNotFound();
+    expect(TechnicalSetup::query()->count())->toBe(2);
+});
+
+it('restricts setup duplication to writers of the current workspace', function () {
+    $owner = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($owner);
+    $workspace = $owner->workspaces()->firstOrFail();
+    $vehicle = Vehicle::factory()->create(['workspace_id' => $workspace->id]);
+    $setup = TechnicalSetup::create(['vehicle_id' => $vehicle->id, 'name' => 'Private setup', 'status' => 'active', 'values' => [], 'created_by' => $owner->id]);
+    $outsider = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($outsider)->post(route('setups.duplicate', $setup), ['name' => 'Foreign copy'])->assertNotFound();
+
+    $viewer = User::factory()->withDatabaseAccess()->create();
+    $viewer->workspaces()->detach();
+    $workspace->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
+    $this->actingAs($viewer)->get(route('setups.index'))->assertOk()->assertDontSee('duplicate-setup-'.$setup->id);
+    $this->post(route('setups.duplicate', $setup), ['name' => 'Forbidden copy'])->assertForbidden();
+    expect(TechnicalSetup::query()->count())->toBe(1);
+});

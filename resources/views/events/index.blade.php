@@ -43,6 +43,7 @@
             <section class="grid gap-4 xl:grid-cols-[1fr_360px]">
                 <div class="space-y-3">
                     <div class="flex items-end justify-between gap-4"><div><p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'CALENDARIO OPERATIVO' : 'OPERATIONS CALENDAR' }}</p><h2 class="mt-2 text-xl font-black text-pm-text">{{ $it ? 'Weekend' : 'Weekends' }}</h2></div><p class="text-sm text-pm-muted">{{ $events->count() }} {{ $it ? 'eventi' : 'events' }}</p></div>
+                    <x-pitmetric.list-filters :filters="$listFilters" route-name="events.index" :count="$events->count()" />
                     @forelse ($events as $event)
                         @php($variant = match($event->status) {'active' => 'success', 'completed' => 'info', 'cancelled' => 'danger', default => 'warning'})
                         <a href="{{ route('events.show', $event) }}" class="pm-panel block p-5 transition hover:border-pm-border-strong sm:p-6">
@@ -52,7 +53,11 @@
                             </div>
                         </a>
                     @empty
+                        @if ($listFilters->isFiltered())
+                            <x-pitmetric.empty-state :title="__('list-filters.no_matches')" :description="__('list-filters.no_matches_help')" />
+                        @else
                         <x-pitmetric.empty-state :title="$it ? 'Nessun evento' : 'No events'" :description="$it ? 'Crea il primo weekend per trasformare sessioni, setup, lavori e costi in un unico flusso operativo.' : 'Create the first weekend to turn sessions, setups, work and costs into one operational flow.'" action-dialog="create-event" :action-label="$it ? 'Pianifica il primo weekend' : 'Plan your first weekend'" />
+                        @endif
                     @endforelse
                 </div>
 

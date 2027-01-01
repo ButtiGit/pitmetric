@@ -7,9 +7,11 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\OperationCostService;
 use App\Services\WorkspaceContext;
+use App\Services\WorkspaceListFilters;
 use App\Services\WorkspaceVehicleFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -35,16 +37,26 @@ class TechnicalSetupController extends Controller
         $workspace = $workspaceContext->personal($user);
         $relatedVehicle = $filter->resolve($request, $workspace);
 
+        $listFilters = new WorkspaceListFilters($request, ['active', 'inactive'], [
+            'vehicle' => ['vehicle_id' => 'asc', 'name' => 'asc'],
+            'name_asc' => ['name' => 'asc'],
+            'name_desc' => ['name' => 'desc'],
+            'newest' => ['id' => 'desc'],
+            'oldest' => ['id' => 'asc'],
+        ], 'vehicle');
+        $setupQuery = TechnicalSetup::query()
+            ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
+            ->with('vehicle')
+            ->withCount('snapshots');
+        $setups = $listFilters->apply(clone $setupQuery, ['name', 'description', 'vehicle.name'], 'status')->get();
+
         return view('setups.index', [
             'relatedVehicle' => $relatedVehicle,
             'vehicles' => Vehicle::query()->where('status', 'active')->when($relatedVehicle?->id, fn ($query, $id) => $query->whereKey($id))->orderBy('name')->get(),
-            'setups' => TechnicalSetup::query()
-                ->when($relatedVehicle?->id, fn ($query, $id) => $query->where('vehicle_id', $id))
-                ->with('vehicle')
-                ->withCount('snapshots')
-                ->orderBy('vehicle_id')
-                ->orderBy('name')
-                ->get(),
+            'setups' => $setups,
+            'comparisonProfiles' => $listFilters->isFiltered() ? $setupQuery->orderBy('vehicle_id')->orderBy('name')->get() : $setups,
+            'filterVehicles' => Vehicle::query()->orderBy('name')->get(['id', 'name']),
+            'listFilters' => $listFilters,
         ]);
     }
 
@@ -123,6 +135,32 @@ class TechnicalSetupController extends Controller
         });
 
         return to_route('setups.index')->with('status', __('Technical setup updated. Existing session snapshots were not changed.'));
+    }
+
+    public function duplicate(Request $request, TechnicalSetup $technicalSetup): RedirectResponse
+    {
+        Gate::authorize('update', $technicalSetup);
+        Gate::authorize('create', TechnicalSetup::class);
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+        $validated = $request->validate(['name' => ['required', 'string', 'max:120']]);
+
+        $copy = DB::transaction(function () use ($technicalSetup, $validated, $user): TechnicalSetup {
+            $source = TechnicalSetup::query()->whereKey($technicalSetup->getKey())->where('status', 'active')->lockForUpdate()->firstOrFail();
+            Vehicle::query()->whereKey($source->vehicle_id)
+                ->where('workspace_id', $source->workspace_id)->where('status', 'active')->lockForUpdate()->firstOrFail();
+
+            return TechnicalSetup::create([
+                'vehicle_id' => $source->vehicle_id,
+                'name' => $validated['name'],
+                'description' => $source->description,
+                'values' => Arr::only((array) $source->values, array_keys(TechnicalSetup::FIELD_DEFINITIONS)),
+                'status' => 'active',
+                'created_by' => $user->getKey(),
+            ]);
+        });
+
+        return to_route('setups.index', ['vehicle_id' => $copy->vehicle_id])->with('status', __('record-duplicate.setup_created'));
     }
 
     public function destroy(TechnicalSetup $technicalSetup): RedirectResponse

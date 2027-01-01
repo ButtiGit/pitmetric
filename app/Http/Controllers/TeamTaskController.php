@@ -50,6 +50,16 @@ class TeamTaskController extends Controller
         return to_route('tasks.index', ['event_id' => $event->getKey(), 'bucket' => 'todo'])->with('status', __('tasks.created_notice'));
     }
 
+    public function duplicate(Request $request, EventTask $eventTask, EventTaskService $service): RedirectResponse
+    {
+        Gate::authorize('update', $eventTask);
+        Gate::authorize('create', EventTask::class);
+        $validated = $request->validate(['title' => ['required', 'string', 'max:160']]);
+        $copy = $service->duplicate($eventTask, $this->user($request), $validated['title']);
+
+        return to_route('tasks.index', ['event_id' => $copy->event_id, 'bucket' => 'todo'])->with('status', __('record-duplicate.task_created'));
+    }
+
     public function update(Request $request, EventTask $eventTask, EventTaskService $service): RedirectResponse
     {
         Gate::authorize('update', $eventTask);

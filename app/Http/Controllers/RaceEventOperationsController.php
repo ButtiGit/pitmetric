@@ -182,6 +182,16 @@ class RaceEventOperationsController extends Controller
         return to_route('events.show', $raceEvent)->with('status', __('Event task added.'));
     }
 
+    public function duplicateTask(Request $request, EventTask $eventTask, EventTaskService $taskService): RedirectResponse
+    {
+        Gate::authorize('update', $eventTask);
+        Gate::authorize('create', EventTask::class);
+        $validated = $request->validate(['title' => ['required', 'string', 'max:160']]);
+        $copy = $taskService->duplicate($eventTask, $this->user($request), $validated['title']);
+
+        return to_route('events.show', $copy->event_id)->with('status', __('record-duplicate.task_created'));
+    }
+
     public function updateTask(Request $request, EventTask $eventTask, EventTaskService $taskService): RedirectResponse
     {
         Gate::authorize('update', $eventTask);

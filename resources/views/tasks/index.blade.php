@@ -56,6 +56,9 @@
                                 @foreach ($task->status === 'done' ? ['todo' => 'reopen'] : ($task->status === 'todo' ? ['in_progress' => 'start', 'done' => 'complete'] : ['done' => 'complete']) as $target => $label)
                                     <form method="POST" action="{{ route('tasks.status', $task) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="{{ $target }}"><input type="hidden" name="expected_status" value="{{ $task->status }}"><button class="{{ $target === 'done' ? 'pm-race-button' : 'pm-ghost-button' }}" type="submit">{{ __('tasks.'.$label) }}</button></form>
                                 @endforeach
+                                @if (! $task->raceEvent->trashed() && in_array($task->raceEvent->status, ['planned', 'active'], true))
+                                    <x-pitmetric.record-duplicate :id="'duplicate-team-task-'.$task->id" :action="route('tasks.duplicate', $task)" :source-name="$task->title" :description="__('record-duplicate.task_help')" field="title" :max-length="160" />
+                                @endif
                                 <x-crud-modal :id="'edit-team-task-'.$task->id" :title="__('tasks.edit')" :trigger="__('tasks.edit')" trigger-class="pm-ghost-button">
                                     <form data-pm-draft method="POST" action="{{ route('tasks.update', $task) }}">@csrf @method('PUT')<input type="hidden" name="_pm_dialog" value="edit-team-task-{{ $task->id }}"><x-pitmetric.event-task-fields :events="$events" :entries="$entries" :members="$members" :task="$task" /></form>
                                 </x-crud-modal>

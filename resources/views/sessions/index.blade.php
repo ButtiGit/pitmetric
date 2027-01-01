@@ -13,7 +13,10 @@
         $selectedLayout = $defaults['circuit_layout_id'];
         $selectedType = $defaults['session_type'];
         $weatherTab = $weatherReady && (request()->query('tab') === 'weather' || (request()->query('tab') !== 'data' && request()->filled('weather_session')));
-        $pageQuery = $sessions->currentPage() > 1 ? ['page' => $sessions->currentPage()] : [];
+        $pageQuery = $listFilters->queryParameters();
+        if ($sessions->currentPage() > 1) {
+            $pageQuery['page'] = $sessions->currentPage();
+        }
         if ($relatedVehicle) {
             $pageQuery['vehicle_id'] = $relatedVehicle->id;
         }
@@ -56,6 +59,7 @@
             @if ($errors->any())<x-pitmetric.feedback variant="danger" :title="__('workflow.validation_failed')" data-pm-page-errors><ul class="mt-1 list-disc space-y-1 ps-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></x-pitmetric.feedback>@endif
 
             <x-pitmetric.related-vehicle-filter :vehicle="$relatedVehicle" route-name="sessions.index" />
+            <x-pitmetric.list-filters :filters="$listFilters" route-name="sessions.index" filter-label="session_type" :vehicles="$filterVehicles" :selected-vehicle="$relatedVehicle" :count="$sessions->total()" />
 
             @if ($weatherReady)
                 <nav data-pm-session-tabs aria-label="{{ $it ? 'Sezioni sessioni' : 'Session sections' }}" class="grid grid-cols-2 gap-2 rounded-2xl border border-pm-border bg-pm-surface p-2">
@@ -210,7 +214,11 @@
                         @endif
                     </article>
                 @empty
+                    @if ($listFilters->isFiltered())
+                        <x-pitmetric.empty-state :title="__('list-filters.no_matches')" :description="__('list-filters.no_matches_help')" />
+                    @else
                     <x-pitmetric.empty-state :title="$it ? 'Nessuna sessione' : 'No sessions'" :description="$it ? 'Crea una configurazione, prepara un setup tecnico e registra la prima sessione. PitMetric collegherà automaticamente componenti, setup, utilizzo, manutenzione e costi.' : 'Create a configuration, prepare a technical setup and record the first session. PitMetric will automatically connect components, setup, usage, maintenance and costs.'" />
+                    @endif
                 @endforelse
             </section>
             @endif

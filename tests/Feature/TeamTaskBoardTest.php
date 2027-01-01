@@ -6,6 +6,7 @@ use App\Models\ConfigurationVersion;
 use App\Models\Driver;
 use App\Models\EventEntry;
 use App\Models\EventTask;
+use App\Models\Expense;
 use App\Models\RaceEvent;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -122,12 +123,16 @@ test('the board never exposes another workspace and read only members cannot cha
     $this->get(route('tasks.index'))->assertOk()->assertDontSee('Foreign secret');
     $this->get(route('tasks.index', ['event_id' => $foreign->event_id]))->assertNotFound();
     $this->patch(route('tasks.status', $foreign), ['status' => 'done', 'expected_status' => 'todo'])->assertNotFound();
+    $this->post(route('tasks.duplicate', $foreign), ['title' => 'Foreign copy'])->assertNotFound();
+    $this->post(route('events.tasks.duplicate', $foreign), ['title' => 'Foreign copy'])->assertNotFound();
     $viewer = User::factory()->withDatabaseAccess()->create();
     $viewer->workspaces()->detach();
     $owner->workspaces()->firstOrFail()->users()->attach($viewer, ['role' => 'viewer', 'status' => 'active', 'joined_at' => now()]);
     $this->actingAs($viewer)->get(route('tasks.index'))->assertOk()->assertDontSee('create-team-task')->assertDontSee('edit-team-task-'.$own->id);
     $this->patch(route('tasks.status', $own), ['status' => 'done', 'expected_status' => 'todo'])->assertForbidden();
     $this->put(route('tasks.update', $own), ['title' => 'No', 'priority' => 'normal'])->assertForbidden();
+    $this->post(route('tasks.duplicate', $own), ['title' => 'No'])->assertForbidden();
+    $this->post(route('events.tasks.duplicate', $own), ['title' => 'No'])->assertForbidden();
     $this->post(route('tasks.store'), ['event_id' => $own->event_id, 'title' => 'No', 'priority' => 'normal'])->assertForbidden();
 });
 
@@ -156,4 +161,31 @@ test('portable backups do not attach source team identities to restored tasks', 
     $restored = EventTask::withoutGlobalScopes()->where('workspace_id', $target->id)->sole();
     expect($restored->assigned_to)->toBeNull()->and($restored->completed_by)->toBeNull()
         ->and($restored->completed_at)->not->toBeNull();
+});
+
+test('duplicating an event task creates independent open work without history, costs or assignment', function () {
+    $user = User::factory()->withDatabaseAccess()->create();
+    $this->actingAs($user);
+    $event = teamTaskEvent($user);
+    $source = teamTask($event, ['description' => 'Check the chain', 'priority' => 'high', 'due_at' => now()->addHour(), 'assigned_to' => $user->id]);
+    $this->patch(route('events.tasks.update', $source), ['status' => 'done', 'operation_cost' => 12])->assertRedirect();
+    $source->refresh();
+
+    foreach (['tasks.duplicate' => 'Board copy', 'events.tasks.duplicate' => 'Weekend copy'] as $routeName => $title) {
+        $this->post(route($routeName, $source), ['title' => $title, 'status' => 'done', 'assigned_to' => $user->id, 'event_id' => 999999, 'operation_cost' => 999])->assertRedirect();
+        $copy = EventTask::query()->where('title', $title)->sole();
+        expect($copy->event_id)->toBe($source->event_id)
+            ->and($copy->description)->toBe('Check the chain')
+            ->and($copy->priority)->toBe('high')
+            ->and($copy->status)->toBe('todo')
+            ->and($copy->due_at)->toBeNull()
+            ->and($copy->event_entry_id)->toBeNull()
+            ->and($copy->assigned_to)->toBeNull()
+            ->and($copy->completed_at)->toBeNull()
+            ->and($copy->completed_by)->toBeNull();
+    }
+    expect($source->fresh()->status)->toBe('done')->and(Expense::query()->count())->toBe(1);
+    $event->update(['status' => 'completed']);
+    $this->post(route('tasks.duplicate', $source), ['title' => 'Closed copy'])->assertNotFound();
+    expect(EventTask::query()->count())->toBe(3);
 });

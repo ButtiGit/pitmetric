@@ -34,6 +34,23 @@ class EventTaskService
         ]);
     }
 
+    public function duplicate(EventTask $source, User $user, string $title): EventTask
+    {
+        return DB::transaction(function () use ($source, $user, $title): EventTask {
+            $task = EventTask::query()->whereKey($source->getKey())->lockForUpdate()->firstOrFail();
+            $event = RaceEvent::query()->whereKey($task->event_id)
+                ->where('workspace_id', $task->workspace_id)
+                ->whereIn('status', ['planned', 'active'])
+                ->lockForUpdate()->firstOrFail();
+
+            return $this->create($event, $user, [
+                'title' => $title,
+                'description' => $task->description,
+                'priority' => $task->priority,
+            ]);
+        });
+    }
+
     /** @param array<string, mixed> $validated */
     public function updateStatus(EventTask $eventTask, User $user, array $validated): void
     {
