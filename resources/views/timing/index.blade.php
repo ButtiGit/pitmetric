@@ -1,5 +1,7 @@
 <x-layouts::app :title="app()->getLocale() === 'it' ? 'Tempi' : 'Timing'">
-    @php($modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-timing-lap' ? old($key, $default) : $default)
+    @php
+        $modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-timing-lap' ? old($key, $default) : $default;
+    @endphp
     @php
         $it = app()->getLocale() === 'it';
         $formatMs = static function (?int $milliseconds): string {

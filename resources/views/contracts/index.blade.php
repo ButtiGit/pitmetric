@@ -1,5 +1,7 @@
 <x-layouts::app :title="__('contracts.title')">
-    @php($modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-contract' ? old($key, $default) : $default)
+    @php
+        $modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-contract' ? old($key, $default) : $default;
+    @endphp
     <div class="pitmetric-app pm-mobile-page-with-dock min-h-full bg-pm-page p-4 sm:p-6"><div class="mx-auto max-w-6xl space-y-5">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <x-pitmetric.page-header :title="__('contracts.title')" :description="__('contracts.subtitle')" />

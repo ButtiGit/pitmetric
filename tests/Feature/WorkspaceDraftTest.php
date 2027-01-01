@@ -75,10 +75,15 @@ test('recovery state identifies the failed operation without exposing credential
         'nested' => ['api_key' => 'private-test-value', 'notes' => 'keep nested input'],
     ])->assertSessionHasErrors('year');
 
-    $this->get(route('garage.index'))->assertOk()
-        ->assertSee('POST:/garage:0')
-        ->assertSee('Keep this name')
-        ->assertSee('keep nested input')
+    $response = $this->get(route('garage.index'))->assertOk()
         ->assertDontSee('private-test-value')
         ->assertDontSee(str_repeat('a', 32));
+
+    preg_match('/<script type="application\/json" data-pm-form-state>(.*?)<\/script>/s', $response->getContent(), $matches);
+    expect($matches)->toHaveCount(2);
+    $recovery = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
+    expect($recovery['form'])->toBe('POST:/garage:0')
+        ->and($recovery['input']['name'])->toBe('Keep this name')
+        ->and($recovery['input']['nested'])->toBe(['notes' => 'keep nested input'])
+        ->and($recovery['input'])->not->toHaveKeys(['_pm_form', '_pm_dialog', '_pm_draft_receipt']);
 });

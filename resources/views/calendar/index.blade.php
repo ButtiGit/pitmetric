@@ -1,5 +1,7 @@
 <x-layouts::app title="Calendario | PitMetric">
-    @php($modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-calendar-entry' ? old($key, $default) : $default)
+    @php
+        $modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-calendar-entry' ? old($key, $default) : $default;
+    @endphp
     @php
         $it = app()->getLocale() === 'it';
         $defaultStart = $selectedDay
