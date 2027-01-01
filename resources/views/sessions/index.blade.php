@@ -13,7 +13,10 @@
         $selectedLayout = $defaults['circuit_layout_id'];
         $selectedType = $defaults['session_type'];
         $weatherTab = $weatherReady && (request()->query('tab') === 'weather' || (request()->query('tab') !== 'data' && request()->filled('weather_session')));
-        $pageQuery = $sessions->currentPage() > 1 ? ['page' => $sessions->currentPage()] : [];
+        $pageQuery = $listFilters->queryParameters();
+        if ($sessions->currentPage() > 1) {
+            $pageQuery['page'] = $sessions->currentPage();
+        }
         if ($relatedVehicle) {
             $pageQuery['vehicle_id'] = $relatedVehicle->id;
         }
