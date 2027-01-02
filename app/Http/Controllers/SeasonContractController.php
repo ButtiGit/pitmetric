@@ -58,11 +58,13 @@ class SeasonContractController extends Controller
         $data = $request->validate(['driver_id' => ['required', 'integer', 'min:1'], 'vehicle_id' => ['required', 'integer', 'min:1'],
             'championship_id' => ['nullable', 'integer', 'min:1'], 'season' => ['required', 'string', 'max:40'],
             'starts_on' => ['required', 'date_format:Y-m-d'], 'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
-            'initial_races' => ['required', 'integer', 'min:1', 'max:10000'], 'notes' => ['nullable', 'string', 'max:2000']]);
+            'initial_races' => ['required', 'integer', 'min:1', 'max:10000'], 'notes' => ['nullable', 'string', 'max:2000'], 'from_cockpit' => ['nullable', 'boolean']]);
         $user = $this->user($request);
         $contract = $contracts->create($context->personal($user), $user, $data);
 
-        return to_route('contracts.show', $contract)->with('status', __('contracts.saved'));
+        return $request->boolean('from_cockpit')
+            ? to_route('drivers.cockpit', ['driver_id' => $contract->driver_id, 'contract_id' => $contract->id])->with('status', __('contracts.saved'))
+            : to_route('contracts.show', $contract)->with('status', __('contracts.saved'));
     }
 
     public function update(Request $request, SeasonContract $seasonContract, SeasonContractService $contracts): RedirectResponse

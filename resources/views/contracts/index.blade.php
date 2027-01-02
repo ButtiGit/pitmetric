@@ -1,23 +1,11 @@
 <x-layouts::app :title="__('contracts.title')">
-    @php
-        $modalOld = static fn (string $key, mixed $default = null): mixed => old('_pm_dialog') === 'create-contract' ? old($key, $default) : $default;
-    @endphp
     <div class="pitmetric-app pm-mobile-page-with-dock min-h-full bg-pm-page p-4 sm:p-6"><div class="mx-auto max-w-6xl space-y-5">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <x-pitmetric.page-header :title="__('contracts.title')" :description="__('contracts.subtitle')" />
+            <a class="pm-ghost-button" href="{{ route('drivers.cockpit', array_filter(['driver_id' => $filters['driver_id'] ?? null])) }}" wire:navigate>{{ __('driver-cockpit.open_cockpit') }}</a>
             @can('create', \App\Models\SeasonContract::class)
                 <x-crud-modal id="create-contract" :title="__('contracts.new')" :trigger="__('contracts.new')">
-                    <form action="{{ route('contracts.store') }}" method="POST" class="grid gap-4 sm:grid-cols-2">@csrf
-                        <label class="grid gap-2"><span class="pm-label">{{ __('prints.driver') }}</span><select name="driver_id" class="pm-input" required><option value="">{{ __('contracts.choose') }}</option>@foreach ($drivers->whereNull('deleted_at')->where('status', 'active') as $driver)<option value="{{ $driver->id }}" @selected((string) $modalOld('driver_id') === (string) $driver->id)>{{ $driver->display_name }}</option>@endforeach</select></label>
-                        <label class="grid gap-2"><span class="pm-label">{{ __('contracts.primary') }}</span><select name="vehicle_id" class="pm-input" required><option value="">{{ __('contracts.choose') }}</option>@foreach ($vehicles->whereNull('deleted_at')->where('status', 'active') as $vehicle)<option value="{{ $vehicle->id }}" @selected((string) $modalOld('vehicle_id') === (string) $vehicle->id)>{{ $vehicle->name }}</option>@endforeach</select></label>
-                        <label class="grid gap-2"><span class="pm-label">{{ __('contracts.season') }}</span><input name="season" class="pm-input" value="{{ $modalOld('season', now()->format('Y')) }}" maxlength="40" required></label>
-                        <label class="grid gap-2"><span class="pm-label">{{ __('contracts.initial') }}</span><input name="initial_races" class="pm-input" type="number" min="1" max="10000" value="{{ $modalOld('initial_races', 5) }}" required></label>
-                        <label class="grid gap-2"><span class="pm-label">{{ __('contracts.start') }}</span><input name="starts_on" type="date" class="pm-input" value="{{ $modalOld('starts_on', now()->startOfYear()->toDateString()) }}" required></label>
-                        <label class="grid gap-2"><span class="pm-label">{{ __('contracts.end') }}</span><input name="ends_on" type="date" class="pm-input" value="{{ $modalOld('ends_on', now()->endOfYear()->toDateString()) }}" required></label>
-                        <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ __('championship.title') }}</span><select class="pm-input" name="championship_id"><option value="">{{ __('contracts.no_championship') }}</option>@foreach ($championships as $championship)<option value="{{ $championship->id }}" @selected((string) $modalOld('championship_id') === (string) $championship->id)>{{ $championship->name }} · {{ $championship->season }}</option>@endforeach</select></label>
-                        <label class="grid gap-2 sm:col-span-2"><span class="pm-label">{{ __('prints.notes') }}</span><textarea name="notes" class="pm-input" maxlength="2000">{{ $modalOld('notes') }}</textarea></label>
-                        <button class="pm-race-button sm:col-span-2" type="submit">{{ __('Save') }}</button>
-                    </form>
+                    <x-contracts.create-form :$drivers :$vehicles :$championships />
                 </x-crud-modal>
             @endcan
         </div>

@@ -42,6 +42,7 @@ final class WorkspaceNavigation
             ]),
             $this->section('organisation', __('demo.nav.organisation'), 'folder', [
                 $this->item('calendar.index', __('demo.nav.calendar'), 'calendar-days', $operational),
+                $this->item('drivers.cockpit', __('driver-cockpit.title'), 'users', $operational && $this->context->isContractsReady() && $this->context->isChampionshipsReady() && $user->can('team-view')),
                 $this->item('contracts.index', __('contracts.title'), 'document-text', $operational && $this->context->isContractsReady()),
                 $this->item('expenses.index', __('demo.nav.expenses'), 'banknotes'),
                 $this->item('team.index', __('demo.nav.team'), 'users', $manage),

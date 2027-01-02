@@ -10,6 +10,7 @@ use App\Models\EventTask;
 use App\Models\Expense;
 use App\Models\RaceEvent;
 use App\Models\User;
+use App\Services\DriverRegistrationService;
 use App\Services\EventEntryService;
 use App\Services\EventNoteService;
 use App\Services\EventScheduleService;
@@ -22,20 +23,24 @@ use Illuminate\Support\Facades\Gate;
 
 class RaceEventOperationsController extends Controller
 {
-    public function storeDriver(Request $request, WorkspaceContext $workspaceContext): RedirectResponse
+    public function storeDriver(Request $request, WorkspaceContext $workspaceContext, DriverRegistrationService $drivers): RedirectResponse
     {
         $user = $this->user($request);
-        $workspaceContext->personal($user);
+        Gate::authorize('create', Driver::class);
+        $workspace = $workspaceContext->personal($user);
         $validated = $request->validate([
             'display_name' => ['required', 'string', 'max:120'],
             'racing_number' => ['nullable', 'string', 'max:20'],
             'licence_reference' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'from_cockpit' => ['nullable', 'boolean'],
         ]);
 
-        Driver::create([...$validated, 'status' => 'active']);
+        $driver = $drivers->create($workspace, $validated);
 
-        return to_route('events.index')->with('status', __('Driver added.'));
+        return $request->boolean('from_cockpit')
+            ? to_route('drivers.cockpit', ['driver_id' => $driver->id])->with('status', __('Driver added.'))
+            : to_route('events.index')->with('status', __('Driver added.'));
     }
 
     public function updateDriver(Request $request, Driver $driver): RedirectResponse
