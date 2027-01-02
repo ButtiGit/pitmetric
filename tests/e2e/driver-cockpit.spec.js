@@ -45,7 +45,7 @@ test('driver cockpit connects a real contract and creates a new driver and agree
     const availability = createContract.locator('[data-pm-availability-status]');
     await createContract.locator('input[name="starts_on"]').fill('2026-01-01');
     await createContract.locator('input[name="ends_on"]').fill('2026-12-31');
-    await expect(createContract.locator('option').filter({ hasText: 'E2E Contract Kart · Unavailable in this period' })).toBeDisabled();
+    await expect(createContract.locator('option').filter({ hasText: 'E2E Contract Kart · Unavailable in this period' })).toHaveJSProperty('disabled', true);
     await createContract.locator('input[name="season"]').fill(`Cockpit ${year}`);
     await createContract.locator('input[name="initial_races"]').fill('4');
     await createContract.locator('input[name="starts_on"]').fill(`${year}-01-01`);
