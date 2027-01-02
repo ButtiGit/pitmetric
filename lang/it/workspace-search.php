@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'shortcuts' => [
+        'title' => 'Scorciatoie da tastiera',
+        'hint' => 'Usale fuori da campi e finestre di dialogo. Aprono solo le pagine disponibili al tuo account.',
+    ],
     'title' => 'Cerca in PitMetric',
     'placeholder' => 'Cerca pagine, mezzi, sessioni…',
     'close' => 'Chiudi ricerca',

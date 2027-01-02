@@ -15,6 +15,29 @@ test('workspace command palette searches and opens an exact record on desktop an
     await expect(tour).toBeVisible();
     await tour.locator('[data-pm-tour-skip]').click();
     await expect(tour).toBeHidden();
+    if (!mobile) {
+        const customize = page.locator('[data-pm-desktop-customize]');
+        const preferences = page.locator('[data-pm-desktop-dashboard-settings]');
+        await customize.click();
+        await expect(preferences).toBeVisible();
+        await preferences.locator('[data-pm-desktop-section-toggle="stats"]').uncheck();
+        await expect(page.locator('[data-pm-dashboard-stats]')).toBeHidden();
+        await preferences.locator('[data-pm-desktop-section-row="areas"] [data-pm-desktop-move="up"]').click();
+        await expect(preferences.locator('[data-pm-desktop-section-row]').nth(1)).toHaveAttribute('data-pm-desktop-section-row', 'areas');
+        await preferences.locator('[data-pm-desktop-widget-toggle="monthly-expense"]').uncheck();
+        await expect(page.locator('[data-pm-dashboard-widget="monthly-expense"]')).toBeHidden();
+        await preferences.locator('[data-pm-desktop-preferences-close]').last().click();
+        await page.reload();
+        await expect(page.locator('[data-pm-dashboard-stats]')).toBeHidden();
+        await expect(page.locator('[data-pm-dashboard-next]')).toBeVisible();
+        await customize.click();
+        await expect(preferences.locator('[data-pm-desktop-section-toggle="stats"]')).not.toBeChecked();
+        await expect(preferences.locator('[data-pm-desktop-section-row]').nth(1)).toHaveAttribute('data-pm-desktop-section-row', 'areas');
+        await preferences.locator('[data-pm-desktop-preferences-reset]').click();
+        await preferences.locator('[data-pm-desktop-preferences-close]').last().click();
+        await expect(page.locator('[data-pm-dashboard-stats]')).toBeVisible();
+    }
+
     const dialog = page.locator('[data-pm-command-palette]');
     const input = dialog.locator('[data-pm-command-input]');
     const open = async () => {
@@ -48,5 +71,16 @@ test('workspace command palette searches and opens an exact record on desktop an
     await expect(page).toHaveURL(/\/garage#vehicle-\d+$/);
     await expect(page.locator(href.slice(href.indexOf('#')))).toBeVisible();
     await expect(dialog).toBeHidden();
+    if (!mobile) {
+        await page.keyboard.press('Alt+Shift+S');
+        await expect(page).toHaveURL(/\/sessions(?:\?|$)/);
+        await page.keyboard.press('Alt+Shift+D');
+        await expect(page).toHaveURL(/\/dashboard(?:\?|$)/);
+        await page.keyboard.press('Control+k');
+        await expect(input).toBeVisible();
+        await input.press('Alt+Shift+G');
+        await expect(page).toHaveURL(/\/dashboard(?:\?|$)/);
+        await input.press('Escape');
+    }
     expect(errors).toEqual([]);
 });

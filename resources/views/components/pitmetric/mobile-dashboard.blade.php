@@ -1,10 +1,12 @@
+@props(['scope' => 'demo'])
+
 @if (request()->routeIs('dashboard'))
     @php
         $it = app()->getLocale() === 'it';
         $canManage = auth()->user()->hasManagerAccess() || auth()->user()->can('manage-updates');
     @endphp
 
-    <section class="pm-mobile-cockpit lg:hidden" data-pm-mobile-cockpit data-user="{{ auth()->id() }}">
+    <section class="pm-mobile-cockpit lg:hidden" data-pm-mobile-cockpit data-user="{{ auth()->id() }}" data-pm-dashboard-scope="{{ $scope }}">
         <div class="pm-mobile-cockpit-hero">
             <div class="min-w-0">
                 <p class="pm-mobile-cockpit-eyebrow">{{ $it ? 'IL TUO COCKPIT' : 'YOUR COCKPIT' }}</p>

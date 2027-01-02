@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'shortcuts' => [
+        'title' => 'Keyboard shortcuts',
+        'hint' => 'Use these outside inputs and dialogs. Shortcuts open only pages available to your account.',
+    ],
     'title' => 'Search PitMetric',
     'placeholder' => 'Search pages, vehicles, sessions…',
     'close' => 'Close search',

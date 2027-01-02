@@ -1,4 +1,4 @@
-<x-layouts::app :title="__('Dashboard')">
+<x-layouts::app :title="__('Dashboard')" :dashboard-scope="$dashboardScope">
     @php
         $it = app()->getLocale() === 'it';
         $nextUrl = route('events.index');
@@ -76,7 +76,7 @@
         }
     @endphp
 
-    <div class="pitmetric-app min-h-full w-full bg-pm-page px-3 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-7" data-demo-dashboard data-user="{{ auth()->id() }}" data-pm-mobile-dashboard data-pm-page-content>
+    <div class="pitmetric-app min-h-full w-full bg-pm-page px-3 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-7" data-demo-dashboard data-user="{{ auth()->id() }}" data-pm-mobile-dashboard data-pm-dashboard-scope="{{ $dashboardScope }}" data-pm-page-content>
         <div class="mx-auto w-full max-w-[1360px] space-y-4 sm:space-y-5">
             @if ($databaseAccessEnabled && ! $domainReady)
                 <section class="pm-panel border-pm-warning/30 bg-pm-warning-subtle p-4 sm:p-5" role="status">
@@ -108,7 +108,13 @@
                             {{ $databaseAccessEnabled ? ($domainReady ? $nextCopy : ($it ? 'Il tuo account usa il database persistente PitMetric. Completa il deploy prima di continuare.' : 'Your account uses the persistent PitMetric database. Complete the deployment before continuing.')) : $nextCopy }}
                         </p>
                     </div>
-                    <a href="{{ $nextUrl }}" class="pm-race-button w-full shrink-0 sm:w-auto" data-pm-primary-action>{{ $nextLabel }}</a>
+                    <div class="flex shrink-0 flex-wrap items-center gap-2">
+                        <a href="{{ $nextUrl }}" class="pm-race-button w-full sm:w-auto" data-pm-primary-action>{{ $nextLabel }}</a>
+                        <button type="button" class="pm-ghost-button w-full sm:w-auto whitespace-nowrap" data-pm-desktop-customize aria-haspopup="dialog" aria-controls="pm-desktop-dashboard-settings" hidden>
+                            <flux:icon.adjustments-horizontal class="size-4 shrink-0" />
+                            {{ __('dashboard.preferences.title') }}
+                        </button>
+                    </div>
                 </div>
             </section>
 
@@ -120,7 +126,7 @@
                 @include('partials.dashboard-workflow')
             @endif
 
-            <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-pm-dashboard-stats>
+            <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-pm-dashboard-stats data-pm-customizable-section="stats">
                 <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ __('workflow.garage') }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="vehicles" @endif>{{ $vehicleCount }}</p></article>
                 <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ __('demo.nav.configurations') }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="configurations" @endif>{{ $configurationCount }}</p></article>
                 <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ __('demo.nav.sessions') }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="sessions" @endif>{{ $sessionCount }}</p></article>
@@ -128,7 +134,7 @@
             </section>
 
             @if ($databaseAccessEnabled && $eventsReady)
-                <section class="pm-panel overflow-hidden" data-pm-dashboard-event>
+                <section class="pm-panel overflow-hidden" data-pm-dashboard-event data-pm-customizable-section="event">
                     @if ($focusEvent)
                         <div class="grid gap-5 p-5 sm:p-6 xl:grid-cols-[1fr_auto] xl:items-center">
                             <div class="min-w-0">
@@ -176,7 +182,7 @@
                 @endunless
             @endif
 
-            <section aria-label="{{ $it ? 'Aree di lavoro' : 'Work areas' }}" data-pm-dashboard-areas>
+            <section aria-label="{{ $it ? 'Aree di lavoro' : 'Work areas' }}" data-pm-dashboard-areas data-pm-customizable-section="areas">
                 <h2 class="mb-3 text-lg font-bold text-pm-text">{{ $it ? 'Aree di lavoro' : 'Work areas' }}</h2>
                 <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4" data-pm-dashboard-links>
                     @foreach ([
@@ -209,4 +215,5 @@
             </section>
         </div>
     </div>
+    <x-pitmetric.dashboard-preferences :events-ready="$databaseAccessEnabled && $eventsReady" :domain-ready="$databaseAccessEnabled && $domainReady" />
 </x-layouts::app>

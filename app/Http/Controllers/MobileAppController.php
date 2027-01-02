@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Concerns\ProfileValidationRules;
 use App\Models\ConfigurationVersion;
 use App\Models\Driver;
 use App\Models\EventEntry;
@@ -44,6 +45,8 @@ use Throwable;
 
 class MobileAppController extends Controller
 {
+    use ProfileValidationRules;
+
     public function __construct(
         private readonly WorkspaceContext $workspaceContext,
         private readonly RecordSessionService $recordSessionService,
@@ -59,11 +62,22 @@ class MobileAppController extends Controller
             'device_name' => ['nullable', 'string', 'max:120'],
         ]);
 
+        $passwordThrottleKey = 'mobile-password:'.hash('sha256', Str::lower($validated['email']));
+
+        if (RateLimiter::tooManyAttempts($passwordThrottleKey, 10)) {
+            return response()->json(['message' => __('Too many login attempts. Try again shortly.')], 429)
+                ->header('Retry-After', (string) RateLimiter::availableIn($passwordThrottleKey));
+        }
+
         $user = User::query()->where('email', $validated['email'])->first();
 
         if (! $user instanceof User || ! Hash::check($validated['password'], $user->password)) {
+            RateLimiter::hit($passwordThrottleKey, 60);
+
             return response()->json(['message' => 'Invalid credentials.'], 422);
         }
+
+        RateLimiter::clear($passwordThrottleKey);
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
             $code = $validated['two_factor_code'] ?? null;
@@ -98,8 +112,7 @@ class MobileAppController extends Controller
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            ...$this->profileRules(),
             'password' => ['required', 'confirmed', Password::defaults()],
             'device_name' => ['nullable', 'string', 'max:120'],
         ]);
@@ -795,7 +808,7 @@ class MobileAppController extends Controller
 
         return [
             'authenticated' => true,
-            'canTestWeatherNotification' => strcasecmp($user->email, 'simonebuttice05@gmail.com') === 0,
+            'canTestWeatherNotification' => $user->hasVerifiedEmail() && strcasecmp($user->email, 'simonebuttice05@gmail.com') === 0,
             'cloudEnabled' => $cloudEnabled,
             'canWrite' => $cloudEnabled && $workspace !== null && Gate::forUser($user)->allows('team-write'),
             'user' => [
@@ -850,7 +863,7 @@ class MobileAppController extends Controller
 
     private function hasCloudAccess(User $user): bool
     {
-        return Gate::forUser($user)->allows('manage-updates') || $user->hasDatabaseAccess();
+        return $user->hasVerifiedEmail() && (Gate::forUser($user)->allows('manage-updates') || $user->hasDatabaseAccess());
     }
 
     private function dateValue(mixed $value, bool $dateOnly = false): ?string

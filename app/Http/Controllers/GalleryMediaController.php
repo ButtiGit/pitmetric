@@ -27,7 +27,7 @@ class GalleryMediaController extends Controller
         abort_unless($token instanceof MobileAccessToken, 403);
 
         $user = $token->user;
-        abort_unless($user->hasDatabaseAccess() || Gate::forUser($user)->allows('manage-updates'), 403);
+        abort_unless($user->hasVerifiedEmail() && ($user->hasDatabaseAccess() || Gate::forUser($user)->allows('manage-updates')), 403);
 
         $record = GalleryAsset::query()->whereKey($asset)->where('user_id', $user->id)->firstOrFail();
 

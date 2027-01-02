@@ -9,8 +9,10 @@ import '../css/workspace.css';
 import './onboarding';
 import './workspace-forms';
 import './mobile-shell';
+import './dashboard-preferences';
 import './sunlight';
 import './command-palette';
+import './workspace-shortcuts';
 
 import './setup-comparison';
 
