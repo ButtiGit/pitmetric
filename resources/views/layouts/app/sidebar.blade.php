@@ -18,7 +18,7 @@
 
             <flux:sidebar.nav class="min-h-0 flex-1 overflow-y-auto pt-4 pe-1">
                 <flux:sidebar.group :heading="__('pitmetric.nav.platform')" class="grid gap-1">
-                    <flux:sidebar.item data-pm-command-nav icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:sidebar.item>
+                    <flux:sidebar.item data-pm-command-nav data-pm-nav-route="dashboard" aria-keyshortcuts="Alt+Shift+D" icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:sidebar.item>
 
                     <button type="button" data-pm-command-open class="pm-command-sidebar-trigger" aria-haspopup="dialog" aria-controls="pm-command-palette" aria-keyshortcuts="Control+K Meta+K">
                         <flux:icon.magnifying-glass class="size-5 shrink-0" />
@@ -37,7 +37,7 @@
                             <div class="ml-3 mt-1 grid gap-1 border-l border-white/10 pl-2">
                                 @foreach ($section['items'] as $item)
                                     @php($current = request()->routeIs(...$item['patterns']))
-                                    <flux:sidebar.item :icon="$item['icon']" :href="route($item['route'])" :current="$current" :aria-current="$current ? 'page' : null" data-pm-nav-route="{{ $item['route'] }}">{{ $item['label'] }}</flux:sidebar.item>
+                                    <flux:sidebar.item :icon="$item['icon']" :href="route($item['route'])" :current="$current" :aria-current="$current ? 'page' : null" data-pm-nav-route="{{ $item['route'] }}" :aria-keyshortcuts="match ($item['route']) { 'garage.index' => 'Alt+Shift+G', 'events.index' => 'Alt+Shift+E', 'sessions.index' => 'Alt+Shift+S', 'maintenance.index' => 'Alt+Shift+M', default => null }">{{ $item['label'] }}</flux:sidebar.item>
                                 @endforeach
                                 @if ($section['key'] === 'organisation' && (auth()->user()->hasDatabaseAccess() || auth()->user()->can('manage-updates')))
                                     <flux:sidebar.item icon="clipboard-document-check" href="/syspilot/">SysPilot</flux:sidebar.item>

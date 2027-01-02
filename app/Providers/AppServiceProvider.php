@@ -206,7 +206,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $editors = config('pitmetric.update_editor_emails', []);
 
-        return is_array($editors)
+        return $user->hasVerifiedEmail()
+            && is_array($editors)
             && in_array(strtolower($user->email), $editors, true);
     }
 }

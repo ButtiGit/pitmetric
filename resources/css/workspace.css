@@ -630,7 +630,7 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 .pm-command-sidebar-trigger:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pm-command-sidebar-trigger:hover { background: #20252c; }
 
-#pm-command-palette {
+:is(#pm-command-palette, #pm-desktop-dashboard-settings) {
     position: fixed;
     inset: 0;
     margin: auto;
@@ -644,8 +644,8 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
     box-shadow: var(--pm-elevation-shadow);
     overflow: hidden;
 }
-#pm-command-palette[open] { display: flex; flex-direction: column; }
-#pm-command-palette::backdrop { background: rgb(0 0 0 / .65); }
+:is(#pm-command-palette, #pm-desktop-dashboard-settings)[open] { display: flex; flex-direction: column; }
+:is(#pm-command-palette, #pm-desktop-dashboard-settings)::backdrop { background: rgb(0 0 0 / .65); }
 .pm-command-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem 1rem; }
 .pm-command-close { display: grid; flex: none; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--pm-border-strong); border-radius: .375rem; cursor: pointer; }
 .pm-command-input-wrap { display: flex; align-items: center; gap: .65rem; margin-inline: 1rem; padding: 0 .75rem; min-height: 48px; border: 1px solid var(--pm-border-strong); border-radius: var(--pm-control-radius); }
@@ -660,6 +660,30 @@ body.pm-document-scroll [data-pm-workspace] .pm-mobile-more-body::-webkit-scroll
 .pm-command-option-detail { color: var(--pm-text-secondary); font-size: .75rem; }
 .pm-command-keyboard-hint { padding: .75rem 1rem; border-top: 1px solid var(--pm-border); color: var(--pm-text-secondary); font-size: .75rem; }
 @media (max-width: 42rem) {
-    #pm-command-palette { margin: max(.5rem, env(safe-area-inset-top)) auto auto; max-height: calc(100dvh - 1rem - env(safe-area-inset-bottom)); }
+    :is(#pm-command-palette, #pm-desktop-dashboard-settings) { margin: max(.5rem, env(safe-area-inset-top)) auto auto; max-height: calc(100dvh - 1rem - env(safe-area-inset-bottom)); }
     .pm-command-keyboard-hint { display: none; }
+}
+
+/* Dashboard preferences must not hide operational warnings or affect the mobile cockpit. */
+[data-pm-desktop-customize][hidden],
+[data-pm-customizable-section][hidden] {
+    display: none !important;
+}
+
+@media (width > 42rem) {
+    [data-pm-desktop-hidden-widgets~="monthly-expense"] [data-pm-dashboard-widget="monthly-expense"],
+    [data-pm-desktop-hidden-widgets~="recent-session"] [data-pm-dashboard-widget="recent-session"],
+    [data-pm-desktop-hidden-widgets~="recent-activity"] [data-pm-dashboard-widget="recent-activity"] {
+        display: none !important;
+    }
+}
+
+#pm-desktop-dashboard-settings button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+#pm-desktop-dashboard-settings {
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }

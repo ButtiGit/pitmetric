@@ -1,3 +1,5 @@
+import { dashboardStorageKey, normalizeDashboardState } from './dashboard-preferences.js';
+
 const presetState = {
     trackside: {
         order: ['trackside', 'event', 'performance', 'garage', 'maintenance', 'management'],
@@ -70,21 +72,11 @@ const initMobileNavigation = () => {
 };
 
 const normalizeState = (rawState, availableWidgets) => {
-    const fallback = presetState.trackside;
-    const rawOrder = Array.isArray(rawState?.order) ? rawState.order : fallback.order;
-    const order = [
-        ...rawOrder.filter((key) => availableWidgets.includes(key)),
-        ...availableWidgets.filter((key) => !rawOrder.includes(key)),
-    ];
-
-    const hidden = Array.isArray(rawState?.hidden)
-        ? rawState.hidden.filter((key) => availableWidgets.includes(key))
-        : fallback.hidden.filter((key) => availableWidgets.includes(key));
-
+    const normalized = normalizeDashboardState(rawState, availableWidgets, [], presetState.trackside);
     return {
-        preset: typeof rawState?.preset === 'string' ? rawState.preset : 'trackside',
-        order,
-        hidden,
+        preset: rawState?.preset === 'custom' || Object.hasOwn(presetState, rawState?.preset) ? rawState.preset : 'trackside',
+        order: normalized.order,
+        hidden: normalized.hidden,
     };
 };
 
@@ -102,11 +94,12 @@ const initMobileDashboard = () => {
     const settingsDialog = root.querySelector('[data-pm-dashboard-settings]');
     const focusLabel = root.querySelector('[data-pm-dashboard-focus]');
     const availableWidgets = cards.map((card) => card.dataset.pmCockpitCard).filter(Boolean);
-    const storageKey = `pitmetric.mobile-dashboard.${root.dataset.user || 'guest'}`;
+    const legacyKey = `pitmetric.mobile-dashboard.${root.dataset.user || 'guest'}`;
+    const storageKey = dashboardStorageKey('mobile', root.dataset.user, root.dataset.pmDashboardScope);
 
     const readState = () => {
         try {
-            return normalizeState(JSON.parse(localStorage.getItem(storageKey) || 'null'), availableWidgets);
+            return normalizeState(JSON.parse((storageKey && (localStorage.getItem(storageKey) ?? localStorage.getItem(legacyKey))) || 'null'), availableWidgets);
         } catch {
             return normalizeState(null, availableWidgets);
         }
@@ -116,7 +109,7 @@ const initMobileDashboard = () => {
 
     const writeState = () => {
         try {
-            localStorage.setItem(storageKey, JSON.stringify(state));
+            if (storageKey) localStorage.setItem(storageKey, JSON.stringify(state));
         } catch {
             // Personalization remains functional for the current page even if storage is blocked.
         }
@@ -180,7 +173,7 @@ const initMobileDashboard = () => {
                 card.classList.add('is-open');
                 trigger.setAttribute('aria-expanded', 'true');
                 window.setTimeout(() => {
-                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    card.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
                 }, 120);
             }
         });

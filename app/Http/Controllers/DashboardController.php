@@ -110,6 +110,7 @@ class DashboardController extends Controller
             'onboardingActive' => $onboardingActive,
             'canWrite' => $canWrite,
             'guidedPath' => $guidedPath,
+            'dashboardScope' => $role === null ? 'demo' : (string) $workspaceContext->currentId($user),
             'maintenanceSummary' => $maintenanceSummary,
             'focusEvent' => $focusEvent,
             'eventCount' => $eventCount,

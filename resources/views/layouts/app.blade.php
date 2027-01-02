@@ -1,3 +1,5 @@
+@props(['title' => null, 'dashboardScope' => 'demo'])
+
 <x-layouts::app.sidebar :title="$title ?? null" :show-quick-capture="true">
     @php
         $draftUser = auth()->user();
@@ -11,7 +13,7 @@
         <x-pitmetric.workflow-nav />
         <x-pitmetric.follow-up-bell />
         <x-pitmetric.track-capture-feed />
-        <x-pitmetric.mobile-dashboard />
+        <x-pitmetric.mobile-dashboard :scope="$dashboardScope ?? 'demo'" />
         {{ $slot }}
         <x-pitmetric.mobile-navigation />
     </flux:main>
