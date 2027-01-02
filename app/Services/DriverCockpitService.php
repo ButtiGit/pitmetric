@@ -9,6 +9,7 @@ use App\Models\SeasonContract;
 use App\Models\Vehicle;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
@@ -73,8 +74,8 @@ class DriverCockpitService
             $next = $driver->trashed() || $driver->status !== 'active' ? 'inactive_driver' : 'new_contract';
             if ($contract !== null) {
                 Gate::authorize('view', $contract);
-                $period = $contract->ends_on->toDateString() < $today ? 'expired'
-                    : ($contract->starts_on->toDateString() > $today ? 'upcoming' : 'current');
+                $period = Carbon::parse($contract->ends_on)->toDateString() < $today ? 'expired'
+                    : (Carbon::parse($contract->starts_on)->toDateString() > $today ? 'upcoming' : 'current');
                 $vehicle = $contract->vehicle;
                 $participations = $contract->participations()->where('workspace_id', $workspace->id)
                     ->with(['raceEvent', 'vehicle'])->orderByDesc('id')->limit(5)->get();
@@ -97,7 +98,7 @@ class DriverCockpitService
                     $next = match (true) {
                         $contract->status !== 'active' || $period !== 'current' || (int) $contract->getAttribute('consumed') >= $contract->initial_races + (int) $contract->getAttribute('extra_races') => 'review_contract',
                         $vehicle === null || $vehicle->trashed() || $vehicle->status !== 'active' || $vehicle->category !== 'kart' => 'review_kart',
-                        $installations === null || $installations->total() === 0 || $partsHaveIssues => 'review_parts',
+                        $installations->total() === 0 || $partsHaveIssues => 'review_parts',
                         $configuration === null => 'review_configuration',
                         default => 'linked',
                     };
