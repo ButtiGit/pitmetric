@@ -5,6 +5,7 @@ use App\Models\ComponentInstallation;
 use App\Models\ComponentType;
 use App\Models\Configuration;
 use App\Models\ContractChange;
+use App\Models\ContractParticipation;
 use App\Models\Driver;
 use App\Models\SeasonContract;
 use App\Models\User;
@@ -92,13 +93,73 @@ test('cockpit search and direct IDs remain scoped to the current team and viewer
     $viewer = User::factory()->withDatabaseAccess()->create();
     $this->actingAs($viewer);
     $this->get(route('drivers.cockpit', ['driver_id' => $contract->driver_id]))->assertNotFound();
+    $availability = route('contracts.availability', ['driver_id' => $contract->driver_id, 'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31']);
+    $this->getJson($availability)->assertNotFound();
     $this->get(route('drivers.cockpit', ['contract_id' => $contract->id]))->assertNotFound();
     $this->get(route('drivers.cockpit'))->assertOk()->assertViewHas('drivers', fn ($drivers) => $drivers->total() === 0);
     $viewer->workspaces()->attach($workspace->id, ['role' => 'viewer', 'status' => 'active']);
     app(WorkspaceContext::class)->select($viewer, $workspace);
     $this->get(route('drivers.cockpit', ['driver_id' => $contract->driver_id]))->assertOk()
-        ->assertDontSee('id="cockpit-create-contract"', false);
+        ->assertDontSee('id="cockpit-create-contract"', false)
+        ->assertDontSee('id="edit-contract"', false)
+        ->assertDontSee('id="extend-contract"', false);
+    $this->getJson($availability)->assertForbidden();
     $this->get(route('drivers.cockpit'))->assertOk()->assertDontSee('id="cockpit-create-driver"', false);
     $this->postJson(route('drivers.store'), ['display_name' => 'Denied', 'from_cockpit' => true])->assertForbidden();
     $this->postJson(route('contracts.store'), ['from_cockpit' => true])->assertForbidden();
+});
+
+test('kart availability is scoped and checks the chosen dates inclusively for active and suspended contracts', function () {
+    $user = cockpitOwner();
+    $workspace = app(WorkspaceContext::class)->personal($user);
+    $driver = Driver::create(['display_name' => 'Availability Driver']);
+    $kart = Vehicle::factory()->create(['workspace_id' => $workspace->id, 'category' => 'kart', 'status' => 'active']);
+    $suspended = Vehicle::factory()->create(['workspace_id' => $workspace->id, 'category' => 'kart', 'status' => 'active']);
+    $finished = Vehicle::factory()->create(['workspace_id' => $workspace->id, 'category' => 'kart', 'status' => 'active']);
+    $free = Vehicle::factory()->create(['workspace_id' => $workspace->id, 'category' => 'kart', 'status' => 'active']);
+    Vehicle::factory()->create(['workspace_id' => $workspace->id, 'category' => 'kart', 'status' => 'inactive']);
+    $archived = Vehicle::factory()->create(['workspace_id' => $workspace->id, 'category' => 'kart', 'status' => 'active']);
+    $archived->delete();
+    Vehicle::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'category' => 'kart', 'status' => 'active']);
+    $period = ['starts_on' => '2027-01-01', 'ends_on' => '2027-06-30'];
+    SeasonContract::factory()->create([...$period, 'driver_id' => $driver->id, 'vehicle_id' => $kart->id]);
+    SeasonContract::factory()->create([...$period, 'vehicle_id' => $suspended->id, 'status' => 'suspended']);
+    SeasonContract::factory()->create([...$period, 'vehicle_id' => $finished->id, 'status' => 'completed']);
+    $query = fn (string $start, string $end) => route('contracts.availability', ['driver_id' => $driver->id, 'starts_on' => $start, 'ends_on' => $end]);
+
+    $this->getJson($query('2027-06-30', '2027-07-01'))->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertExactJson(['driver_conflict' => true, 'available_vehicle_ids' => [$finished->id, $free->id]]);
+    $this->getJson($query('2027-07-01', '2027-12-31'))->assertOk()
+        ->assertExactJson(['driver_conflict' => false, 'available_vehicle_ids' => [$kart->id, $suspended->id, $finished->id, $free->id]]);
+    $this->getJson($query('2027-07-02', '2027-07-01'))->assertUnprocessable()->assertJsonValidationErrors('ends_on');
+    $driver->update(['status' => 'inactive']);
+    $this->getJson($query('2027-07-01', '2027-12-31'))->assertNotFound();
+    expect(SeasonContract::count())->toBe(3);
+});
+
+test('cockpit contract edits extensions and participation corrections preserve the selected dossier and reject stale retries', function () {
+    cockpitOwner();
+    $contract = SeasonContract::factory()->create(['initial_races' => 2]);
+    $row = ContractParticipation::factory()->create(['season_contract_id' => $contract->id]);
+    $url = route('drivers.cockpit', ['driver_id' => $contract->driver_id, 'contract_id' => $contract->id]);
+    $this->get($url)->assertOk()
+        ->assertSee('id="edit-contract"', false)->assertSee('id="extend-contract"', false)
+        ->assertSee('id="participation-'.$row->id.'"', false);
+
+    $edit = ['revision' => 1, 'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31', 'status' => 'suspended', 'reason' => 'Temporary suspension', '_pm_dialog' => 'edit-contract'];
+    $this->from($url)->put(route('contracts.update', $contract), $edit)->assertRedirect($url);
+    expect($contract->refresh()->status)->toBe('suspended')->and($contract->revision)->toBe(2);
+    $this->from($url)->put(route('contracts.update', $contract), [...$edit, 'status' => 'completed'])->assertRedirect($url)->assertSessionHasErrors('contract');
+    $this->get($url)->assertOk()->assertSee('name="revision" value="1"', false);
+    expect($contract->refresh()->status)->toBe('suspended');
+    $this->from($url)->put(route('contracts.update', $contract), [...$edit, 'status' => 'active', 'revision' => 2])->assertRedirect($url);
+    $extension = ['revision' => 3, 'added_races' => 2, 'ends_on' => '2027-01-01', 'reason' => 'Extra races agreed', '_pm_dialog' => 'extend-contract'];
+    $this->from($url)->post(route('contracts.extend', $contract), $extension)->assertRedirect($url);
+    $this->postJson(route('contracts.extend', $contract), $extension)->assertUnprocessable();
+    $this->from($url)->patch(route('contracts.participations.update', $row), ['revision' => 1, 'status' => 'confirmed', 'reason' => 'Race verified'])->assertRedirect($url);
+    $this->patchJson(route('contracts.participations.update', $row), ['revision' => 1, 'status' => 'confirmed', 'reason' => 'Retry'])->assertUnprocessable();
+    $this->get($url)->assertOk()->assertSee('Extra races agreed')->assertSee('Race verified')
+        ->assertViewHas('contract', fn (SeasonContract $current) => (int) $current->getAttribute('consumed') === 1 && (int) $current->getAttribute('extra_races') === 2);
+    expect($contract->extensions()->count())->toBe(1)->and(ContractChange::count())->toBe(4);
 });

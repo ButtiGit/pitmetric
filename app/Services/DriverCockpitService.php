@@ -45,7 +45,7 @@ class DriverCockpitService
         $participations = collect();
         $vehicles = collect();
         $championships = collect();
-        $occupied = [];
+        $changes = collect();
         $canCreateContract = false;
         $next = 'select_driver';
         $period = null;
@@ -66,9 +66,6 @@ class DriverCockpitService
                 $vehicles = Vehicle::query()->where('workspace_id', $workspace->id)
                     ->where('category', 'kart')->where('status', 'active')->orderBy('name')->orderBy('id')->get();
                 $championships = Championship::query()->where('workspace_id', $workspace->id)->orderByDesc('season')->orderBy('name')->get();
-                $occupied = SeasonContract::query()->where('workspace_id', $workspace->id)
-                    ->whereIn('status', ['active', 'suspended'])->whereDate('starts_on', '<=', $today)
-                    ->whereDate('ends_on', '>=', $today)->pluck('vehicle_id')->all();
             }
 
             $next = $driver->trashed() || $driver->status !== 'active' ? 'inactive_driver' : 'new_contract';
@@ -77,6 +74,7 @@ class DriverCockpitService
                 $period = Carbon::parse($contract->ends_on)->toDateString() < $today ? 'expired'
                     : (Carbon::parse($contract->starts_on)->toDateString() > $today ? 'upcoming' : 'current');
                 $vehicle = $contract->vehicle;
+                $changes = $contract->changes()->where('workspace_id', $workspace->id)->orderByDesc('id')->limit(5)->get();
                 $participations = $contract->participations()->where('workspace_id', $workspace->id)
                     ->with(['raceEvent', 'vehicle'])->orderByDesc('id')->limit(5)->get();
 
@@ -107,7 +105,7 @@ class DriverCockpitService
         }
 
         return compact('search', 'drivers', 'driver', 'contracts', 'contract', 'vehicle', 'installations', 'configuration',
-            'participations', 'vehicles', 'championships', 'occupied', 'canCreateContract', 'next', 'period', 'partsHaveIssues');
+            'participations', 'vehicles', 'championships', 'changes', 'canCreateContract', 'next', 'period', 'partsHaveIssues');
     }
 
     /** @return Builder<SeasonContract> */

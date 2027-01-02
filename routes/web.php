@@ -167,6 +167,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tasks', [TeamTaskController::class, 'index'])->name('tasks.index');
         Route::get('/drivers/cockpit', DriverCockpitController::class)->name('drivers.cockpit');
         Route::get('/contracts', [SeasonContractController::class, 'index'])->name('contracts.index');
+        Route::get('/contracts/availability', [SeasonContractController::class, 'availability'])->middleware(['can:team-write', 'throttle:60,1,contract-availability'])->name('contracts.availability');
         Route::get('/contracts/{seasonContract}', [SeasonContractController::class, 'show'])->name('contracts.show');
         Route::get('/championships', [ChampionshipController::class, 'index'])->name('championships.index');
         Route::get('/championships/{championship}', [ChampionshipController::class, 'show'])->name('championships.show');
