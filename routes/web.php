@@ -9,6 +9,7 @@ use App\Http\Controllers\ComponentInstallationController;
 use App\Http\Controllers\ConfigurationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemoManagerController;
+use App\Http\Controllers\DriverCockpitController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\F1LiveController;
 use App\Http\Controllers\IntelligenceController;
@@ -164,6 +165,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/print/sessions/{session}', [PrintDocumentController::class, 'session'])->name('prints.session');
         Route::get('/print/sessions/{session}/tyres', [PrintDocumentController::class, 'tyres'])->name('prints.tyres');
         Route::get('/tasks', [TeamTaskController::class, 'index'])->name('tasks.index');
+        Route::get('/drivers/cockpit', DriverCockpitController::class)->name('drivers.cockpit');
         Route::get('/contracts', [SeasonContractController::class, 'index'])->name('contracts.index');
         Route::get('/contracts/{seasonContract}', [SeasonContractController::class, 'show'])->name('contracts.show');
         Route::get('/championships', [ChampionshipController::class, 'index'])->name('championships.index');
