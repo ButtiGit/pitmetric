@@ -13,6 +13,7 @@ use App\Models\SeasonContract;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Workspace;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -203,10 +204,31 @@ class SeasonContractService
         }
     }
 
+    /** @return array{driver_conflict: bool, available_vehicle_ids: list<int>} */
+    public function availability(Workspace $workspace, int $driverId, string $start, string $end): array
+    {
+        Driver::query()->where('workspace_id', $workspace->id)->where('status', 'active')->findOrFail($driverId);
+        $overlapping = $this->overlappingContracts((int) $workspace->id, $start, $end);
+
+        return [
+            'driver_conflict' => (clone $overlapping)->where('driver_id', $driverId)->exists(),
+            'available_vehicle_ids' => array_values(Vehicle::query()->where('workspace_id', $workspace->id)
+                ->where('category', 'kart')->where('status', 'active')
+                ->whereNotIn('id', $overlapping->select('vehicle_id'))
+                ->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all()),
+        ];
+    }
+
+    /** @return Builder<SeasonContract> */
+    private function overlappingContracts(int $workspace, string $start, string $end): Builder
+    {
+        return SeasonContract::query()->where('workspace_id', $workspace)->whereIn('status', ['active', 'suspended'])
+            ->whereDate('starts_on', '<=', $end)->whereDate('ends_on', '>=', $start);
+    }
+
     private function noOverlap(int $workspace, int $driver, int $vehicle, string $start, string $end, ?int $except = null): void
     {
-        if (SeasonContract::query()->where('workspace_id', $workspace)->whereIn('status', ['active', 'suspended'])
-            ->whereDate('starts_on', '<=', $end)->whereDate('ends_on', '>=', $start)
+        if ($this->overlappingContracts($workspace, $start, $end)
             ->where(fn ($q) => $q->where('driver_id', $driver)->orWhere('vehicle_id', $vehicle))
             ->when($except !== null, fn ($q) => $q->whereKeyNot($except))->exists()) {
             $this->fail('overlap');

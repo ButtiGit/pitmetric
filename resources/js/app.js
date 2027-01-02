@@ -18,3 +18,4 @@ import './setup-comparison';
 
 import './backup-upload';
 import './page-features';
+import './contract-availability';

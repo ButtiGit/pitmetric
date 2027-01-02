@@ -74,6 +74,7 @@ test('season contracts keep manual race balances and print their complete histor
     await page.getByRole('button', { name: 'Extend contract', exact: true }).click();
     await page.locator('#extend-contract input[name="added_races"]').fill('1');
     await page.locator('#extend-contract textarea[name="reason"]').fill('Additional race agreed in browser test');
+    page.once('dialog', dialog => dialog.accept());
     await page.locator('#extend-contract button[type="submit"]').click();
     await expect(page.locator('[data-contract-count="total"]')).toHaveText('3');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();

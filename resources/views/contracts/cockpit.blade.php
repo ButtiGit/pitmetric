@@ -77,7 +77,7 @@
                         </div>
                         @if ($next === 'new_contract' && $canCreateContract && $vehicles->isNotEmpty())
                             <x-crud-modal id="cockpit-create-contract" :title="__('contracts.new')" :description="__('driver-cockpit.new_contract_help')" :trigger="__('contracts.new')">
-                                <x-contracts.create-form :$driver :$vehicles :$championships :$occupied dialog="cockpit-create-contract" />
+                                <x-contracts.create-form :$driver :$vehicles :$championships dialog="cockpit-create-contract" />
                             </x-crud-modal>
                         @elseif (in_array($next, ['review_contract', 'review_kart', 'review_parts', 'review_configuration', 'linked'], true))
                             @php
@@ -119,6 +119,7 @@
                                 <p class="mt-1 text-3xl font-black text-pm-text [font-variant-numeric:slashed-zero_tabular-nums]" data-pm-cockpit-remaining>{{ $remaining }}<span class="text-base text-pm-text-secondary"> / {{ $total }}</span></p>
                                 <p class="text-sm text-pm-text-secondary">{{ __('contracts.consumed') }}: {{ (int) $contract->consumed }}</p>
                             </div>
+                            <x-contracts.contract-actions :$contract />
                             <a class="pm-ghost-button min-h-11 whitespace-nowrap" href="{{ route('contracts.show', $contract) }}" wire:navigate>{{ __('contracts.open') }}</a>
                         @else
                             <p class="text-sm leading-6 text-pm-text-secondary">{{ __('driver-cockpit.no_contract') }}</p>
@@ -126,7 +127,7 @@
                         @if ($canCreateContract)
                             @if ($vehicles->isNotEmpty() && $next !== 'new_contract')
                                 <x-crud-modal id="cockpit-create-contract" :title="__('contracts.new')" :description="__('driver-cockpit.new_contract_help')" :trigger="$contract ? __('contracts.new') : null" trigger-class="pm-ghost-button">
-                                    <x-contracts.create-form :$driver :$vehicles :$championships :$occupied dialog="cockpit-create-contract" />
+                                    <x-contracts.create-form :$driver :$vehicles :$championships dialog="cockpit-create-contract" />
                                 </x-crud-modal>
                             @elseif ($vehicles->isEmpty())
                                 <p class="text-sm leading-5 text-pm-warning">{{ __('driver-cockpit.no_vehicles') }}</p>
@@ -183,6 +184,10 @@
                             <div class="grid min-w-0 gap-1 rounded-lg border border-pm-border p-3 text-sm text-pm-text-secondary">
                                 <span class="font-semibold text-pm-text">{{ $participation->raceEvent?->name ?? '—' }}</span>
                                 <span>{{ __('contracts.states.'.$participation->status) }} · {{ $participation->vehicle?->name ?? '—' }}</span>
+                                @if ($participation->status === 'confirmed' && $participation->raceEvent?->status === 'cancelled')
+                                    <p class="font-semibold text-pm-warning">{{ __('contracts.event_cancelled') }}</p>
+                                @endif
+                                <x-contracts.participation-edit :$participation />
                             </div>
                         @empty
                             <p class="text-sm leading-6 text-pm-text-secondary">{{ __('driver-cockpit.no_participations') }}</p>
@@ -190,6 +195,25 @@
                         @if ($contract)<a class="pm-ghost-button min-h-11" href="{{ route('contracts.show', $contract) }}" wire:navigate>{{ __('driver-cockpit.all_participations') }}</a>@endif
                     </section>
                 </div>
+
+                @if ($contract)
+                    <section class="pm-panel grid min-w-0 gap-3 p-4 sm:p-5" data-pm-cockpit-history>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-lg font-bold text-pm-text">{{ __('contracts.history') }}</h2>
+                            <span class="text-sm text-pm-text-secondary">{{ __('driver-cockpit.revision') }} {{ $contract->revision }}</span>
+                        </div>
+                        @forelse ($changes as $change)
+                            <article class="grid min-w-0 gap-1 rounded-lg border border-pm-border p-3 text-sm text-pm-text-secondary">
+                                <p class="font-bold text-pm-text">{{ __('contracts.kinds.'.$change->kind) }} · {{ $change->created_at->copy()->timezone('Europe/Rome')->format('d/m/Y H:i') }}</p>
+                                <p>{{ $change->actor_name }} · {{ __('contracts.delta') }}: {{ $change->delta > 0 ? '+' : '' }}{{ $change->delta }}</p>
+                                <p class="whitespace-pre-wrap">{{ $change->reason }}</p>
+                            </article>
+                        @empty
+                            <p class="text-sm text-pm-text-secondary">{{ __('contracts.empty_history') }}</p>
+                        @endforelse
+                        <a class="pm-ghost-button min-h-11" href="{{ route('contracts.show', $contract) }}" wire:navigate>{{ __('driver-cockpit.full_history') }}</a>
+                    </section>
+                @endif
 
                 @if ($vehicle)
                     <section id="cockpit-parts" class="pm-panel grid min-w-0 scroll-mt-24 gap-3 p-4 sm:p-5" data-pm-cockpit-installations>

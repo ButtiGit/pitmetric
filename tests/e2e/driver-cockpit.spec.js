@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('driver cockpit connects a real contract and creates a new driver and agreement in place', async ({ page }, testInfo) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const mobile = testInfo.project.name.includes('mobile');
@@ -42,15 +42,39 @@ test('driver cockpit connects a real contract and creates a new driver and agree
     await cockpit.getByRole('button', { name: 'New contract', exact: true }).click();
     const createContract = page.locator('#cockpit-create-contract');
     const year = mobile ? '2033' : '2032';
+    const availability = createContract.locator('[data-pm-availability-status]');
+    await createContract.locator('input[name="starts_on"]').fill('2026-01-01');
+    await createContract.locator('input[name="ends_on"]').fill('2026-12-31');
+    await expect(createContract.locator('option').filter({ hasText: 'E2E Contract Kart · Unavailable in this period' })).toBeDisabled();
     await createContract.locator('input[name="season"]').fill(`Cockpit ${year}`);
     await createContract.locator('input[name="initial_races"]').fill('4');
     await createContract.locator('input[name="starts_on"]').fill(`${year}-01-01`);
     await createContract.locator('input[name="ends_on"]').fill(`${year}-12-31`);
+    await expect(availability).toHaveAttribute('data-state', 'ready');
     await createContract.locator('select[name="vehicle_id"]').selectOption({ label: 'E2E Contract Kart' });
     await createContract.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/drivers\/cockpit\?driver_id=\d+&contract_id=\d+/);
     await expect(cockpit.locator('[data-pm-cockpit-remaining]')).toContainText('4');
     await expect(cockpit.locator('[data-pm-cockpit-selected-driver]')).toHaveText(name);
+    await noHorizontalScroll();
+    const url = page.url();
+    await cockpit.getByRole('button', { name: 'Extend contract', exact: true }).click();
+    const extension = page.locator('#extend-contract');
+    await extension.locator('[name="added_races"]').fill('2');
+    await extension.locator('[name="reason"]').fill('Cockpit browser extension');
+    page.once('dialog', dialog => dialog.accept());
+    await extension.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(url);
+    await expect(cockpit.locator('[data-pm-cockpit-remaining]')).toContainText('6');
+    await cockpit.getByRole('button', { name: 'Edit period / status', exact: true }).click();
+    const edit = page.locator('#edit-contract');
+    await edit.locator('[name="status"]').selectOption('suspended');
+    await edit.locator('[name="reason"]').fill('Cockpit browser suspension');
+    page.once('dialog', dialog => dialog.accept());
+    await edit.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(url);
+    await expect(cockpit.locator('[data-pm-cockpit-step="contract"]')).toContainText('Suspended');
+    await expect(cockpit.locator('[data-pm-cockpit-history]')).toContainText('Cockpit browser suspension');
     await noHorizontalScroll();
     expect(errors).toEqual([]);
 });

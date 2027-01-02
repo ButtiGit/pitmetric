@@ -14,6 +14,7 @@ use App\Models\Vehicle;
 use App\Services\SeasonContractPageService;
 use App\Services\SeasonContractService;
 use App\Services\WorkspaceContext;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -49,6 +50,21 @@ class SeasonContractController extends Controller
             'rounds' => ChampionshipRound::query()->where('championship_id', $seasonContract->championship_id)->whereNotNull('event_id')->get(),
             'documents' => Document::query()->with('uploader')->where('attachable_type', 'season_contract')->where('attachable_id', $seasonContract->id)->orderByDesc('id')->get(),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function availability(Request $request, WorkspaceContext $context, SeasonContractService $contracts): JsonResponse
+    {
+        Gate::authorize('create', SeasonContract::class);
+        abort_unless($context->isContractsReady(), 503);
+        $data = $request->validate([
+            'driver_id' => ['required', 'integer', 'min:1'],
+            'starts_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+        ]);
+
+        return response()->json($contracts->availability(
+            $context->personal($this->user($request)), $request->integer('driver_id'), $data['starts_on'], $data['ends_on']
+        ))->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, WorkspaceContext $context, SeasonContractService $contracts): RedirectResponse
