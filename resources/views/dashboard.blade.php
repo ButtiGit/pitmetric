@@ -45,7 +45,7 @@
                         : 'The technical base is ready. Continue inside '.$focusEvent->name.' for entries, sessions, tasks, notes and costs.';
                 } else {
                     $nextUrl = route('events.index');
-                    $nextLabel = $it ? 'Pianifica un race weekend' : 'Plan a race weekend';
+                    $nextLabel = $it ? 'Pianifica un weekend gara' : 'Plan a race weekend';
                     $nextCopy = $it
                         ? 'La base tecnica è pronta. Crea il prossimo weekend e usalo come contenitore del lavoro in pista.'
                         : 'The technical base is ready. Create the next weekend and use it as the container for trackside work.';
@@ -121,10 +121,10 @@
             @endif
 
             <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-pm-dashboard-stats>
-                <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Mezzi' : 'Vehicles' }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="vehicles" @endif>{{ $vehicleCount }}</p></article>
-                <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Configurazioni' : 'Configurations' }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="configurations" @endif>{{ $configurationCount }}</p></article>
-                <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Sessioni' : 'Sessions' }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="sessions" @endif>{{ $sessionCount }}</p></article>
-                <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Interventi' : 'Maintenance' }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="maintenance" @endif>{{ $maintenanceCount }}</p></article>
+                <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ __('workflow.garage') }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="vehicles" @endif>{{ $vehicleCount }}</p></article>
+                <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ __('demo.nav.configurations') }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="configurations" @endif>{{ $configurationCount }}</p></article>
+                <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ __('demo.nav.sessions') }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="sessions" @endif>{{ $sessionCount }}</p></article>
+                <article class="pm-stat-card"><p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-pm-muted">{{ __('dashboard.maintenance_records') }}</p><p class="mt-3 text-3xl font-black text-pm-text sm:mt-4" @if (! $databaseAccessEnabled) data-demo-count="maintenance" @endif>{{ $maintenanceCount }}</p></article>
             </section>
 
             @if ($databaseAccessEnabled && $eventsReady)
@@ -134,23 +134,23 @@
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-accent">{{ $focusEvent->status === 'active' ? ($it ? 'WEEKEND IN CORSO' : 'ACTIVE WEEKEND') : ($it ? 'PROSSIMO WEEKEND' : 'NEXT WEEKEND') }}</p>
-                                    <x-pitmetric.status-badge :label="$focusEvent->status" :variant="$focusEvent->status === 'active' ? 'success' : 'warning'" />
+                                    <x-pitmetric.status-badge :label="__('list-filters.options.'.$focusEvent->status)" :variant="$focusEvent->status === 'active' ? 'success' : 'warning'" />
                                 </div>
                                 <h2 class="mt-2 text-2xl font-black text-pm-text">{{ $focusEvent->name }}</h2>
                                 <p class="mt-2 text-sm text-pm-text-secondary">{{ $focusEvent->start_date->format('d/m/Y') }} - {{ $focusEvent->end_date->format('d/m/Y') }} · {{ $focusEvent->circuitLayout?->circuit?->name }} · {{ $focusEvent->circuitLayout?->name }}</p>
                             </div>
                             <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                                 <div class="grid grid-cols-3 gap-2 text-center sm:min-w-[300px]">
-                                    <div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-xl font-black text-pm-text">{{ $focusEvent->entries_count }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">Entries</p></div>
-                                    <div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-xl font-black text-pm-text">{{ $focusEvent->sessions_count }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">Sessions</p></div>
-                                    <div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-xl font-black text-pm-text">{{ $focusEvent->tasks_count }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">Tasks</p></div>
+                                    <div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-xl font-black text-pm-text">{{ $focusEvent->entries_count }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">{{ __('dashboard.entries') }}</p></div>
+                                    <div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-xl font-black text-pm-text">{{ $focusEvent->sessions_count }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">{{ __('demo.nav.sessions') }}</p></div>
+                                    <div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-xl font-black text-pm-text">{{ $focusEvent->tasks_count }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">{{ __('dashboard.tasks') }}</p></div>
                                 </div>
-                                <a href="{{ route('events.show', $focusEvent) }}" class="pm-race-button justify-center">{{ $it ? 'Apri workspace' : 'Open workspace' }}</a>
+                                <a href="{{ route('events.show', $focusEvent) }}" class="pm-race-button justify-center">{{ $it ? 'Apri weekend' : 'Open weekend' }}</a>
                             </div>
                         </div>
                     @else
                         <div class="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-                            <div><p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-accent">RACE WEEKEND</p><h2 class="mt-2 text-xl font-black text-pm-text">{{ $it ? 'Il prossimo evento non è ancora pianificato' : 'The next event is not planned yet' }}</h2><p class="mt-2 text-sm text-pm-text-secondary">{{ $it ? 'Crea un weekend per raccogliere nello stesso posto entry, sessioni, setup, lavori, note e costi.' : 'Create a weekend to keep entries, sessions, setups, work, notes and costs in one place.' }}</p></div>
+                            <div><p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-accent">{{ __('workflow.event') }}</p><h2 class="mt-2 text-xl font-black text-pm-text">{{ $it ? 'Il prossimo evento non è ancora pianificato' : 'The next event is not planned yet' }}</h2><p class="mt-2 text-sm text-pm-text-secondary">{{ $it ? 'Crea un weekend per raccogliere nello stesso posto entry, sessioni, setup, lavori, note e costi.' : 'Create a weekend to keep entries, sessions, setups, work, notes and costs in one place.' }}</p></div>
                             <a href="{{ route('events.index') }}" class="pm-race-button justify-center">{{ $it ? 'Pianifica weekend' : 'Plan weekend' }}</a>
                         </div>
                     @endif
@@ -162,9 +162,9 @@
                     <article class="pm-panel p-5 sm:p-6">
                         <div class="flex items-start justify-between gap-3">
                             <div><p class="text-[11px] font-bold uppercase tracking-[0.12em] text-pm-muted">{{ $it ? 'Salute manutenzione' : 'Maintenance health' }}</p><h2 class="mt-2 text-lg font-black text-pm-text">{{ $maintenanceSummary['attention'] > 0 ? ($it ? 'Richiede attenzione' : 'Needs attention') : ($it ? 'Operativo' : 'Operational') }}</h2></div>
-                            <x-pitmetric.status-badge :label="$maintenanceSummary['overdue'] > 0 ? ($it ? 'Scaduta' : 'Overdue') : ($maintenanceSummary['due_soon'] > 0 ? ($it ? 'In scadenza' : 'Due soon') : 'OK')" :variant="$maintenanceSummary['overdue'] > 0 ? 'danger' : ($maintenanceSummary['due_soon'] > 0 ? 'warning' : 'success')" />
+                            <x-pitmetric.status-badge :label="$maintenanceSummary['overdue'] > 0 ? (__('dashboard.overdue')) : ($maintenanceSummary['due_soon'] > 0 ? (__('dashboard.due_soon')) : 'OK')" :variant="$maintenanceSummary['overdue'] > 0 ? 'danger' : ($maintenanceSummary['due_soon'] > 0 ? 'warning' : 'success')" />
                         </div>
-                        <div class="mt-5 grid grid-cols-3 gap-2 text-center"><div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-2xl font-black text-pm-danger">{{ $maintenanceSummary['overdue'] }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">Overdue</p></div><div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-2xl font-black text-pm-warning">{{ $maintenanceSummary['due_soon'] }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">Due soon</p></div><div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-2xl font-black text-pm-success">{{ $maintenanceSummary['ok'] }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">OK</p></div></div>
+                        <div class="mt-5 grid grid-cols-3 gap-2 text-center"><div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-2xl font-black text-pm-danger">{{ $maintenanceSummary['overdue'] }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">{{ __('dashboard.overdue') }}</p></div><div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-2xl font-black text-pm-warning">{{ $maintenanceSummary['due_soon'] }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">{{ __('dashboard.due_soon') }}</p></div><div class="rounded-xl border border-pm-border bg-pm-subtle p-3"><p class="text-2xl font-black text-pm-success">{{ $maintenanceSummary['ok'] }}</p><p class="mt-1 text-[10px] uppercase text-pm-muted">OK</p></div></div>
                         <a href="{{ route('maintenance.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Apri manutenzione' : 'Open maintenance' }}</a>
                     </article>
 
@@ -180,17 +180,17 @@
                 <h2 class="mb-3 text-lg font-bold text-pm-text">{{ $it ? 'Aree di lavoro' : 'Work areas' }}</h2>
                 <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4" data-pm-dashboard-links>
                     @foreach ([
-                        [$it ? 'Pista e gare' : 'Track & races', $it ? 'Organizza il prossimo weekend' : 'Plan the next weekend', [
-                            ['events.index', $it ? 'Weekend gara' : 'Race weekends'], ['sessions.index', $it ? 'Sessioni' : 'Sessions'], ['circuits.index', $it ? 'Circuiti' : 'Circuits'],
+                        [__('demo.nav.track'), $it ? 'Organizza il prossimo weekend' : 'Plan the next weekend', [
+                            ['events.index', __('demo.nav.events')], ['sessions.index', __('demo.nav.sessions')], ['circuits.index', __('demo.nav.circuits')],
                         ]],
-                        [$it ? 'Garage e tecnica' : 'Garage & technical', $it ? 'Prepara e mantieni i tuoi mezzi' : 'Prepare and maintain vehicles', [
-                            ['garage.index', 'Garage'], ['components.index', $it ? 'Componenti' : 'Components'], ['configurations.index', $it ? 'Configurazioni' : 'Configurations'], ['setups.index', 'Setup'], ['maintenance.index', $it ? 'Manutenzione' : 'Maintenance'],
+                        [__('demo.nav.technical'), $it ? 'Prepara e mantieni i tuoi mezzi' : 'Prepare and maintain vehicles', [
+                            ['garage.index', __('demo.nav.garage')], ['components.index', __('demo.nav.components')], ['configurations.index', __('demo.nav.configurations')], ['setups.index', __('demo.nav.setups')], ['maintenance.index', __('demo.nav.maintenance')],
                         ]],
-                        [$it ? 'Analisi e dati' : 'Data & analysis', $it ? 'Comprendi le prestazioni in pista' : 'Understand track performance', [
-                            ['timing.index', $it ? 'Tempi' : 'Timing'], ['telemetry.index', $it ? 'Telemetria' : 'Telemetry'],
+                        [__('demo.nav.analysis'), $it ? 'Comprendi le prestazioni in pista' : 'Understand track performance', [
+                            ['timing.index', __('demo.nav.timing')], ['telemetry.index', __('demo.nav.telemetry')],
                         ]],
-                        [$it ? 'Organizzazione' : 'Organisation', $it ? 'Tieni sotto controllo i costi' : 'Keep costs under control', [
-                            ['expenses.index', $it ? 'Spese' : 'Expenses'],
+                        [__('demo.nav.organisation'), $it ? 'Tieni sotto controllo i costi' : 'Keep costs under control', [
+                            ['expenses.index', __('demo.nav.expenses')],
                         ]],
                     ] as [$title, $subtitle, $links])
                         <article class="flex min-w-0 flex-col rounded-2xl border border-pm-border bg-pm-surface p-4 shadow-sm sm:p-5">

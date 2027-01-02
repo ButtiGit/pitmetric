@@ -18,6 +18,7 @@ test('dashboard islands load on visibility and refresh independently without aff
     expect(await initial.text()).toContain('data-pm-dashboard-loading');
     const spend = page.locator('[data-pm-dashboard-widget="monthly-expense"]');
     const session = page.locator('[data-pm-dashboard-widget="recent-session"]');
+    const activity = page.locator('[data-pm-dashboard-widget="recent-activity"]');
 
     if (mobile) {
         await expect(page.locator('[data-pm-mobile-cockpit]')).toBeVisible();
@@ -54,6 +55,13 @@ test('dashboard islands load on visibility and refresh independently without aff
         await expect(spend.locator('[data-pm-dashboard-amount]')).toBeVisible();
         await expect(session).toHaveAttribute('data-pm-dashboard-loaded', '');
     }
+
+    await activity.scrollIntoViewIfNeeded();
+    await expect(activity).toBeVisible();
+    await expect(activity).toHaveAttribute('data-pm-dashboard-loaded', '');
+    await expect(activity.locator('[data-pm-dashboard-error]')).toHaveCount(0);
+    await activity.locator('[data-pm-dashboard-refresh="recent-activity"]').click();
+    await expect(activity.locator('[data-pm-dashboard-refresh="recent-activity"]')).toBeEnabled();
 
     expect(errors).toEqual([]);
 });

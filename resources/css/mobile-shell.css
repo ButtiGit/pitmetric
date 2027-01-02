@@ -497,7 +497,9 @@
         padding-bottom: 0 !important;
     }
 
-    [data-pm-mobile-dashboard] > div > section:not([role="status"]) {
+    [data-pm-mobile-dashboard] > div > section:not([role="status"]):not([data-pm-dashboard-operational]),
+    [data-pm-dashboard-operational] > article,
+    [data-pm-dashboard-operational] [data-pm-dashboard-widget]:not([data-pm-dashboard-widget="recent-activity"]) {
         display: none !important;
     }
 

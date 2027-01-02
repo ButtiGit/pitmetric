@@ -2,11 +2,19 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
+use App\Models\Component;
+use App\Models\Configuration;
 use App\Models\Expense;
+use App\Models\MaintenanceRecord;
+use App\Models\RaceEvent;
 use App\Models\Session;
+use App\Models\TechnicalSetup;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 
 final class DashboardWidgetService
 {
@@ -45,5 +53,65 @@ final class DashboardWidgetService
             ->latest('started_at')
             ->latest('id')
             ->first();
+    }
+
+    /**
+     * Only operational record changes are exposed, never security events or audit payloads.
+     *
+     * @return list<array{id: int, type: string, action: string, label: string, route: string, area: string, date: string, datetime: string}>|null
+     */
+    public function recentActivity(): ?array
+    {
+        $workspaceId = $this->activeWorkspaceId();
+
+        if (! Schema::hasTable('audit_logs')) {
+            return null;
+        }
+
+        $types = [
+            Vehicle::class => ['vehicle', 'garage.index', 'garage'],
+            Component::class => ['component', 'components.index', 'components'],
+            Configuration::class => ['configuration', 'configurations.index', 'configurations'],
+            Session::class => ['session', 'sessions.index', 'sessions'],
+            MaintenanceRecord::class => ['maintenance', 'maintenance.index', 'maintenance'],
+        ];
+
+        if ($this->workspaceContext->isTechnicalSetupReady()) {
+            $types[TechnicalSetup::class] = ['setup', 'setups.index', 'setups'];
+        }
+
+        if ($this->workspaceContext->isEventsReady()) {
+            $types[RaceEvent::class] = ['event', 'events.index', 'events'];
+        }
+
+        return AuditLog::query()
+            ->where('workspace_id', $workspaceId)
+            ->whereIn('subject_type', array_keys($types))
+            ->whereIn('action', ['created', 'updated', 'archived', 'restored', 'deleted'])
+            ->whereNotNull('subject_id')
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(6)
+            ->get(['id', 'subject_type', 'subject_id', 'subject_label', 'action', 'created_at'])
+            ->map(function (AuditLog $log) use ($types): array {
+                [$type, $route, $area] = $types[$log->subject_type];
+                // Session and maintenance audit labels can be free-text descriptions.
+                // Keep those records identifiable without exposing their contents.
+                $label = in_array($type, ['session', 'maintenance'], true)
+                    ? null
+                    : $log->subject_label;
+
+                return [
+                    'id' => (int) $log->id,
+                    'type' => $type,
+                    'action' => $log->action,
+                    'label' => filled($label) ? $label : '#'.$log->subject_id,
+                    'route' => $route,
+                    'area' => $area,
+                    'date' => $log->created_at->format('d/m/Y H:i'),
+                    'datetime' => $log->created_at->toIso8601String(),
+                ];
+            })
+            ->all();
     }
 }
