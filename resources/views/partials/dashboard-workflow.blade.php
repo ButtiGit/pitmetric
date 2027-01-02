@@ -19,13 +19,13 @@
 
     <div class="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
         @foreach ([
-            ['vehicle', $it ? '1. Mezzo' : '1. Vehicle', $it ? 'Base fisica del programma' : 'Physical program base'],
-            ['components', $it ? '2. Componenti' : '2. Components', $it ? 'Parti realmente installate' : 'Physically installed parts'],
-            ['configuration', $it ? '3. Configurazione' : '3. Configuration', $it ? 'Snapshot della build reale' : 'Snapshot of the real build'],
-            ['event', $it ? '4. Weekend' : '4. Weekend', $it ? 'Contenitore operativo' : 'Operational container'],
-            ['session', $it ? '5. Sessione' : '5. Session', $it ? 'Attività reale finalizzata' : 'Finalized real activity'],
-            ['usage', $it ? '6. Utilizzo' : '6. Usage', $it ? 'Propagato automaticamente' : 'Automatically propagated'],
-            ['maintenance', $it ? '7. Manutenzione' : '7. Maintenance', $it ? 'Intervalli e azioni tecniche' : 'Service intervals and actions'],
+            ['vehicle', '1. '.__('workflow.vehicle'), $it ? 'Base fisica del programma' : 'Physical program base'],
+            ['components', '2. '.__('workflow.components'), $it ? 'Parti realmente installate' : 'Physically installed parts'],
+            ['configuration', '3. '.__('workflow.configuration'), $it ? 'Snapshot della build reale' : 'Snapshot of the real build'],
+            ['event', '4. '.__('workflow.event'), $it ? 'Contenitore operativo' : 'Operational container'],
+            ['session', '5. '.__('workflow.session'), $it ? 'Attività reale finalizzata' : 'Finalized real activity'],
+            ['usage', '6. '.__('workflow.usage'), $it ? 'Propagato automaticamente' : 'Automatically propagated'],
+            ['maintenance', '7. '.__('workflow.maintenance'), $it ? 'Intervalli e azioni tecniche' : 'Service intervals and actions'],
         ] as [$key, $title, $copy])
             @continue($key === 'event' && ! $eventsReady)
             @php

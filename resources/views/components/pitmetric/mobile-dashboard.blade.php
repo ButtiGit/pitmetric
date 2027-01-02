@@ -36,9 +36,9 @@
                 <div class="pm-mobile-cockpit-actions" data-pm-widget-actions>
                     <div>
                         <a href="{{ route('pit-mode.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.bolt class="size-5" /><span>{{ $it ? 'Apri Pit Mode' : 'Open Pit Mode' }}</span></a>
-                        <a href="{{ route('sessions.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.flag class="size-5" /><span>{{ $it ? 'Sessioni' : 'Sessions' }}</span></a>
-                        <a href="{{ route('timing.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.clock class="size-5" /><span>{{ $it ? 'Tempi' : 'Timing' }}</span></a>
-                        <a href="{{ route('follow-ups.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.bell-alert class="size-5" /><span>{{ $it ? 'Avvisi' : 'Alerts' }}</span></a>
+                        <a href="{{ route('sessions.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.flag class="size-5" /><span>{{ __('demo.nav.sessions') }}</span></a>
+                        <a href="{{ route('timing.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.clock class="size-5" /><span>{{ __('demo.nav.timing') }}</span></a>
+                        <a href="{{ route('follow-ups.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.bell-alert class="size-5" /><span>{{ __('demo.nav.alerts') }}</span></a>
                     </div>
                 </div>
             </article>
@@ -55,9 +55,9 @@
                 </button>
                 <div class="pm-mobile-cockpit-actions" data-pm-widget-actions>
                     <div>
-                        <a href="{{ route('events.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.calendar-days class="size-5" /><span>{{ $it ? 'Weekend gara' : 'Race weekends' }}</span></a>
-                        <a href="{{ route('sessions.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.flag class="size-5" /><span>{{ $it ? 'Sessioni' : 'Sessions' }}</span></a>
-                        <a href="{{ route('circuits.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.map class="size-5" /><span>{{ $it ? 'Circuiti' : 'Circuits' }}</span></a>
+                        <a href="{{ route('events.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.calendar-days class="size-5" /><span>{{ __('demo.nav.events') }}</span></a>
+                        <a href="{{ route('sessions.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.flag class="size-5" /><span>{{ __('demo.nav.sessions') }}</span></a>
+                        <a href="{{ route('circuits.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.map class="size-5" /><span>{{ __('demo.nav.circuits') }}</span></a>
                     </div>
                 </div>
             </article>
@@ -74,10 +74,10 @@
                 </button>
                 <div class="pm-mobile-cockpit-actions" data-pm-widget-actions>
                     <div>
-                        <a href="{{ route('garage.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.truck class="size-5" /><span>Garage</span></a>
-                        <a href="{{ route('components.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.wrench-screwdriver class="size-5" /><span>{{ $it ? 'Componenti' : 'Components' }}</span></a>
-                        <a href="{{ route('configurations.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.squares-2x2 class="size-5" /><span>{{ $it ? 'Configurazioni' : 'Configurations' }}</span></a>
-                        <a href="{{ route('setups.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.adjustments-horizontal class="size-5" /><span>Setup</span></a>
+                        <a href="{{ route('garage.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.truck class="size-5" /><span>{{ __('demo.nav.garage') }}</span></a>
+                        <a href="{{ route('components.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.wrench-screwdriver class="size-5" /><span>{{ __('demo.nav.components') }}</span></a>
+                        <a href="{{ route('configurations.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.squares-2x2 class="size-5" /><span>{{ __('demo.nav.configurations') }}</span></a>
+                        <a href="{{ route('setups.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.adjustments-horizontal class="size-5" /><span>{{ __('demo.nav.setups') }}</span></a>
                     </div>
                 </div>
             </article>
@@ -87,7 +87,7 @@
                     <span class="pm-mobile-cockpit-icon"><flux:icon.clipboard-document-check class="size-6" /></span>
                     <span class="min-w-0 flex-1 text-left">
                         <span class="pm-mobile-cockpit-kicker">SERVICE</span>
-                        <span class="pm-mobile-cockpit-name">{{ $it ? 'Manutenzione' : 'Maintenance' }}</span>
+                        <span class="pm-mobile-cockpit-name">{{ __('demo.nav.maintenance') }}</span>
                         <span class="pm-mobile-cockpit-description">{{ $it ? 'Scadenze, interventi e componenti da controllare.' : 'Schedules, service work and components to check.' }}</span>
                     </span>
                     <flux:icon.chevron-down class="pm-mobile-cockpit-chevron size-5" />
@@ -95,7 +95,7 @@
                 <div class="pm-mobile-cockpit-actions" data-pm-widget-actions>
                     <div>
                         <a href="{{ route('maintenance.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.clipboard-document-check class="size-5" /><span>{{ $it ? 'Apri manutenzione' : 'Open maintenance' }}</span></a>
-                        <a href="{{ route('components.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.wrench-screwdriver class="size-5" /><span>{{ $it ? 'Componenti' : 'Components' }}</span></a>
+                        <a href="{{ route('components.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.wrench-screwdriver class="size-5" /><span>{{ __('demo.nav.components') }}</span></a>
                         <a href="{{ route('follow-ups.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.bell-alert class="size-5" /><span>{{ $it ? 'Avvisi aperti' : 'Open alerts' }}</span></a>
                     </div>
                 </div>
@@ -113,8 +113,8 @@
                 </button>
                 <div class="pm-mobile-cockpit-actions" data-pm-widget-actions>
                     <div>
-                        <a href="{{ route('timing.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.clock class="size-5" /><span>{{ $it ? 'Tempi' : 'Timing' }}</span></a>
-                        <a href="{{ route('telemetry.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.signal class="size-5" /><span>{{ $it ? 'Telemetria' : 'Telemetry' }}</span></a>
+                        <a href="{{ route('timing.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.clock class="size-5" /><span>{{ __('demo.nav.timing') }}</span></a>
+                        <a href="{{ route('telemetry.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.signal class="size-5" /><span>{{ __('demo.nav.telemetry') }}</span></a>
                         @if ($canManage)
                             <a href="{{ route('insights.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.chart-bar class="size-5" /><span>Intelligence</span></a>
                         @endif
@@ -134,11 +134,11 @@
                 </button>
                 <div class="pm-mobile-cockpit-actions" data-pm-widget-actions>
                     <div>
-                        <a href="{{ route('expenses.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.banknotes class="size-5" /><span>{{ $it ? 'Spese' : 'Expenses' }}</span></a>
+                        <a href="{{ route('expenses.index') }}" class="pm-mobile-quick-action pm-mobile-quick-action--primary" wire:navigate><flux:icon.banknotes class="size-5" /><span>{{ __('demo.nav.expenses') }}</span></a>
                         @if ($canManage)
-                            <a href="{{ route('team.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.users class="size-5" /><span>Team</span></a>
+                            <a href="{{ route('team.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.users class="size-5" /><span>{{ __('demo.nav.team') }}</span></a>
                             @can('team-manage')
-                                <a href="{{ route('control-center.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.shield-check class="size-5" /><span>Control Center</span></a>
+                                <a href="{{ route('control-center.index') }}" class="pm-mobile-quick-action" wire:navigate><flux:icon.shield-check class="size-5" /><span>{{ __('demo.nav.control_center') }}</span></a>
                             @endcan
                         @endif
                     </div>
@@ -171,7 +171,7 @@
                         'trackside' => $it ? 'Pista e Pit Mode' : 'Track & Pit Mode',
                         'event' => $it ? 'Weekend e attività' : 'Weekend & activity',
                         'garage' => $it ? 'Mezzo e configurazione' : 'Vehicle & configuration',
-                        'maintenance' => $it ? 'Manutenzione' : 'Maintenance',
+                        'maintenance' => __('demo.nav.maintenance'),
                         'performance' => $it ? 'Tempi e dati' : 'Timing & data',
                         'management' => $it ? 'Costi e team' : 'Costs & team',
                     ] as $key => $label)

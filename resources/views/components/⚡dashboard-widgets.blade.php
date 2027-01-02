@@ -51,6 +51,18 @@ new class extends Component {
             return ['available' => false, 'session' => null];
         }
     }
+
+    #[Computed]
+    public function recentActivity(): ?array
+    {
+        try {
+            return app(DashboardWidgetService::class)->recentActivity();
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return null;
+        }
+    }
 }; ?>
 
 <div class="contents" data-pm-dashboard-widgets>
@@ -100,7 +112,7 @@ new class extends Component {
                 <a href="{{ route('sessions.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Vai alle sessioni' : 'Open sessions' }}</a>
             @elseif ($lastSession)
                 <h2 class="mt-3 break-words text-lg font-black text-pm-text">{{ $lastSession->vehicle->name }}</h2>
-                <p class="mt-1 break-words text-sm text-pm-text-secondary">{{ $lastSession->configurationVersion->configuration->name }} v{{ $lastSession->configurationVersion->version_number }} · {{ ucfirst($lastSession->session_type) }}</p>
+                <p class="mt-1 break-words text-sm text-pm-text-secondary">{{ $lastSession->configurationVersion->configuration->name }} v{{ $lastSession->configurationVersion->version_number }} · {{ \Illuminate\Support\Facades\Lang::has('list-filters.options.'.$lastSession->session_type) ? __('list-filters.options.'.$lastSession->session_type) : ucfirst($lastSession->session_type) }}</p>
                 <p class="mt-2 text-xs text-pm-muted">{{ $lastSession->started_at?->format('d/m/Y H:i') }}{{ $lastSession->circuitLayout?->circuit ? ' · '.$lastSession->circuitLayout->circuit->name.' / '.$lastSession->circuitLayout->name : '' }}</p>
                 @if ($lastSession->raceEvent)
                     <a href="{{ route('events.show', $lastSession->raceEvent) }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Apri il weekend' : 'Open weekend' }}</a>
@@ -109,8 +121,44 @@ new class extends Component {
                 @endif
             @else
                 <h2 class="mt-3 text-lg font-black text-pm-text">{{ $it ? 'Ancora nessuna sessione' : 'No session yet' }}</h2>
-                <p class="mt-2 text-sm leading-6 text-pm-text-secondary">{{ $it ? 'Quando registri la prima sessione vedrai qui l’ultima attività operativa.' : 'After the first session, the latest operational activity will appear here.' }}</p>
+                <p class="mt-2 text-sm leading-6 text-pm-text-secondary">{{ $it ? 'Quando registri la prima sessione vedrai qui l’ultima sessione registrata.' : 'After the first session, it will appear here.' }}</p>
                 <a href="{{ route('events.index') }}" class="mt-4 inline-flex text-sm font-bold text-pm-accent hover:underline">{{ $it ? 'Apri i weekend' : 'Open weekends' }}</a>
+            @endif
+        </article>
+    @endisland
+
+    @island(name: 'recent-activity', lazy: true)
+        @placeholder
+            <x-pitmetric.loading-card :label="__('dashboard.activity.title')" :message="__('dashboard.activity.loading')" class="xl:col-span-3" data-pm-dashboard-widget="recent-activity" data-pm-dashboard-loading />
+        @endplaceholder
+        @php
+            $activity = $this->recentActivity;
+        @endphp
+        <article class="pm-panel min-w-0 p-4 sm:p-6 xl:col-span-3" data-pm-dashboard-widget="recent-activity" data-pm-dashboard-loaded aria-labelledby="dashboard-activity-title">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="dashboard-activity-title" class="text-lg font-bold text-pm-text">{{ __('dashboard.activity.title') }}</h2>
+                <flux:button size="xs" variant="ghost" type="button" wire:click="$refresh" wire:island="recent-activity" wire:loading.attr="disabled" data-pm-dashboard-refresh="recent-activity" aria-label="{{ __('dashboard.activity.refresh_label') }}">{{ __('dashboard.activity.refresh') }}</flux:button>
+            </div>
+
+            @if ($activity === null)
+                <x-pitmetric.feedback variant="warning" class="mt-3" data-pm-dashboard-error>{{ __('dashboard.activity.unavailable') }}</x-pitmetric.feedback>
+            @elseif ($activity === [])
+                <p class="mt-3 text-sm text-pm-text-secondary" data-pm-dashboard-activity-empty>{{ __('dashboard.activity.empty') }}</p>
+            @else
+                <ul class="mt-3 divide-y divide-pm-border" data-pm-dashboard-activity-list>
+                    @foreach ($activity as $item)
+                        <li wire:key="dashboard-activity-{{ $item['id'] }}" class="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3" data-pm-dashboard-activity-item>
+                            <div class="min-w-0 flex-1">
+                                <p class="break-words text-sm font-semibold text-pm-text">{{ __('dashboard.activity.types.'.$item['type']) }} · {{ $item['label'] }}</p>
+                                <p class="mt-1 text-xs text-pm-text-secondary">{{ __('dashboard.activity.actions.'.$item['action']) }} · <time datetime="{{ $item['datetime'] }}">{{ $item['date'] }}</time></p>
+                            </div>
+                            <a href="{{ route($item['route']) }}" class="inline-flex max-w-full items-center gap-1 break-words py-2 text-sm font-semibold text-pm-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-pm-accent" aria-label="{{ __('dashboard.activity.open_area', ['area' => __('demo.nav.'.$item['area'])]) }}">
+                                {{ __('demo.nav.'.$item['area']) }}
+                                <flux:icon.chevron-right class="size-4 shrink-0" />
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
             @endif
         </article>
     @endisland
