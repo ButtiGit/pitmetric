@@ -84,7 +84,7 @@ final class DashboardWidgetService
             $types[RaceEvent::class] = ['event', 'events.index', 'events'];
         }
 
-        return AuditLog::query()
+        $logs = AuditLog::query()
             ->where('workspace_id', $workspaceId)
             ->whereIn('subject_type', array_keys($types))
             ->whereIn('action', ['created', 'updated', 'archived', 'restored', 'deleted'])
@@ -92,26 +92,33 @@ final class DashboardWidgetService
             ->latest('created_at')
             ->latest('id')
             ->limit(6)
-            ->get(['id', 'subject_type', 'subject_id', 'subject_label', 'action', 'created_at'])
-            ->map(function (AuditLog $log) use ($types): array {
-                [$type, $route, $area] = $types[$log->subject_type];
-                // Session and maintenance audit labels can be free-text descriptions.
-                // Keep those records identifiable without exposing their contents.
-                $label = in_array($type, ['session', 'maintenance'], true)
-                    ? null
-                    : $log->subject_label;
+            ->get(['id', 'subject_type', 'subject_id', 'subject_label', 'action', 'created_at']);
 
-                return [
-                    'id' => (int) $log->id,
-                    'type' => $type,
-                    'action' => $log->action,
-                    'label' => filled($label) ? $label : '#'.$log->subject_id,
-                    'route' => $route,
-                    'area' => $area,
-                    'date' => $log->created_at->format('d/m/Y H:i'),
-                    'datetime' => $log->created_at->toIso8601String(),
-                ];
-            })
-            ->all();
+        $activity = [];
+        foreach ($logs as $log) {
+            if ($log->subject_type === null || ! isset($types[$log->subject_type])) {
+                continue;
+            }
+
+            [$type, $route, $area] = $types[$log->subject_type];
+            // Session and maintenance audit labels can be free-text descriptions.
+            // Keep those records identifiable without exposing their contents.
+            $label = in_array($type, ['session', 'maintenance'], true)
+                ? null
+                : $log->subject_label;
+
+            $activity[] = [
+                'id' => (int) $log->id,
+                'type' => $type,
+                'action' => $log->action,
+                'label' => filled($label) ? $label : '#'.$log->subject_id,
+                'route' => $route,
+                'area' => $area,
+                'date' => $log->created_at->format('d/m/Y H:i'),
+                'datetime' => $log->created_at->toIso8601String(),
+            ];
+        }
+
+        return $activity;
     }
 }
