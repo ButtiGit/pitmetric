@@ -19,7 +19,9 @@
                         </div>
                         @can('create', \App\Models\Driver::class)
                             <x-crud-modal id="cockpit-create-driver" :title="__('driver-cockpit.new_driver')" :trigger="__('driver-cockpit.new_driver')" size="max-w-lg">
-                                @php($field = static fn (string $key): mixed => old('_pm_dialog') === 'cockpit-create-driver' ? old($key) : null)
+                                @php
+                                    $field = static fn (string $key): mixed => old('_pm_dialog') === 'cockpit-create-driver' ? old($key) : null;
+                                @endphp
                                 <form action="{{ route('drivers.store') }}" method="POST" class="grid min-w-0 gap-4">
                                     @csrf
                                     <input type="hidden" name="from_cockpit" value="1">
@@ -102,8 +104,10 @@
                     <section class="pm-panel grid min-w-0 content-start gap-3 p-4" data-pm-cockpit-step="contract">
                         <div class="flex items-center gap-2 text-sm font-bold text-pm-text-secondary"><flux:icon.document-text class="size-5 shrink-0 text-pm-accent" />{{ __('driver-cockpit.contract') }}</div>
                         @if ($contract)
-                            @php($total = $contract->initial_races + (int) $contract->extra_races)
-                            @php($remaining = max(0, $total - (int) $contract->consumed))
+                            @php
+                                $total = $contract->initial_races + (int) $contract->extra_races;
+                                $remaining = max(0, $total - (int) $contract->consumed);
+                            @endphp
                             <h3 class="text-lg font-bold text-pm-text">{{ $contract->season }}</h3>
                             <div class="flex flex-wrap gap-2">
                                 <x-pitmetric.status-badge :label="__('contracts.states.'.$contract->status)" :variant="$contract->status === 'active' ? 'success' : 'neutral'" />

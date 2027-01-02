@@ -25,7 +25,7 @@ test('the cockpit selects a current contract and displays the actual kart assemb
     $user = cockpitOwner();
     $this->travelTo(now()->setDate(2027, 6, 1));
     $driver = Driver::create(['display_name' => 'Cockpit Pilot', 'racing_number' => '07']);
-    $kart = Vehicle::factory()->create(['category' => 'kart', 'status' => 'active', 'name' => 'Cockpit Kart']);
+    $kart = Vehicle::factory()->create(['workspace_id' => app(WorkspaceContext::class)->personal($user)->id, 'category' => 'kart', 'status' => 'active', 'name' => 'Cockpit Kart']);
     $old = SeasonContract::factory()->create(['driver_id' => $driver->id, 'vehicle_id' => $kart->id, 'starts_on' => '2025-01-01', 'ends_on' => '2025-12-31', 'season' => 'Historical season']);
     $current = SeasonContract::factory()->create(['driver_id' => $driver->id, 'vehicle_id' => $kart->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31', 'season' => 'Current season']);
     SeasonContract::factory()->create(['driver_id' => $driver->id, 'vehicle_id' => $kart->id, 'starts_on' => '2028-01-01', 'ends_on' => '2028-12-31', 'season' => 'Future season']);
@@ -70,7 +70,7 @@ test('contextual driver creation reuses the same registration policy and rejects
 test('contextual contract creation is atomic and rejects overlaps negative quantities and foreign karts', function () {
     $user = cockpitOwner();
     $driver = Driver::create(['display_name' => 'New Cockpit Driver', 'status' => 'active']);
-    $kart = Vehicle::factory()->create(['category' => 'kart', 'status' => 'active']);
+    $kart = Vehicle::factory()->create(['workspace_id' => app(WorkspaceContext::class)->personal($user)->id, 'category' => 'kart', 'status' => 'active']);
     $foreign = Vehicle::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'category' => 'kart', 'status' => 'active']);
     $payload = ['driver_id' => $driver->id, 'vehicle_id' => $kart->id, 'season' => '2027', 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31', 'initial_races' => 3, 'from_cockpit' => true];
 
